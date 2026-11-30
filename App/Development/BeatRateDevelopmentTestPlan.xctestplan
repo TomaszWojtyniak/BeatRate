@@ -232,13 +232,6 @@
     },
     {
       "target" : {
-        "containerPath" : "container:Presentation\/TabBar",
-        "identifier" : "TabBarTests",
-        "name" : "TabBarTests"
-      }
-    },
-    {
-      "target" : {
         "containerPath" : "container:Presentation\/AlbumDetails",
         "identifier" : "AlbumDetailsTests",
         "name" : "AlbumDetailsTests"
