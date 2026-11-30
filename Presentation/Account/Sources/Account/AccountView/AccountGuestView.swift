@@ -8,9 +8,11 @@ import CoreUI
 import Analytics
 import Settings
 
-struct AccountGuestView: View {
-    let dataModel: AccountGuestDataModel
-    @State private var showingSettings = false
+public struct AccountGuestView: View {
+    @State private var dataModel = AccountGuestDataModel()
+
+    public init() {}
+    @Environment(\.presenter) private var presenter
 
     private let benefits: [(icon: String, title: String, detail: String)] = [
         ("star.fill",
@@ -24,7 +26,7 @@ struct AccountGuestView: View {
          String(localized: .guestFeatureConnectMessage))
     ]
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: Spacing.lg) {
             Spacer()
 
@@ -75,17 +77,13 @@ struct AccountGuestView: View {
         .toolbar {
             ToolbarItem {
                 Button(String(localized: .accountSettings), systemImage: "gear") {
-                    showingSettings = true
+                    presenter.present(.settings)
                 }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: presenter.binding(.settings)) {
             SettingsView()
         }
-        .onAppear {
-            dataModel.autoPromptIfNeeded()
-        }
-        .onAppear { dataModel.track(.screenView(.accountGuest)) }
     }
 
     private func benefitRow(_ benefit: (icon: String, title: String, detail: String)) -> some View {
@@ -110,6 +108,6 @@ struct AccountGuestView: View {
 
 #Preview {
     NavigationStack {
-        AccountGuestView(dataModel: AccountGuestDataModel())
+        AccountGuestView()
     }
 }

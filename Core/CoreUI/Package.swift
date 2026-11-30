@@ -14,7 +14,8 @@ let package = Package(
             targets: ["CoreUI"]),
     ],
     dependencies: [
-        .package(path: "../../Core/Models")
+        .package(path: "../../Core/Models"),
+        .package(path: "../../Core/CoreApp")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -22,7 +23,8 @@ let package = Package(
         .target(
             name: "CoreUI",
             dependencies: [
-                "Models"
+                "Models",
+                "CoreApp"
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

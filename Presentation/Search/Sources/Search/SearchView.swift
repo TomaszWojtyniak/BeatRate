@@ -7,8 +7,6 @@
 
 import SwiftUI
 import Models
-import AlbumDetails
-import ArtistDetails
 import CoreUI
 import Analytics
 
@@ -47,61 +45,51 @@ public struct SearchView: View {
     @State private var dataModel = SearchDataModel()
     @State private var searchText: String = ""
     @State private var scope: SearchScope = .albums
-    @State private var selectedAlbum: AppleMusicAlbumData?
-    @State private var selectedArtist: AppleMusicArtistData?
+    private let onOpenAlbum: (String) -> Void
+    private let onOpenArtist: (String) -> Void
 
-    public init() {}
+    /// The screen doesn't navigate: Core's stack pushes the album or artist by id.
+    public init(onOpenAlbum: @escaping (String) -> Void, onOpenArtist: @escaping (String) -> Void) {
+        self.onOpenAlbum = onOpenAlbum
+        self.onOpenArtist = onOpenArtist
+    }
 
     public var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Only offer the album/artist toggle once a search returns
-                // something — it's meaningless over recents or an empty state.
-                if dataModel.hasResults {
-                    Picker(String(localized: .searchScopeTitle), selection: $scope) {
-                        ForEach(SearchScope.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
+        VStack(spacing: 0) {
+            // Only offer the album/artist toggle once a search returns
+            // something — it's meaningless over recents or an empty state.
+            if dataModel.hasResults {
+                Picker(String(localized: .searchScopeTitle), selection: $scope) {
+                    ForEach(SearchScope.allCases) { option in
+                        Text(option.title).tag(option)
                     }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.top, Spacing.md)
-                    .padding(.bottom, Spacing.sm)
                 }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Spacing.md)
+                .padding(.top, Spacing.md)
+                .padding(.bottom, Spacing.sm)
+            }
 
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .loading(dataModel.isLoading, message: String(localized: .searchSearching))
-            }
-            .meshBackground()
-            .navigationTitle(String(localized: .searchNavigationTitle))
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .navigationDestination(item: $selectedAlbum) { album in
-                AlbumDetailsContainer(albumId: album.id)
-            }
-            .navigationDestination(item: $selectedArtist) { artist in
-                // Bare view in this stack; inject the album screen so the artist
-                // page can push album details (AlbumDetails imports ArtistDetails,
-                // not the other way around).
-                ArtistDetailsView(artistId: artist.id) { album in
-                    AnyView(AlbumDetailsView(album: album))
-                }
-            }
-            .searchable(
-                text: $searchText,
-                placement: .automatic,
-                prompt: scope.prompt
-            )
-            .onChange(of: searchText) {
-                dataModel.searchAlbum(searchTerm: searchText)
-            }
-            .onChange(of: scope) { _, scope in
-                dataModel.track(.searchScopeChanged(scope: scope.rawValue))
-            }
-            .task {
-                await dataModel.loadRecentAlbums()
-            }
-            .onAppear { dataModel.track(.screenView(.search)) }
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .loading(dataModel.isLoading, message: String(localized: .searchSearching))
+        }
+        .meshBackground()
+        .navigationTitle(String(localized: .searchNavigationTitle))
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .searchable(
+            text: $searchText,
+            placement: .automatic,
+            prompt: scope.prompt
+        )
+        .onChange(of: searchText) {
+            dataModel.searchAlbum(searchTerm: searchText)
+        }
+        .onChange(of: scope) { _, scope in
+            dataModel.track(.searchScopeChanged(scope: scope.rawValue))
+        }
+        .task {
+            await dataModel.loadRecentAlbums()
         }
     }
 
@@ -180,15 +168,17 @@ public struct SearchView: View {
 
     private func handleAlbumTap(_ album: AppleMusicAlbumData, source: AlbumTapSource) {
         dataModel.albumTapped(album, source: source)
-        selectedAlbum = album
+        onOpenAlbum(album.id)
     }
 
     private func handleArtistTap(_ artist: AppleMusicArtistData) {
         dataModel.artistTapped(artist)
-        selectedArtist = artist
+        onOpenArtist(artist.id)
     }
 }
 
 #Preview {
-    SearchView()
+    NavigationStack {
+        SearchView(onOpenAlbum: { _ in }, onOpenArtist: { _ in })
+    }
 }

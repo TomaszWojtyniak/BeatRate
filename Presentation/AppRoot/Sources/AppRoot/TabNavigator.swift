@@ -1,0 +1,225 @@
+//
+//  TabNavigator.swift
+//  AppRoot
+//
+
+import Analytics
+import AppUseCases
+import CoreApp
+import Observation
+
+/// The tabs at the bottom of the screen.
+nonisolated public enum MainTab: String, CaseIterable, Encodable, Sendable {
+    case home, search, account
+}
+
+/// The selected tab and each tab's stack are Core state: the CLI switches tabs without a
+/// single view, and SwiftUI shows what Core decided.
+@Observable
+public final class TabNavigator: ViewModel {
+    public struct State: Encodable, Equatable {
+        public var selected = MainTab.home
+        /// Home and Search are built on Apple Music; Account stays open (App Review 5.1.1(v)).
+        public var hasMusicAccess = true
+        /// Whether the tabs are on screen: the splash and the player picker cover them.
+        public var isInView = false
+        /// Sheets over the tabs, the last one on top.
+        public var sheets: [AppSheet] = []
+        public var alert: AppAlert?
+    }
+
+    public enum Action {
+        case selectTab(MainTab)
+        /// The app came back to the foreground: access may have changed in Settings.
+        case sceneBecameActive
+        /// The no-access screen's button; the view opens the URL itself.
+        case openSystemSettings
+        case present(AppSheet)
+        /// A sheet closed by its button or swiped down; the ones over it close with it.
+        case dismiss(AppSheet)
+        case dismissTopSheet
+        case confirmAlert
+        case cancelAlert
+    }
+
+    enum Message {
+        case viewAction(Action)
+        case cameIntoView
+        case wentOutOfView
+        case musicAccessChecked(Bool)
+        case sessionChanged(isLoggedIn: Bool)
+        case showAlert(AppAlert)
+    }
+
+    public internal(set) var state = State()
+    /// ponytail: always set — made in `init` once `self` exists.
+    public private(set) var home: StackNavigator!
+    public private(set) var search: StackNavigator!
+    public private(set) var account: StackNavigator!
+    /// ponytail: handles of the effects and the session observation (M5).
+    @ObservationIgnored var pending: Task<Void, Never>?
+    @ObservationIgnored private var observation: Task<Void, Never>?
+    /// ponytail: what Confirm runs, registered by the legacy screen that raised the alert.
+    /// Gone once that screen is a view model that answers the alert itself.
+    @ObservationIgnored private var alertAction: (() -> Void)?
+
+    private let getApp: any GetAppUseCaseProtocol
+    private let session: SessionManager
+    private let analytics: AnalyticsManager
+
+    init(getApp: any GetAppUseCaseProtocol, session: SessionManager, analytics: AnalyticsManager) {
+        self.getApp = getApp
+        self.session = session
+        self.analytics = analytics
+        home = StackNavigator(root: .legacy(LegacyScreen(.home)), analytics: analytics) { [weak self] in self?.focused($0) }
+        search = StackNavigator(root: .legacy(LegacyScreen(.search)), analytics: analytics) { [weak self] in self?.focused($0) }
+        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), analytics: analytics) { [weak self] in self?.focused($0) }
+        checkMusicAccess()
+        observation = Task { [weak self] in
+            for await isLoggedIn in Observations({ session.isLoggedIn }) {
+                self?.send(message: .sessionChanged(isLoggedIn: isLoggedIn))
+            }
+        }
+    }
+
+    isolated deinit {
+        observation?.cancel()
+    }
+
+    public func send(action: Action) { send(message: .viewAction(action)) }
+
+    /// The stack of a tab.
+    public func stack(for tab: MainTab) -> StackNavigator {
+        switch tab {
+        case .home: home
+        case .search: search
+        case .account: account
+        }
+    }
+
+    /// The tabs came into view: Apple Music access may have changed in the splash's
+    /// explainer, and the selected tab's top screen is now on screen.
+    func cameIntoView() { send(message: .cameIntoView) }
+
+    /// A splash or the player picker covers the tabs: nothing on them is seen until they return.
+    func wentOutOfView() { send(message: .wentOutOfView) }
+
+    /// A legacy screen asks to confirm something; Confirm runs `onConfirm` after `update`.
+    /// Ignored while another alert is up.
+    public func showAlert(_ alert: AppAlert, onConfirm: @escaping () -> Void) {
+        guard state.alert == nil else { return }
+        alertAction = onConfirm
+        send(message: .showAlert(alert))
+    }
+
+    func update(state: inout State, message: Message) {
+        switch message {
+        case .viewAction(.selectTab(let tab)) where tab == state.selected:
+            stack(for: tab).send(action: .popTo(depth: 0))   // the selected tab tapped again: back to its first screen
+        case .viewAction(.selectTab(let tab)):
+            state.selected = tab
+            analytics.log(.tabSelected(tab: tab.rawValue))
+            let stack = stack(for: tab)
+            pending = Task { stack.focus() }
+        case .viewAction(.sceneBecameActive):
+            checkMusicAccess()
+        case .viewAction(.openSystemSettings):
+            analytics.log(.openSystemSettingsTap)
+        case .viewAction(.present(let sheet)):
+            guard Self.canPresent(sheet, over: state.sheets.last) else { return }
+            state.sheets.append(sheet)
+            if let screen = sheet.screenView { analytics.log(screen) }
+        case .viewAction(.dismiss(let sheet)):
+            guard let index = state.sheets.firstIndex(of: sheet) else { return }
+            state.sheets.removeSubrange(index...)
+            if sheet == .favoritesShare {
+                let stack = stack(for: state.selected)
+                pending = Task { stack.focus() }
+            }
+        case .viewAction(.dismissTopSheet):
+            guard let top = state.sheets.last else { return }
+            update(state: &state, message: .viewAction(.dismiss(top)))
+        case .showAlert(let alert):
+            state.alert = alert
+        case .viewAction(.confirmAlert):
+            guard state.alert != nil else { return }
+            state.alert = nil
+            let action = alertAction
+            alertAction = nil
+            pending = Task { action?() }
+        case .viewAction(.cancelAlert):
+            state.alert = nil
+            alertAction = nil
+        case .cameIntoView:
+            state.isInView = true
+            checkMusicAccess()
+            let stack = stack(for: state.selected)
+            pending = Task { stack.focus() }
+        case .wentOutOfView:
+            state.isInView = false
+        case .musicAccessChecked(let granted):
+            let cameBack = granted && !state.hasMusicAccess
+            state.hasMusicAccess = granted
+            // Home and Search appear in place of the no-access screen: they are seen now.
+            if cameBack && state.selected != .account {
+                let stack = stack(for: state.selected)
+                pending = Task { stack.focus() }
+            }
+        case .sessionChanged(let isLoggedIn):
+            let root = Self.accountRoot(isLoggedIn: isLoggedIn)
+            guard account.state.root.kind != root.kind else { return }
+            // Every sheet and alert hangs off the account screen that is going away;
+            // the one that replaces it must not show them again.
+            state.sheets = []
+            state.alert = nil
+            alertAction = nil
+            account.replaceRoot(root)
+            if state.selected == .account {
+                let account = account!
+                pending = Task { account.focus() }
+            }
+        }
+    }
+
+    private func checkMusicAccess() {
+        pending = Task { [getApp] in send(message: .musicAccessChecked(await getApp.hasMusicAccess())) }
+    }
+
+    /// A screen came on top of a stack. Runs after `update`, never inside it. Only what is
+    /// on screen counts: not under a splash, not behind the no-access screen.
+    private func focused(_ route: Route) {
+        guard state.isInView, state.hasMusicAccess || state.selected == .account else { return }
+        analytics.log(route.screenView)
+        if route.kind == .accountGuest {
+            session.autoPromptForAccountIfNeeded()
+        }
+    }
+
+    private static func accountRoot(isLoggedIn: Bool) -> Route {
+        .legacy(LegacyScreen(isLoggedIn ? .account : .accountGuest))
+    }
+
+    /// Where each sheet can open: from the tab, or over the one its screen lives in.
+    private static func canPresent(_ sheet: AppSheet, over top: AppSheet?) -> Bool {
+        switch sheet {
+        case .settings, .editProfile, .favoritesShare: top == nil
+        case .playerPicker, .deleteAccount: top == .settings
+        case .favoritesManager: top == nil || top == .editProfile
+        }
+    }
+}
+
+private extension AppSheet {
+    /// The screen view the sheet's own `.onAppear` used to log. The player picker logs
+    /// itself, as it also shows during onboarding.
+    var screenView: AnalyticsEvent? {
+        switch self {
+        case .settings: .screenView(.settings)
+        case .playerPicker: nil
+        case .deleteAccount: .screenView(.deleteAccount)
+        case .editProfile: .screenView(.editProfile)
+        case .favoritesManager: .screenView(.favoritesManager)
+        case .favoritesShare: .screenView(.favoritesShare)
+        }
+    }
+}

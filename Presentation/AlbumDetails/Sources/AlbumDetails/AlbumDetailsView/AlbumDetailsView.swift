@@ -9,17 +9,18 @@ import SwiftUI
 import Models
 import CoreApp
 import CoreUI
-import ArtistDetails
 import Analytics
 
 public struct AlbumDetailsView: View {
 
     let album: AlbumModel
     @State private var dataModel: AlbumDetailsDataModel
-    @State private var selectedAlbumId: String?
+    private let onOpenArtist: (String) -> Void
 
-    public init(album: AlbumModel) {
+    /// The screen doesn't navigate: Core's stack pushes the artist of this album by its id.
+    public init(album: AlbumModel, onOpenArtist: @escaping (String) -> Void) {
         self.album = album
+        self.onOpenArtist = onOpenArtist
         self._dataModel = State(initialValue: AlbumDetailsDataModel(album: album))
     }
 
@@ -38,7 +39,7 @@ public struct AlbumDetailsView: View {
 
                     AlbumDetailsMainSectionView(album: dataModel.album) {
                         dataModel.track(.albumArtistTap(albumId: dataModel.album.id))
-                        selectedAlbumId = dataModel.album.appleMusicAlbumData.id
+                        onOpenArtist(dataModel.album.appleMusicAlbumData.id)
                     }
 
                     AlbumDetailsTilesView(album: dataModel.album)
@@ -95,14 +96,6 @@ public struct AlbumDetailsView: View {
         .loading(
             dataModel.isLoading
         )
-        .onAppear { dataModel.track(.screenView(.albumDetails, ["album_id": album.id])) }
-        .navigationDestination(item: $selectedAlbumId) { albumId in
-            // Bare view in the existing stack. Inject the album destination so
-            // ArtistDetails can push album details back without importing AlbumDetails.
-            ArtistDetailsView(albumId: albumId) { album in
-                AnyView(AlbumDetailsView(album: album))
-            }
-        }
         .task {
             if let userRating = await dataModel.fetchUserRating() {
                 dataModel.myRating = userRating
@@ -125,5 +118,5 @@ public struct AlbumDetailsView: View {
 }
 
 #Preview {
-    AlbumDetailsView(album: AlbumModel.albumPlaceholder)
+    AlbumDetailsView(album: AlbumModel.albumPlaceholder, onOpenArtist: { _ in })
 }

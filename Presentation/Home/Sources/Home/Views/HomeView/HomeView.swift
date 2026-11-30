@@ -7,19 +7,20 @@
 
 import SwiftUI
 import Models
-import AlbumDetails
-import Account
 import CoreUI
 import Analytics
 
 @MainActor
 public struct HomeView: View {
     @State private var dataModel: HomeDataModel = HomeDataModel()
-    @State private var selectedAlbum: AlbumModel?
-    @State private var selectedSection: HomeSection?
-    @State private var gridSelectedAlbum: AlbumModel?
+    private let onOpenAlbum: (AlbumModel) -> Void
+    private let onOpenSection: (HomeSection) -> Void
 
-    public init() {}
+    /// The screen doesn't navigate: Core's stack pushes what these open.
+    public init(onOpenAlbum: @escaping (AlbumModel) -> Void, onOpenSection: @escaping (HomeSection) -> Void) {
+        self.onOpenAlbum = onOpenAlbum
+        self.onOpenSection = onOpenSection
+    }
 
     public var body: some View {
         // ZStack, not Group: Group hands its modifiers to each branch, so
@@ -78,8 +79,11 @@ public struct HomeView: View {
                                 HomeSectionView(
                                     name: section.sectionName,
                                     albums: section.albums,
-                                    selectedAlbum: $selectedAlbum,
-                                    onSeeAll: { selectedSection = section }
+                                    onSelect: { album in
+                                        dataModel.trackHomeAlbumTap(album)
+                                        onOpenAlbum(album)
+                                    },
+                                    onSeeAll: { onOpenSection(section) }
                                 )
                                 .padding(Spacing.lg)
                                 .roundedMaterialBackground()
@@ -96,25 +100,6 @@ public struct HomeView: View {
                 .softScrollEdges()
             }
         }
-        .navigationDestination(item: $selectedAlbum) { album in
-            AlbumDetailsView(album: album)
-        }
-        .navigationDestination(item: $selectedSection) { section in
-            SectionAlbumsGridView(name: section.sectionName, albums: section.albums, selectedAlbum: $gridSelectedAlbum)
-                .onAppear { dataModel.track(.screenView(.sectionGrid, ["section": section.analyticsName, "source": AnalyticsScreen.home.rawValue])) }
-                .navigationDestination(item: $gridSelectedAlbum) { album in
-                    AlbumDetailsView(album: album)
-                }
-        }
-        .onChange(of: selectedAlbum) { _, album in
-            guard let album else { return }
-            dataModel.trackHomeAlbumTap(album)
-        }
-        .onChange(of: gridSelectedAlbum) { _, album in
-            guard let album else { return }
-            dataModel.track(.albumTap(source: .sectionGrid, albumId: album.id, section: selectedSection?.analyticsName))
-        }
-        .onAppear { dataModel.track(.screenView(.home)) }
         .navigationTitle(String(localized: .homeNavigationTitle))
         .toolbarTitleDisplayMode(.inlineLarge)
         .task(priority: .userInitiated) {
@@ -125,5 +110,5 @@ public struct HomeView: View {
 }
 
 #Preview {
-    HomeView()
+    HomeView(onOpenAlbum: { _ in }, onOpenSection: { _ in })
 }

@@ -23,7 +23,7 @@ extension AppNavigator: IntrospectionProviding {
             switch state.phase {
             case .splash: return navigator.splash.introspectionNode
             case .playerPicker: return Leaf(name: "PlayerPicker", navigator: navigator)
-            case .tabs: return Leaf(name: "Tabs", navigator: navigator)
+            case .tabs: return navigator.tabs.introspectionNode
             }
         }
     }

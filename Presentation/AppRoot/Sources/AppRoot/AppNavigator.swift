@@ -37,8 +37,6 @@ public final class AppNavigator: ViewModel {
         case denyAnalytics
         /// The login sheet's close, or the sheet swiped down.
         case dismissLoginPrompt
-        /// A tab picked in the legacy tab bar; only tracked until phase 3 moves tabs into Core.
-        case selectedTab(String)
     }
 
     enum Message {
@@ -54,6 +52,8 @@ public final class AppNavigator: ViewModel {
     public internal(set) var state: State
     /// ponytail: always set — made in `init` once `self` exists; replaced on every new launch.
     public private(set) var splash: SplashViewModel!
+    /// The tabs and their stacks; they live as long as the app, so a tab never loses its screens.
+    public private(set) var tabs: TabNavigator!
     /// ponytail: handles of the long-lived observations (M5); they end with the navigator.
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
 
@@ -71,6 +71,7 @@ public final class AppNavigator: ViewModel {
         self.analytics = analytics
         self.crashLogger = crashLogger
         self.makeSplash = makeSplash
+        tabs = TabNavigator(getApp: getApp, session: session, analytics: analytics)
         state = State(hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
                       analyticsConsent: analytics.consent)
         startSplash()
@@ -157,10 +158,13 @@ public final class AppNavigator: ViewModel {
         case .viewAction(.dismissLoginPrompt):
             state.loginPrompt = nil
             session.isPresentingLoginPrompt = false
-        case .viewAction(.selectedTab(let tab)):
-            analytics.log(.tabSelected(tab: tab))
         }
-        state.phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
+        let phase: State.Phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
+        if phase != state.phase && (phase == .tabs || state.phase == .tabs) {
+            let tabs = tabs!
+            Task { phase == .tabs ? tabs.cameIntoView() : tabs.wentOutOfView() }
+        }
+        state.phase = phase
     }
 
     /// A new splash, and who the user is for analytics and crash reports.
