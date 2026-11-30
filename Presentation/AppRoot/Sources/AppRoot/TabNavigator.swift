@@ -119,6 +119,7 @@ public final class TabNavigator: ViewModel {
 
     /// A screen came on top of a stack. Runs after `update`, never inside it.
     private func focused(_ route: Route) {
+        analytics.log(route.screenView)
         if route.kind == .accountGuest {
             session.autoPromptForAccountIfNeeded()
         }

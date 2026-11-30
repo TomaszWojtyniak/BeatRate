@@ -39,3 +39,21 @@ nonisolated public enum Route: Hashable {
         }
     }
 }
+
+extension Route {
+    /// What analytics records when this screen comes into view (decision 10): the same
+    /// event and parameters the screen's own `.onAppear` used to log.
+    var screenView: AnalyticsEvent {
+        switch kind {
+        case .home: .screenView(.home)
+        case .search: .screenView(.search)
+        case .account: .screenView(.account)
+        case .accountGuest: .screenView(.accountGuest)
+        case .sectionGrid(let section, let source):
+            .screenView(.sectionGrid, ["section": section.analyticsName, "source": source.rawValue])
+        case .album(let album): .screenView(.albumDetails, ["album_id": album.id])
+        case .albumById(let id): .screenView(.albumDetails, ["album_id": id])
+        case .artist, .artistOfAlbum: .screenView(.artistDetails)
+        }
+    }
+}

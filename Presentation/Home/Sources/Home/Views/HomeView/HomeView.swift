@@ -100,7 +100,6 @@ public struct HomeView: View {
                 .softScrollEdges()
             }
         }
-        .onAppear { dataModel.track(.screenView(.home)) }
         .navigationTitle(String(localized: .homeNavigationTitle))
         .toolbarTitleDisplayMode(.inlineLarge)
         .task(priority: .userInitiated) {

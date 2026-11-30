@@ -91,7 +91,6 @@ public struct SearchView: View {
         .task {
             await dataModel.loadRecentAlbums()
         }
-        .onAppear { dataModel.track(.screenView(.search)) }
     }
 
     // MARK: - Content

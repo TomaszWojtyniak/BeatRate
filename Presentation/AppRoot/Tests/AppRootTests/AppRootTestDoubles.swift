@@ -25,8 +25,14 @@ func temporaryDefaults() -> UserDefaults {
 final class StubAnalyticsBackend: AnalyticsBackend {
     private(set) var events: [String] = []
     private(set) var userIDs: [String?] = []
+    /// `screen_view` events by their parameters, in order.
+    private(set) var screenViews: [[String: String]] = []
+    var screens: [String] { screenViews.compactMap { $0["screen_name"] } }
 
-    func logEvent(_ name: String, parameters: [String: Any]?) { events.append(name) }
+    func logEvent(_ name: String, parameters: [String: Any]?) {
+        events.append(name)
+        if name == "screen_view" { screenViews.append(parameters as? [String: String] ?? [:]) }
+    }
     func setUserID(_ userId: String?) { userIDs.append(userId) }
     func setConsent(analyticsGranted: Bool) {}
     func setCollectionEnabled(_ enabled: Bool) {}

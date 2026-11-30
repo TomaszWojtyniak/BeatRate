@@ -96,7 +96,6 @@ public struct AlbumDetailsView: View {
         .loading(
             dataModel.isLoading
         )
-        .onAppear { dataModel.track(.screenView(.albumDetails, ["album_id": album.id])) }
         .task {
             if let userRating = await dataModel.fetchUserRating() {
                 dataModel.myRating = userRating

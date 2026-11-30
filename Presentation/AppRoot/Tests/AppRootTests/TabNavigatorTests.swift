@@ -160,4 +160,76 @@ struct TabNavigatorTests {
         #expect(session.handle(#"do selectTab {"tab":"account"}"#) == "ok")
         #expect(session.handle("ls").hasPrefix("AccountGuest\n"))
     }
+
+    @Test func `a control journey logs the same screen views as the views did`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        let session = IntrospectionSession(root: tabs)
+        func step(_ command: String, screens count: Int) async {
+            _ = session.handle(command)
+            await eventually { harness.backend.screens.count == count }
+        }
+
+        tabs.cameIntoView()
+        await eventually { harness.backend.screens.count == 1 }
+        await step(#"do OpenAlbum {"id":"1"}"#, screens: 2)
+        await step("do goBack", screens: 3)
+        await step(#"do selectTab {"tab":"search"}"#, screens: 4)
+        await step(#"do selectTab {"tab":"account"}"#, screens: 5)
+        await step(#"do selectTab {"tab":"home"}"#, screens: 6)
+
+        #expect(harness.backend.screens == ["home", "album_details", "home", "search", "account_guest", "home"])
+    }
+
+    @Test func `switching back to a tab logs the screen on its top, not its root`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        tabs.home.send(action: .open(.albumById("1")))
+        tabs.send(action: .selectTab(.search))
+        await eventually { harness.backend.screens.last == "search" }
+
+        tabs.send(action: .selectTab(.home))
+        await eventually { harness.backend.screens.last == "album_details" }
+
+        #expect(harness.backend.screens.suffix(2) == ["search", "album_details"])
+    }
+
+    private static func kind(_ name: String) -> LegacyScreen.Kind {
+        let section = HomeSection(name: "Nowości", analyticsName: "New Releases", albums: [])
+        let album = AlbumModel(id: "7", appleMusicAlbumData: AppleMusicAlbumData(
+            id: "7", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
+        return switch name {
+        case "home": .home
+        case "search": .search
+        case "account": .account
+        case "accountGuest": .accountGuest
+        case "sectionGrid": .sectionGrid(section, source: .account)
+        case "album": .album(album)
+        case "albumById": .albumById("9")
+        case "artist": .artist(id: "a1")
+        default: .artistOfAlbum(albumId: "9")
+        }
+    }
+
+    @Test(arguments: [
+        ("home", ["screen_name": "home"]),
+        ("search", ["screen_name": "search"]),
+        ("account", ["screen_name": "account"]),
+        ("accountGuest", ["screen_name": "account_guest"]),
+        ("sectionGrid", ["screen_name": "section_grid", "section": "New Releases", "source": "account"]),
+        ("album", ["screen_name": "album_details", "album_id": "7"]),
+        ("albumById", ["screen_name": "album_details", "album_id": "9"]),
+        ("artist", ["screen_name": "artist_details"]),
+        ("artistOfAlbum", ["screen_name": "artist_details"]),
+    ])
+    func `each screen logs its screen view with today's parameters`(kind: String, parameters: [String: String]) async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+
+        tabs.home.send(action: .open(Self.kind(kind)))
+        await eventually { !harness.backend.screenViews.isEmpty }
+
+        let logged = harness.backend.screenViews.last?.filter { $0.key != "screen_class" }
+        #expect(logged == parameters)
+    }
 }

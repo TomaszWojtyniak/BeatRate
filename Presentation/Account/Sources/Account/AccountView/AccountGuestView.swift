@@ -84,10 +84,6 @@ public struct AccountGuestView: View {
         .sheet(isPresented: $showingSettings) {
             SettingsView()
         }
-        .onAppear {
-            dataModel.autoPromptIfNeeded()
-        }
-        .onAppear { dataModel.track(.screenView(.accountGuest)) }
     }
 
     private func benefitRow(_ benefit: (icon: String, title: String, detail: String)) -> some View {

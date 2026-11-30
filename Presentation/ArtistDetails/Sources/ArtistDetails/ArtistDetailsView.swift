@@ -52,7 +52,6 @@ public struct ArtistDetailsView: View {
         .onAppear {
             dataModel.loadIfNeeded()
         }
-        .onAppear { dataModel.track(.screenView(.artistDetails)) }
     }
     
     private func content(artist: AppleMusicArtistData) -> some View {

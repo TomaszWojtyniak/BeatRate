@@ -112,7 +112,6 @@ public struct AccountView: View {
             await Task { await dataModel.refresh() }.value
         }
         .meshBackground()
-        .onAppear { dataModel.track(.screenView(.account)) }
         .navigationTitle(String(localized: .accountNavigationTitle))
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
