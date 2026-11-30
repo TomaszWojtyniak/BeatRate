@@ -367,4 +367,13 @@ PR 1 (zakładki i stosy), 30.11.2026, symulator iPhone 17 Pro z iOS 27.2 (urząd
 | `screen_view` w scenariuszu kontrolnym | identyczne przed i po: ten sam ciąg 13 zdarzeń (8 × `screen_view`) z tymi samymi parametrami. Scenariusz: zimny start, album, wstecz, Search, Account gościa z promptem, „Maybe later”, Home. Build sprzed fazy z `feature/reflex` @ c52f87d. |
 | Podróże i testy Swift | 14/14 w Node; AppRoot 42/42; plan testów Development przechodzi |
 
+PR 2 (arkusze i alerty), 30.11.2026, ten sam symulator:
+
+| Kryterium | Wynik |
+| --- | --- |
+| `ls` pokazuje każdy ekran, arkusz i alert | tak: arkusz na wierzchu (`Settings`, …, `dismiss`) i alert (`LogoutConfirm`, `ClearRecents`: `Confirm`, `Cancel`) jako węzły nad stosem |
+| Arkusze i alerty w obie strony | gość na żywo: Settings otwarte tapnięciem, zamknięte przeciągnięciem i przez `nc` (`dismiss`); „Clear” w Search: `Cancel` przez `nc` zostawia listę, „Clear” w UI ją czyści. Arkusze zalogowanego (wybór odtwarzacza, wylogowanie, usunięcie konta, edycja profilu → ulubione, karta) — G3 na iPhonie |
+| `screen_view` | arkusze logują przy pokazaniu w Core zamiast w `onAppear`: te same nazwy ekranów; picker loguje sam (tryb `change`) |
+| Podróże i testy Swift | 14/14 w Node; AppRoot 57/57 (100% linii); plan testów Development 805 zaliczonych, 3 bez wyniku (parametryzowane słowniki w FirebaseServiceTests, jak przed fazą) |
+
 Znalezisko spoza fazy: na iOS 27.2 ekran artysty wywraca aplikację. MusicKit woła `fatalError` w `MusicCatalogResourceIncrementalLoader` przy `nextBatch()` na albumach artysty (`MusicKitService.allBatches`, kod bez zmian od fazy 1). Do naprawy osobno.

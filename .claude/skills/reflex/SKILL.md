@@ -36,7 +36,14 @@ printf 'ls\n' | nc -w 1 127.0.0.1 7777
 
 ## The tree today
 
-`App` (the `AppNavigator`; no actions) → the login sheet `LoginPrompt` (`dismiss`) while it is up, else `AnalyticsConsent` (`AllowAnalytics`, `DenyAnalytics`) while it covers the tabs, else the screen: `Splash` / `MusicExplainer` (`Continue`), or the legacy leaves `PlayerPicker` and `Tabs`. Leaves show the app's state (`isLoggedIn`, `hasPlayer`, `analyticsConsent`, …).
+`App` (the `AppNavigator`; no actions) → the login sheet `LoginPrompt` (`dismiss`) while it is up, else `AnalyticsConsent` (`AllowAnalytics`, `DenyAnalytics`) while it covers the tabs, else the screen: `Splash` / `MusicExplainer` (`Continue`), the legacy leaf `PlayerPicker`, or `TabBar` (`selectTab {tab}`; an unknown tab is refused with the list).
+
+`TabBar` (the `TabNavigator`) → the first that is up: an alert (`LogoutConfirm`, `ClearRecents`: `Confirm`, `Cancel`), the top sheet (`Settings`, `PlayerPicker`, `DeleteAccount`, `EditProfile`, `FavoritesManager`, `FavoritesShare`: `dismiss`), `MusicAccessUnavailable` (`OpenSettings`) on Home and Search without Apple Music, else the selected tab's `Stack` (`goBack`) → its top screen. Screens not yet migrated are legacy leaves named after the route (`Home`, `Search`, `Account`, `AccountGuest`, `SectionGrid`, `AlbumDetails`, `ArtistDetails`) with their data (`albumId`, …) and the pushes they lend Core: `OpenAlbum {id}`, `OpenArtist`.
+
+Navigation is Core state: a push is a `Route` on a `StackNavigator`, a sheet or alert an `AppSheet` / `AppAlert` (CoreApp) on the `TabNavigator`. Screen views are logged when a route comes on top or a sheet is presented, not from `onAppear`.
+
+- **A new pushed screen**: a `LegacyScreen.Kind` (or, once migrated, a `Route` case with its view model) in `Route.swift`, its view in `StackView`, its node name in `StackNavigator+Introspection.swift`.
+- **A new sheet or alert**: an `AppSheet` / `AppAlert` case, where it may open in `TabNavigator.canPresent`, its screen view in `AppSheet.screenView`. The legacy view takes `@Environment(\.presenter)` and binds `.sheet(isPresented: presenter.binding(.x, over: parent))` / `.alert(isPresented: presenter.binding(.y))`; alert buttons answer with `presenter.answerAlert(_:)`.
 
 ## Fixtures
 

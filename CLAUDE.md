@@ -153,8 +153,8 @@ Presentation/             # SwiftUI Views + Observable Data Models
 ├── Search/               # Music search
 ├── Account/              # User account
 ├── Settings/             # App settings
-├── Splash/               # Initial loading
-└── TabBar/               # Tab navigation
+├── Splash/               # Initial loading (Reflex)
+└── AppRoot/              # Root and navigation in Core: tabs, stacks, sheets, alerts (Reflex)
 
 Domain/                   # Business Logic (Use Cases)
 ├── LoginUseCases/        # GetLoginUseCase, SetLoginUseCase
@@ -249,8 +249,10 @@ and `Presentation/Splash` as the reference):
    from an effect.
 3. **The node** in `<Name>ViewModel+Introspection.swift`: PascalCase actions, one per
    `Action` case, always listed; edge cases are decided in `update`, never in the node.
-4. **The route**: the parent (today `AppNavigator` in `Presentation/AppRoot`) creates
-   the view model — never a view, since it loads in `init`.
+4. **The route**: a `Route` case in `Presentation/AppRoot` pushed on a `StackNavigator`
+   (or a phase of `AppNavigator`); the navigator creates the view model — never a view,
+   since it loads in `init`. Sheets and alerts are `AppSheet` / `AppAlert` on the
+   `TabNavigator`; see the `reflex` skill.
 5. **The view** in the `<Feature>UI` target (every file in `#if os(iOS)`, iOS-only
    dependencies with `.when(platforms: [.iOS])`): reads `state`, sends actions, nothing
    else. **Build it entirely from design-system tokens** — `Spacing.*`, `Radius.*`,
