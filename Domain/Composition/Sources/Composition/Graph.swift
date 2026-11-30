@@ -80,7 +80,7 @@ public final class Graph {
         self.analytics = analytics
         self.session = session
         self.players = players
-        self.getApp = GetAppUseCase(swiftDataManager: swiftData)
+        self.getApp = GetAppUseCase(swiftDataManager: swiftData, musicRepository: music)
         self.getHome = GetHomeUseCase(homeRepository: home)
         self.setHome = SetHomeUseCase(musicKitService: musicKit, swiftDataManager: swiftData)
         self.getAlbumById = GetAlbumByIdUseCase(homeRepository: home, musicRepository: music)

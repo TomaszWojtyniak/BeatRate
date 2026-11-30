@@ -36,7 +36,10 @@ public struct RootView: View {
             case .tabs:
                 TabBarView(selection: $selection)
                     .onChange(of: selection) { _, tab in
-                        if let tab { navigator.send(action: .selectedTab(String(describing: tab))) }
+                        // ponytail: the legacy tab bar until 3.3 shows TabNavigator's tabs; same names.
+                        if let tab, let main = MainTab(rawValue: String(describing: tab)) {
+                            navigator.tabs.send(action: .selectTab(main))
+                        }
                     }
                     .alert(Text(.analyticsConsentTitle), isPresented: .constant(navigator.state.isAskingAnalyticsConsent)) {
                         Button(String(localized: .analyticsConsentDeny)) { navigator.send(action: .denyAnalytics) }

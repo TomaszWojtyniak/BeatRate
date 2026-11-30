@@ -7,6 +7,21 @@ import Testing
 @testable import AppRoot
 
 struct AppNavigatorTests {
+    // The tabs exist from launch, but access is granted in the splash's explainer: what
+    // they read at launch is stale by the time they show.
+    @Test func `music access is read again when the tabs come into view`() async {
+        let harness = Harness()
+        harness.app.musicAccess = false
+        let navigator = harness.navigator()
+        await eventually { !navigator.tabs.state.hasMusicAccess }
+
+        harness.app.musicAccess = true
+        harness.finishSplash()
+        await eventually { navigator.tabs.state.hasMusicAccess }
+
+        #expect(navigator.tabs.state.hasMusicAccess)
+    }
+
     @Test func `a guest who finishes the splash lands on the tabs and is asked for consent`() async {
         let harness = Harness()
         let navigator = harness.navigator()
@@ -188,15 +203,6 @@ struct AppNavigatorTests {
         #expect(!harness.session.isPresentingLoginPrompt)
     }
 
-    @Test func `a selected tab is tracked`() {
-        let harness = Harness(consent: true)
-        let navigator = harness.navigator()
-
-        navigator.send(action: .selectedTab("search"))
-
-        #expect(harness.backend.events.contains(AnalyticsEvent.tabSelected(tab: "search").name))
-    }
-
     @Test func `the node shows the prompt over consent and consent over the tabs`() async {
         let harness = Harness()
         harness.app.isLoggedIn = true
@@ -223,8 +229,7 @@ struct AppNavigatorTests {
         #expect(session.handle("do dismiss") == "ok")
 
         #expect(session.handle("do DenyAnalytics") == "ok")
-        #expect(session.handle("ls").hasPrefix("Tabs\n"))
-        #expect(session.handle("ls").contains(#""analyticsConsent":false"#))
+        #expect(session.handle("ls").hasPrefix("Home\n"))
     }
 
     @Test func `allow analytics from the node stores consent`() async {

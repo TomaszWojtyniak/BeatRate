@@ -1,0 +1,98 @@
+import Models
+import Testing
+@testable import AppRoot
+
+struct StackNavigatorTests {
+    private final class Focus {
+        var routes: [Route] = []
+    }
+
+    private func stack(_ focus: Focus) -> StackNavigator {
+        StackNavigator(root: .legacy(LegacyScreen(.home))) { focus.routes.append($0) }
+    }
+
+    private static let album = Route.legacy(LegacyScreen(.albumById("1")))
+
+    @Test func `a push puts the screen on top and focuses it`() async {
+        let focus = Focus()
+        let stack = stack(focus)
+
+        stack.push(Self.album)
+        await stack.settled()
+
+        #expect(stack.state.path == [Self.album])
+        #expect(stack.top == Self.album)
+        #expect(focus.routes == [Self.album])
+    }
+
+    @Test func `going back reveals and focuses the screen below`() async {
+        let focus = Focus()
+        let stack = stack(focus)
+        stack.push(Self.album)
+
+        stack.send(action: .goBack)
+        await stack.settled()
+
+        #expect(stack.state.path.isEmpty)
+        #expect(focus.routes == [Self.album, stack.state.root])
+    }
+
+    @Test func `going back on the first screen changes nothing`() async {
+        let focus = Focus()
+        let stack = stack(focus)
+
+        stack.send(action: .goBack)
+        await stack.settled()
+
+        #expect(stack.state.path.isEmpty)
+        #expect(focus.routes.isEmpty)
+    }
+
+    @Test(arguments: [-1, 1, 3])
+    func `popping to a depth that is not below the top changes nothing`(depth: Int) async {
+        let focus = Focus()
+        let stack = stack(focus)
+        stack.push(Self.album)
+        await stack.settled()
+
+        stack.send(action: .popTo(depth: depth))
+        await stack.settled()
+
+        #expect(stack.state.path == [Self.album])
+        #expect(focus.routes == [Self.album])
+    }
+
+    @Test func `popping to the first screen focuses it`() async {
+        let focus = Focus()
+        let stack = stack(focus)
+        stack.push(Self.album)
+        stack.push(.legacy(LegacyScreen(.artistOfAlbum(albumId: "1"))))
+
+        stack.send(action: .popTo(depth: 0))
+        await stack.settled()
+
+        #expect(stack.state.path.isEmpty)
+        #expect(focus.routes.last == stack.state.root)
+    }
+
+    @Test func `a new root clears the path without taking focus`() async {
+        let focus = Focus()
+        let stack = stack(focus)
+        stack.push(Self.album)
+        await stack.settled()
+
+        stack.replaceRoot(.legacy(LegacyScreen(.account)))
+        await stack.settled()
+
+        #expect(stack.state.root.kind == .account)
+        #expect(stack.state.path.isEmpty)
+        #expect(focus.routes == [Self.album])
+    }
+
+    @Test func `the same screen pushed twice is two screens`() {
+        let route = Route.legacy(LegacyScreen(.albumById("1")))
+
+        #expect(route != Route.legacy(LegacyScreen(.albumById("1"))))
+        #expect(Set([route, route, .legacy(LegacyScreen(.albumById("1")))]).count == 2)
+    }
+}

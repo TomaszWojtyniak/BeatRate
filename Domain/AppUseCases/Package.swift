@@ -15,7 +15,8 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(path: "../../Data/Services/SwiftDataManager")
+        .package(path: "../../Data/Services/SwiftDataManager"),
+        .package(path: "../../Data/Repositories/MusicRepository")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -23,7 +24,8 @@ let package = Package(
         .target(
             name: "AppUseCases",
             dependencies: [
-                "SwiftDataManager"
+                "SwiftDataManager",
+                "MusicRepository"
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)
