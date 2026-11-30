@@ -289,7 +289,9 @@ nonisolated protocol PagedBatch: Sequence {
     func nextPage() async throws -> Self?
 }
 
-extension MusicItemCollection: PagedBatch {
+// The Decodable constraint is load-bearing: without it `nextBatch()` binds to
+// MusicKit's unconstrained overload, which traps on the first real next batch.
+extension MusicItemCollection: PagedBatch where MusicItemType: Decodable {
     func nextPage() async throws -> Self? {
         try await nextBatch()
     }

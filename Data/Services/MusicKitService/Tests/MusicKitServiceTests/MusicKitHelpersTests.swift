@@ -1,4 +1,5 @@
 import Foundation
+import MusicKit
 import Testing
 @testable import MusicKitService
 
@@ -74,6 +75,15 @@ struct MusicKitHelpersTests {
         }
 
         #expect(try await MusicKitService.allBatches(of: Truncated(), maxBatches: 4) == [1])
+    }
+
+    // An unconstrained conformance makes nextPage() call MusicKit's non-Decodable
+    // nextBatch() overload, which traps at runtime when an artist's albums page.
+    @Test func `only decodable music item collections page`() {
+        struct OpaqueItem: MusicItem { let id: MusicItemID }
+
+        #expect(MusicItemCollection<Album>([]) as Any is any PagedBatch)
+        #expect(!(MusicItemCollection<OpaqueItem>([]) as Any is any PagedBatch))
     }
 
     @Test func `failed page load is passed on`() async {
