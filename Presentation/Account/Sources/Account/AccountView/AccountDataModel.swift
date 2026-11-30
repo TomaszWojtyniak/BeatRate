@@ -34,7 +34,6 @@ final class AccountDataModel {
     var recentlyListenedAlbums: [AlbumModel] = []
     var favoriteAlbums: [AlbumModel] = []
     var isLoading = false
-    var isShowingEditSheet = false
     var errorMessage: String?
     var isShowingAlbumRatingsSection: Bool = false
     var isShowingRecentlyListenedSection: Bool = false

@@ -16,6 +16,8 @@ import Analytics
 @MainActor
 public struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    /// Its sheet, push and alert are Core state: this screen asks for them and draws them.
+    @Environment(\.presenter) private var presenter
     @State private var dataModel = SettingsDataModel()
 
     // The site picks Polish or English from the device language.
@@ -51,6 +53,11 @@ public struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .navigationDestination(isPresented: presenter.binding(.playerPicker, over: .settings)) {
+                MusicPlayerPickerView(mode: .change) {
+                    Task { await dataModel.loadUserProfile() }
+                }
+            }
             .navigationTitle(String(localized: .settingsNavigationTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,24 +70,14 @@ public struct SettingsView: View {
                 await dataModel.loadUserProfile()
             }
         }
-        .onAppear { dataModel.track(.screenView(.settings)) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .alert(String(localized: .settingsLogoutConfirmTitle), isPresented: $dataModel.showLogoutConfirmation) {
-            Button(String(localized: .settingsCancel), role: .cancel) {}
-            Button(String(localized: .settingsLogout), role: .destructive) {
-                Task {
-                    do {
-                        try await dataModel.logout()
-                        dismiss()
-                    } catch {
-                        // Error is logged in data model
-                    }
-                }
-            }
-            .tint(.red)
+        .alert(String(localized: .settingsLogoutConfirmTitle), isPresented: presenter.binding(.logoutConfirm)) {
+            Button(String(localized: .settingsCancel), role: .cancel) { presenter.answerAlert(false) }
+            Button(String(localized: .settingsLogout), role: .destructive) { presenter.answerAlert(true) }
+                .tint(.red)
         }
-        .sheet(isPresented: $dataModel.showDeleteAccountSheet) {
+        .sheet(isPresented: presenter.binding(.deleteAccount, over: .settings)) {
             DeleteAccountSheet(dataModel: dataModel) { dismiss() }
         }
     }
@@ -93,19 +90,20 @@ public struct SettingsView: View {
         // separate "Accounts" section to do — a provider is only ever
         // used while it is the main player.
         Section {
-            NavigationLink {
-                MusicPlayerPickerView(mode: .change) {
-                    Task { await dataModel.loadUserProfile() }
-                }
+            Button {
+                presenter.present(.playerPicker)
             } label: {
                 HStack(spacing: Spacing.sm) {
                     Text(.settingsPlayerLabel)
-                        .textStyle(.bodyEmphasis)
+                        .textStyle(.bodyEmphasis, foreground: .primary)
 
                     Spacer(minLength: Spacing.xs)
 
                     Text(dataModel.mainMusicPlayer?.displayName ?? String(localized: .settingsPlayerNotSet))
                         .foregroundStyle(.secondary)
+
+                    Image(systemName: "chevron.right")
+                        .textStyle(.iconRowAccessory, foreground: .tertiary)
                 }
             }
         } header: {
@@ -122,7 +120,16 @@ public struct SettingsView: View {
         Section {
             Button(role: .destructive) {
                 dataModel.track(.logoutTap)
-                dataModel.showLogoutConfirmation = true
+                presenter.showAlert(.logoutConfirm) {
+                    Task {
+                        do {
+                            try await dataModel.logout()
+                            presenter.dismiss(.settings)
+                        } catch {
+                            // Error is logged in data model
+                        }
+                    }
+                }
             } label: {
                 Text(.settingsLogout)
             }
@@ -131,7 +138,7 @@ public struct SettingsView: View {
 
         Section {
             Button(role: .destructive) {
-                dataModel.showDeleteAccountSheet = true
+                presenter.present(.deleteAccount)
             } label: {
                 Text(.settingsDeleteAccount)
             }
@@ -200,7 +207,6 @@ private struct DeleteAccountSheet: View {
         .padding(.bottom, Spacing.lg)
         .presentationDetents([.large])
         .interactiveDismissDisabled(dataModel.isDeletingAccount)
-        .onAppear { dataModel.track(.screenView(.deleteAccount)) }
         .task {
             hashedNonce = dataModel.sha256(await dataModel.getCurrentNonce())
         }

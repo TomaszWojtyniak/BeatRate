@@ -5,6 +5,7 @@
 
 #if os(iOS)
 import AppRoot
+import CoreApp
 import CoreUI
 import SwiftUI
 
@@ -29,6 +30,7 @@ struct TabsView: View {
             }
         }
         .tint(Color.accentPrimary)
+        .environment(\.presenter, Presenter(tabs: tabs))
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tabs.send(action: .sceneBecameActive) }
         }
@@ -40,6 +42,22 @@ struct TabsView: View {
         case .search: Label(String(localized: .tabSearch), systemImage: "magnifyingglass")
         case .account: Label(String(localized: .tabAccount), systemImage: "person.crop.circle")
         }
+    }
+}
+#endif
+
+#if os(iOS)
+extension Presenter {
+    /// Legacy screens' sheets and alerts, held by the tab navigator.
+    init(tabs: TabNavigator) {
+        self.init(
+            sheets: { tabs.state.sheets },
+            present: { tabs.send(action: .present($0)) },
+            dismiss: { tabs.send(action: .dismiss($0)) },
+            alert: { tabs.state.alert },
+            showAlert: { tabs.showAlert($0, onConfirm: $1) },
+            answerAlert: { tabs.send(action: $0 ? .confirmAlert : .cancelAlert) }
+        )
     }
 }
 #endif

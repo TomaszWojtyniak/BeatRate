@@ -23,6 +23,9 @@ public final class TabNavigator: ViewModel {
         public var hasMusicAccess = true
         /// Whether the tabs are on screen: the splash and the player picker cover them.
         public var isInView = false
+        /// Sheets over the tabs, the last one on top.
+        public var sheets: [AppSheet] = []
+        public var alert: AppAlert?
     }
 
     public enum Action {
@@ -31,6 +34,12 @@ public final class TabNavigator: ViewModel {
         case sceneBecameActive
         /// The no-access screen's button; the view opens the URL itself.
         case openSystemSettings
+        case present(AppSheet)
+        /// A sheet closed by its button or swiped down; the ones over it close with it.
+        case dismiss(AppSheet)
+        case dismissTopSheet
+        case confirmAlert
+        case cancelAlert
     }
 
     enum Message {
@@ -39,6 +48,7 @@ public final class TabNavigator: ViewModel {
         case wentOutOfView
         case musicAccessChecked(Bool)
         case sessionChanged(isLoggedIn: Bool)
+        case showAlert(AppAlert)
     }
 
     public internal(set) var state = State()
@@ -49,6 +59,9 @@ public final class TabNavigator: ViewModel {
     /// ponytail: handles of the effects and the session observation (M5).
     @ObservationIgnored var pending: Task<Void, Never>?
     @ObservationIgnored private var observation: Task<Void, Never>?
+    /// ponytail: what Confirm runs, registered by the legacy screen that raised the alert.
+    /// Gone once that screen is a view model that answers the alert itself.
+    @ObservationIgnored private var alertAction: (() -> Void)?
 
     private let getApp: any GetAppUseCaseProtocol
     private let session: SessionManager
@@ -91,6 +104,14 @@ public final class TabNavigator: ViewModel {
     /// A splash or the player picker covers the tabs: nothing on them is seen until they return.
     func wentOutOfView() { send(message: .wentOutOfView) }
 
+    /// A legacy screen asks to confirm something; Confirm runs `onConfirm` after `update`.
+    /// Ignored while another alert is up.
+    public func showAlert(_ alert: AppAlert, onConfirm: @escaping () -> Void) {
+        guard state.alert == nil else { return }
+        alertAction = onConfirm
+        send(message: .showAlert(alert))
+    }
+
     func update(state: inout State, message: Message) {
         switch message {
         case .viewAction(.selectTab(let tab)) where tab == state.selected:
@@ -104,6 +125,31 @@ public final class TabNavigator: ViewModel {
             checkMusicAccess()
         case .viewAction(.openSystemSettings):
             analytics.log(.openSystemSettingsTap)
+        case .viewAction(.present(let sheet)):
+            guard Self.canPresent(sheet, over: state.sheets.last) else { return }
+            state.sheets.append(sheet)
+            if let screen = sheet.screenView { analytics.log(screen) }
+        case .viewAction(.dismiss(let sheet)):
+            guard let index = state.sheets.firstIndex(of: sheet) else { return }
+            state.sheets.removeSubrange(index...)
+            if sheet == .favoritesShare {
+                let stack = stack(for: state.selected)
+                pending = Task { stack.focus() }
+            }
+        case .viewAction(.dismissTopSheet):
+            guard let top = state.sheets.last else { return }
+            update(state: &state, message: .viewAction(.dismiss(top)))
+        case .showAlert(let alert):
+            state.alert = alert
+        case .viewAction(.confirmAlert):
+            guard state.alert != nil else { return }
+            state.alert = nil
+            let action = alertAction
+            alertAction = nil
+            pending = Task { action?() }
+        case .viewAction(.cancelAlert):
+            state.alert = nil
+            alertAction = nil
         case .cameIntoView:
             state.isInView = true
             checkMusicAccess()
@@ -122,6 +168,11 @@ public final class TabNavigator: ViewModel {
         case .sessionChanged(let isLoggedIn):
             let root = Self.accountRoot(isLoggedIn: isLoggedIn)
             guard account.state.root.kind != root.kind else { return }
+            // Every sheet and alert hangs off the account screen that is going away;
+            // the one that replaces it must not show them again.
+            state.sheets = []
+            state.alert = nil
+            alertAction = nil
             account.replaceRoot(root)
             if state.selected == .account {
                 let account = account!
@@ -146,5 +197,29 @@ public final class TabNavigator: ViewModel {
 
     private static func accountRoot(isLoggedIn: Bool) -> Route {
         .legacy(LegacyScreen(isLoggedIn ? .account : .accountGuest))
+    }
+
+    /// Where each sheet can open: from the tab, or over the one its screen lives in.
+    private static func canPresent(_ sheet: AppSheet, over top: AppSheet?) -> Bool {
+        switch sheet {
+        case .settings, .editProfile, .favoritesShare: top == nil
+        case .playerPicker, .deleteAccount: top == .settings
+        case .favoritesManager: top == nil || top == .editProfile
+        }
+    }
+}
+
+private extension AppSheet {
+    /// The screen view the sheet's own `.onAppear` used to log. The player picker logs
+    /// itself, as it also shows during onboarding.
+    var screenView: AnalyticsEvent? {
+        switch self {
+        case .settings: .screenView(.settings)
+        case .playerPicker: nil
+        case .deleteAccount: .screenView(.deleteAccount)
+        case .editProfile: .screenView(.editProfile)
+        case .favoritesManager: .screenView(.favoritesManager)
+        case .favoritesShare: .screenView(.favoritesShare)
+        }
     }
 }

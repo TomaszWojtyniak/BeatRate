@@ -14,7 +14,7 @@ struct EditProfileView: View {
     @State private var firstName: String
     @State private var lastName: String
     @State private var favorites: [AlbumModel]
-    @State private var showingFavoritesManager = false
+    @Environment(\.presenter) private var presenter
     @State private var isSaving = false
     @FocusState private var focusedField: Field?
 
@@ -68,7 +68,7 @@ struct EditProfileView: View {
                 Section(String(localized: .favoritesTitle)) {
                     Button {
                         onEditFavorites()
-                        showingFavoritesManager = true
+                        presenter.present(.favoritesManager)
                     } label: {
                         HStack {
                             Text(.editProfileEditFavorites)
@@ -102,7 +102,7 @@ struct EditProfileView: View {
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .sheet(isPresented: $showingFavoritesManager) {
+        .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
             FavoritesManagerView(initial: favorites) { updated in
                 favorites = updated
                 await onSaveFavorites(updated)

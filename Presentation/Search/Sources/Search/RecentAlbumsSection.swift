@@ -14,7 +14,8 @@ struct RecentAlbumsSection: View {
     let onAlbumTap: (AppleMusicAlbumData) -> Void
     let onClear: (() -> Void)?
 
-    @State private var showClearAlert = false
+    /// The confirmation is Core state: this section asks for it and draws it.
+    @Environment(\.presenter) private var presenter
 
     var body: some View {
         if albums.isEmpty {
@@ -35,7 +36,7 @@ struct RecentAlbumsSection: View {
 
                     if onClear != nil {
                         Button {
-                            showClearAlert = true
+                            presenter.showAlert(.clearRecents) { onClear?() }
                         } label: {
                             Text(.searchRecentClear)
                                 .textStyle(.captionEmphasis, color: .accentPrimary)
@@ -69,11 +70,9 @@ struct RecentAlbumsSection: View {
 
                 Spacer()
             }
-            .alert(String(localized: .searchRecentClearTitle), isPresented: $showClearAlert) {
-                Button(String(localized: .searchRecentCancel), role: .cancel) { }
-                Button(String(localized: .searchRecentClear), role: .destructive) {
-                    onClear?()
-                }
+            .alert(String(localized: .searchRecentClearTitle), isPresented: presenter.binding(.clearRecents)) {
+                Button(String(localized: .searchRecentCancel), role: .cancel) { presenter.answerAlert(false) }
+                Button(String(localized: .searchRecentClear), role: .destructive) { presenter.answerAlert(true) }
             } message: {
                 Text(.searchRecentClearMessage)
             }
