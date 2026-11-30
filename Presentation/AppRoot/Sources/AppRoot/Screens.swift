@@ -39,7 +39,9 @@ public struct Screens {
         case .albumById(let id): .legacy(LegacyScreen(.albumById(id)))
         case .artist(let id): .legacy(LegacyScreen(.artist(id: id)))
         case .artistOfAlbum(let albumId): .legacy(LegacyScreen(.artistOfAlbum(albumId: albumId)))
-        case .sectionGrid(let section, let source): .legacy(LegacyScreen(.sectionGrid(section, source: source)))
+        case .sectionGrid(let section, let source):
+            .sectionGrid(SectionGridViewModel(title: .named(name: section.sectionName), analyticsName: section.analyticsName,
+                                              albums: section.albums, source: source, analytics: analytics, open: open))
         }
     }
 }

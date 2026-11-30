@@ -5,7 +5,7 @@
 
 /// Screen names sent as `screen_name` on `screen_view`, and as the `screen`
 /// param on events shared between screens (retry, pull to refresh).
-nonisolated public enum AnalyticsScreen: String, Sendable {
+nonisolated public enum AnalyticsScreen: String, Sendable, Encodable {
     case splash
     case musicLibraryPermission = "music_library_permission"
     case musicPlayerPicker = "music_player_picker"

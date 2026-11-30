@@ -172,11 +172,11 @@ struct TabNavigatorTests {
     @Test func `pushed screens show what they hold`() {
         let tabs = Harness().tabNavigator()
         let section = HomeSection(name: "New", albums: [])
-        tabs.home.push(.legacy(LegacyScreen(.sectionGrid(section, source: .home))))
+        tabs.home.send(action: .open(.sectionGrid(section, source: .home)))
         let session = IntrospectionSession(root: tabs)
 
         #expect(session.handle("ls").hasPrefix("SectionGrid\n"))
-        #expect(session.handle("ls").contains(#"{"section":"New"}"#))
+        #expect(session.handle("ls").contains(#""title":{"named":{"name":"New"}}"#))
 
         tabs.home.push(.legacy(LegacyScreen(.artist(id: "a1"))))
         #expect(session.handle("ls").contains(#"{"artistId":"a1"}"#))
@@ -246,7 +246,9 @@ struct TabNavigatorTests {
         #expect(session.handle(#"do SeeAll {"section":"New Releases"}"#) == "ok")
         await eventually { tabs.home.state.path.count == 1 }
 
-        #expect(tabs.home.top.kind == .sectionGrid(harness.home.sections[0], source: .home))
+        guard case .sectionGrid(let grid) = tabs.home.top else { Issue.record("no grid on top"); return }
+        #expect(grid.state.analyticsName == "New Releases")
+        #expect(grid.state.source == .home)
     }
 
     @Test func `search opens an album by id and the album its artist`() {

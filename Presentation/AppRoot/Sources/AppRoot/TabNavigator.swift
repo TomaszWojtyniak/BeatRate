@@ -71,11 +71,10 @@ public final class TabNavigator: ViewModel {
         self.getApp = getApp
         self.session = session
         self.analytics = analytics
-        home = StackNavigator(screens: screens, analytics: analytics, onFocus: { [weak self] in self?.focused($0) },
+        home = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) },
                               root: screens.home)
-        search = StackNavigator(root: .legacy(LegacyScreen(.search)), screens: screens, analytics: analytics) { [weak self] in self?.focused($0) }
-        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens,
-                                 analytics: analytics) { [weak self] in self?.focused($0) }
+        search = StackNavigator(root: .legacy(LegacyScreen(.search)), screens: screens) { [weak self] in self?.focused($0) }
+        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens) { [weak self] in self?.focused($0) }
         checkMusicAccess()
         observation = Task { [weak self] in
             for await isLoggedIn in Observations({ session.isLoggedIn }) {

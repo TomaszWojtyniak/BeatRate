@@ -12,7 +12,6 @@ import Models
 nonisolated public final class LegacyScreen: Sendable {
     public enum Kind: Equatable, Sendable {
         case search, account, accountGuest
-        case sectionGrid(HomeSection, source: AnalyticsScreen)
         case album(AlbumModel)
         case albumById(String)
         case artist(id: String)
@@ -31,6 +30,7 @@ nonisolated public final class LegacyScreen: Sendable {
 nonisolated public enum Route: Hashable {
     case legacy(LegacyScreen)
     case home(HomeViewModel)
+    case sectionGrid(SectionGridViewModel)
 
     /// The legacy screen's kind; nil for a screen that is a view model.
     public var kind: LegacyScreen.Kind? {
@@ -41,6 +41,7 @@ nonisolated public enum Route: Hashable {
         switch self {
         case .legacy(let screen): ObjectIdentifier(screen)
         case .home(let viewModel): ObjectIdentifier(viewModel)
+        case .sectionGrid(let viewModel): ObjectIdentifier(viewModel)
         }
     }
 
@@ -52,13 +53,21 @@ extension Route {
     /// What analytics records when this screen comes into view (decision 10): the same
     /// event and parameters the screen's own `.onAppear` used to log.
     var screenView: AnalyticsEvent {
-        guard case .legacy(let screen) = self else { return .screenView(.home) }
-        return switch screen.kind {
+        switch self {
+        case .home: .screenView(.home)
+        case .sectionGrid(let grid):
+            .screenView(.sectionGrid, ["section": grid.state.analyticsName, "source": grid.state.source.rawValue])
+        case .legacy(let screen): screen.kind.screenView
+        }
+    }
+}
+
+private extension LegacyScreen.Kind {
+    var screenView: AnalyticsEvent {
+        switch self {
         case .search: .screenView(.search)
         case .account: .screenView(.account)
         case .accountGuest: .screenView(.accountGuest)
-        case .sectionGrid(let section, let source):
-            .screenView(.sectionGrid, ["section": section.analyticsName, "source": source.rawValue])
         case .album(let album): .screenView(.albumDetails, ["album_id": album.id])
         case .albumById(let id): .screenView(.albumDetails, ["album_id": id])
         case .artist, .artistOfAlbum: .screenView(.artistDetails)
