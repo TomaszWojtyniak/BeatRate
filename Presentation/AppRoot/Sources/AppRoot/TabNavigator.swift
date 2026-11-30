@@ -21,6 +21,8 @@ public final class TabNavigator: ViewModel {
         public var selected = MainTab.home
         /// Home and Search are built on Apple Music; Account stays open (App Review 5.1.1(v)).
         public var hasMusicAccess = true
+        /// Whether the tabs are on screen: the splash and the player picker cover them.
+        public var isInView = false
     }
 
     public enum Action {
@@ -33,6 +35,8 @@ public final class TabNavigator: ViewModel {
 
     enum Message {
         case viewAction(Action)
+        case cameIntoView
+        case wentOutOfView
         case musicAccessChecked(Bool)
         case sessionChanged(isLoggedIn: Bool)
     }
@@ -82,10 +86,10 @@ public final class TabNavigator: ViewModel {
 
     /// The tabs came into view: Apple Music access may have changed in the splash's
     /// explainer, and the selected tab's top screen is now on screen.
-    func cameIntoView() {
-        checkMusicAccess()
-        stack(for: state.selected).focus()
-    }
+    func cameIntoView() { send(message: .cameIntoView) }
+
+    /// A splash or the player picker covers the tabs: nothing on them is seen until they return.
+    func wentOutOfView() { send(message: .wentOutOfView) }
 
     func update(state: inout State, message: Message) {
         switch message {
@@ -100,8 +104,21 @@ public final class TabNavigator: ViewModel {
             checkMusicAccess()
         case .viewAction(.openSystemSettings):
             analytics.log(.openSystemSettingsTap)
+        case .cameIntoView:
+            state.isInView = true
+            checkMusicAccess()
+            let stack = stack(for: state.selected)
+            pending = Task { stack.focus() }
+        case .wentOutOfView:
+            state.isInView = false
         case .musicAccessChecked(let granted):
+            let cameBack = granted && !state.hasMusicAccess
             state.hasMusicAccess = granted
+            // Home and Search appear in place of the no-access screen: they are seen now.
+            if cameBack && state.selected != .account {
+                let stack = stack(for: state.selected)
+                pending = Task { stack.focus() }
+            }
         case .sessionChanged(let isLoggedIn):
             let root = Self.accountRoot(isLoggedIn: isLoggedIn)
             guard account.state.root.kind != root.kind else { return }
@@ -117,8 +134,10 @@ public final class TabNavigator: ViewModel {
         pending = Task { [getApp] in send(message: .musicAccessChecked(await getApp.hasMusicAccess())) }
     }
 
-    /// A screen came on top of a stack. Runs after `update`, never inside it.
+    /// A screen came on top of a stack. Runs after `update`, never inside it. Only what is
+    /// on screen counts: not under a splash, not behind the no-access screen.
     private func focused(_ route: Route) {
+        guard state.isInView, state.hasMusicAccess || state.selected == .account else { return }
         analytics.log(route.screenView)
         if route.kind == .accountGuest {
             session.autoPromptForAccountIfNeeded()

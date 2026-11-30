@@ -22,6 +22,27 @@ struct AppNavigatorTests {
         #expect(navigator.tabs.state.hasMusicAccess)
     }
 
+    // The sign-in splash covers the tabs: the account screen is seen once, after it.
+    @Test func `signing in from the account tab logs the account screen once, after the splash`() async {
+        let harness = Harness(consent: true)
+        let navigator = harness.navigator()
+        harness.finishSplash()
+        await eventually { harness.backend.screens.last == "home" }
+        navigator.tabs.send(action: .selectTab(.account))
+        await eventually { harness.backend.screens.last == "account_guest" }
+
+        harness.app.push(true)
+        await eventually { navigator.state.phase == .splash }
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(!harness.backend.screens.contains("account"))
+
+        harness.players.set(.appleMusic, for: "u1")   // a returning user: no player picker
+        harness.finishSplash()
+        await eventually { harness.backend.screens.last == "account" }
+
+        #expect(harness.backend.screens.filter { $0 == "account" }.count == 1)
+    }
+
     @Test func `a guest who finishes the splash lands on the tabs and is asked for consent`() async {
         let harness = Harness()
         let navigator = harness.navigator()

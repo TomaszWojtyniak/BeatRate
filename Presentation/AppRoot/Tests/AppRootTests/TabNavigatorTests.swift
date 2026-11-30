@@ -51,19 +51,57 @@ struct TabNavigatorTests {
     }
 
     @Test func `a guest focusing the account tab is prompted once per session`() async {
-        let harness = Harness()
+        let harness = Harness(consent: true)
         let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
 
         tabs.send(action: .selectTab(.account))
         await eventually { harness.session.isPresentingLoginPrompt }
+        #expect(harness.session.isPresentingLoginPrompt)
         #expect(harness.session.loginPromptReason == .account)
         harness.session.isPresentingLoginPrompt = false
 
         tabs.send(action: .selectTab(.home))
         tabs.send(action: .selectTab(.account))
+        await eventually { harness.backend.screens.filter { $0 == "account_guest" }.count == 2 }
+
+        #expect(harness.backend.screens.filter { $0 == "account_guest" }.count == 2)
+        #expect(!harness.session.isPresentingLoginPrompt)
+    }
+
+    @Test func `without music access home and search log no screen until access comes`() async {
+        let harness = Harness(consent: true)
+        harness.app.musicAccess = false
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        await eventually { harness.app.musicAccessChecks == 2 }
+        tabs.send(action: .selectTab(.search))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(harness.backend.screens.isEmpty)
+
+        harness.app.musicAccess = true
+        tabs.send(action: .sceneBecameActive)
+        await eventually { !harness.backend.screens.isEmpty }
+
+        #expect(harness.backend.screens == ["search"])
+    }
+
+    @Test func `screens are not logged while the tabs are out of view`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+
+        tabs.home.send(action: .open(.albumById("1")))
+        tabs.send(action: .selectTab(.search))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(harness.backend.screens.isEmpty)
+
+        tabs.cameIntoView()
+        await eventually { !harness.backend.screens.isEmpty }
+        tabs.wentOutOfView()
+        tabs.send(action: .selectTab(.home))
         try? await Task.sleep(for: .milliseconds(50))
 
-        #expect(!harness.session.isPresentingLoginPrompt)
+        #expect(harness.backend.screens == ["search"])
     }
 
     @Test func `music access is read at start and again when the scene becomes active`() async {
@@ -184,6 +222,7 @@ struct TabNavigatorTests {
     @Test func `switching back to a tab logs the screen on its top, not its root`() async {
         let harness = Harness(consent: true)
         let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
         tabs.home.send(action: .open(.albumById("1")))
         tabs.send(action: .selectTab(.search))
         await eventually { harness.backend.screens.last == "search" }
@@ -225,9 +264,11 @@ struct TabNavigatorTests {
     func `each screen logs its screen view with today's parameters`(kind: String, parameters: [String: String]) async {
         let harness = Harness(consent: true)
         let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        await eventually { harness.backend.screens == ["home"] }
 
         tabs.home.send(action: .open(Self.kind(kind)))
-        await eventually { !harness.backend.screenViews.isEmpty }
+        await eventually { harness.backend.screenViews.count == 2 }
 
         let logged = harness.backend.screenViews.last?.filter { $0.key != "screen_class" }
         #expect(logged == parameters)

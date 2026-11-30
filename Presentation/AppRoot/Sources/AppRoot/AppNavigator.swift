@@ -160,9 +160,9 @@ public final class AppNavigator: ViewModel {
             session.isPresentingLoginPrompt = false
         }
         let phase: State.Phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
-        if phase == .tabs && state.phase != .tabs {
+        if phase != state.phase && (phase == .tabs || state.phase == .tabs) {
             let tabs = tabs!
-            Task { tabs.cameIntoView() }
+            Task { phase == .tabs ? tabs.cameIntoView() : tabs.wentOutOfView() }
         }
         state.phase = phase
     }
