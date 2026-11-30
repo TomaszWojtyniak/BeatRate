@@ -47,11 +47,24 @@ struct HomeViewModelTests {
 
         viewModel.focused()
         await viewModel.settled()
-        viewModel.focused()
-        await viewModel.settled()
 
         #expect(viewModel.state.phase == .ready)
         #expect(useCases.fetchCount == 1)
+    }
+
+    // The old view's `.task` reloaded on every appear: ratings made on an album, or a
+    // sign-in or sign-out, show on the feed's chips when it comes back.
+    @Test func `a feed focused again reloads quietly`() async {
+        let viewModel = await loaded()
+        let rated = HomeSection(name: "New", analyticsName: "new", albums: [Self.album, Self.album])
+        useCases.results = [.success([rated])]
+
+        viewModel.focused()
+        #expect(viewModel.state.phase == .ready)
+        await viewModel.settled()
+
+        #expect(useCases.fetchCount == 2)
+        #expect(viewModel.state.sections == [rated])
     }
 
     @Test(arguments: [(1, HomeViewModel.State.Phase.ready), (0, .empty)])

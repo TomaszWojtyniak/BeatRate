@@ -197,6 +197,21 @@ struct TabNavigatorTests {
         #expect(harness.home.fetchCount == 1)
     }
 
+    @Test func `going back to home loads the feed again`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        _ = session.handle(#"do OpenAlbum {"id":"1"}"#)
+        await eventually { tabs.home.state.path.count == 1 }
+        tabs.home.send(action: .goBack)
+        await eventually { harness.home.fetchCount == 2 }
+
+        #expect(harness.home.fetchCount == 2)
+    }
+
     @Test func `home behind the no-access screen does not load until access returns`() async {
         let harness = Harness(consent: true)
         harness.app.musicAccess = false

@@ -9,7 +9,7 @@ import Models
 import Observation
 import OSLog
 
-/// The feed. It loads on its first focus (phase 4, decision 1B): the tabs exist before the
+/// The feed. It loads on focus (phase 4, decision 1B), not in `init`: the tabs exist before the
 /// splash has cached the sections, and a feed behind the no-access screen is never seen.
 @Observable
 public final class HomeViewModel: ViewModel {
@@ -65,8 +65,9 @@ public final class HomeViewModel: ViewModel {
     func update(state: inout State, message: Message) {
         switch message {
         case .focused:
-            guard state.phase == .idle else { return }
-            state.phase = .loading
+            // The first time it loads; after that it reloads quietly, as the old view's `.task`
+            // did on every appear, so ratings and a sign-in or sign-out show on the chips.
+            if state.phase == .idle { state.phase = .loading }
             fetch()
         case .loaded(let sections):
             state.sections = sections
