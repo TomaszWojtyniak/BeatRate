@@ -358,4 +358,13 @@ Fokus to:
 
 ## Wyniki fazy 3
 
-_(do uzupełnienia)_
+PR 1 (zakładki i stosy), 30.11.2026, symulator iPhone 17 Pro z iOS 27.2 (urządzenia „iPhone Duo” nie da się założyć z tym runtime'em):
+
+| Kryterium | Wynik |
+| --- | --- |
+| `ls` pokazuje każdy ekran | zakładki, stosy i trasy legacy jako węzły z nazwą i danymi; arkusze w PR 2 |
+| Wyścig nawigacji na żywo | `0/120 journeys lost a screen` (`behavior/live/navigation-race.mjs`, 12 s) |
+| `screen_view` w scenariuszu kontrolnym | identyczne przed i po: ten sam ciąg 13 zdarzeń (8 × `screen_view`) z tymi samymi parametrami. Scenariusz: zimny start, album, wstecz, Search, Account gościa z promptem, „Maybe later”, Home. Build sprzed fazy z `feature/reflex` @ c52f87d. |
+| Podróże i testy Swift | 14/14 w Node; AppRoot 42/42; plan testów Development przechodzi |
+
+Znalezisko spoza fazy: na iOS 27.2 ekran artysty wywraca aplikację. MusicKit woła `fatalError` w `MusicCatalogResourceIncrementalLoader` przy `nextBatch()` na albumach artysty (`MusicKitService.allBatches`, kod bez zmian od fazy 1). Do naprawy osobno.
