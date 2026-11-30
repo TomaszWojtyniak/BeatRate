@@ -7,7 +7,9 @@ import Testing
 struct GetAppUseCaseTests {
     private let cache = SwiftDataManager.inMemory()
 
-    private var useCase: GetAppUseCase { GetAppUseCase(swiftDataManager: cache) }
+    private var useCase: GetAppUseCase {
+        GetAppUseCase(swiftDataManager: cache, musicRepository: StubMusicRepository(isAuthorized: true))
+    }
 
     @Test func `guest has no current user`() async throws {
         #expect(try await useCase.getCurrentUser() == nil)
@@ -23,5 +25,12 @@ struct GetAppUseCaseTests {
         #expect(try await useCase.getCurrentUser()?.userId == "u")
         #expect(await useCase.isUserLoggedIn())
         #expect(await states.next() == true)
+    }
+
+    @Test(arguments: [true, false])
+    func `music access is whatever Apple Music reports`(isAuthorized: Bool) async {
+        let useCase = GetAppUseCase(swiftDataManager: cache, musicRepository: StubMusicRepository(isAuthorized: isAuthorized))
+
+        #expect(await useCase.hasMusicAccess() == isAuthorized)
     }
 }

@@ -25,8 +25,14 @@ func temporaryDefaults() -> UserDefaults {
 final class StubAnalyticsBackend: AnalyticsBackend {
     private(set) var events: [String] = []
     private(set) var userIDs: [String?] = []
+    /// `screen_view` events by their parameters, in order.
+    private(set) var screenViews: [[String: String]] = []
+    var screens: [String] { screenViews.compactMap { $0["screen_name"] } }
 
-    func logEvent(_ name: String, parameters: [String: Any]?) { events.append(name) }
+    func logEvent(_ name: String, parameters: [String: Any]?) {
+        events.append(name)
+        if name == "screen_view" { screenViews.append(parameters as? [String: String] ?? [:]) }
+    }
     func setUserID(_ userId: String?) { userIDs.append(userId) }
     func setConsent(analyticsGranted: Bool) {}
     func setCollectionEnabled(_ enabled: Bool) {}
@@ -51,6 +57,8 @@ final class StubAppUseCase: GetAppUseCaseProtocol {
     var isLoggedIn = false
     var user: User?
     var failsToLoadUser = false
+    var musicAccess = true
+    private(set) var musicAccessChecks = 0
     private let stream: AsyncStream<Bool>
     private let continuation: AsyncStream<Bool>.Continuation
 
@@ -64,6 +72,10 @@ final class StubAppUseCase: GetAppUseCaseProtocol {
     }
     func isUserLoggedIn() async -> Bool { isLoggedIn }
     func observeLoginState() -> AsyncStream<Bool> { stream }
+    func hasMusicAccess() async -> Bool {
+        musicAccessChecks += 1
+        return musicAccess
+    }
     func push(_ isLoggedIn: Bool) { continuation.yield(isLoggedIn) }
 }
 
@@ -113,6 +125,10 @@ final class Harness {
             self.finishers.append(onFinish)
             return splash
         }
+    }
+
+    func tabNavigator() -> TabNavigator {
+        TabNavigator(getApp: app, session: session, analytics: analytics)
     }
 
     /// Ends the latest splash the way it ends itself.
@@ -185,4 +201,15 @@ struct EmptyKeychain: KeychainBackend {
     func add(_ attributes: [String: Any]) -> OSStatus { errSecSuccess }
     func copyMatching(_ query: [String: Any]) -> (OSStatus, AnyObject?) { (errSecItemNotFound, nil) }
     func delete(_ query: [String: Any]) -> OSStatus { errSecSuccess }
+}
+
+extension StackNavigator {
+    /// Waits for the running effect and every effect it starts, until none is left.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
 }

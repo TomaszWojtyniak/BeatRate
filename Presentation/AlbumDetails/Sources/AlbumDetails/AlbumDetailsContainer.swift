@@ -16,12 +16,15 @@ import OSLog
 /// Checks cache first (home albums only), then fetches from MusicKit
 public struct AlbumDetailsContainer: View {
     @State private var dataModel: AlbumDetailsContainerDataModel
+    private let onOpenArtist: (String) -> Void
 
     public init(
         albumId: String,
+        onOpenArtist: @escaping (String) -> Void,
         getAlbumByIdUseCase: GetAlbumByIdUseCaseProtocol = Graph.current.getAlbumById,
         analyticsManager: AnalyticsManager = Graph.current.analytics
     ) {
+        self.onOpenArtist = onOpenArtist
         self._dataModel = State(initialValue: AlbumDetailsContainerDataModel(
             albumId: albumId,
             getAlbumByIdUseCase: getAlbumByIdUseCase,
@@ -46,7 +49,7 @@ public struct AlbumDetailsContainer: View {
                     .buttonStyle(.borderedProminent)
                 }
             case .loaded(let album):
-                AlbumDetailsView(album: album)
+                AlbumDetailsView(album: album, onOpenArtist: onOpenArtist)
             }
         }
         .task {
@@ -57,6 +60,6 @@ public struct AlbumDetailsContainer: View {
 
 #Preview {
     NavigationStack {
-        AlbumDetailsContainer(albumId: "1440935467")
+        AlbumDetailsContainer(albumId: "1440935467", onOpenArtist: { _ in })
     }
 }

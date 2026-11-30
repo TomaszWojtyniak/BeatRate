@@ -14,13 +14,13 @@ public struct HomeSectionView: View {
 
     let name: String
     let albums: [AlbumModel]
-    @Binding var selectedAlbum: AlbumModel?
+    let onSelect: (AlbumModel) -> Void
     let onSeeAll: (() -> Void)?
 
-    public init(name: String, albums: [AlbumModel], selectedAlbum: Binding<AlbumModel?>, onSeeAll: (() -> Void)? = nil) {
+    public init(name: String, albums: [AlbumModel], onSelect: @escaping (AlbumModel) -> Void, onSeeAll: (() -> Void)? = nil) {
         self.name = name
         self.albums = albums
-        self._selectedAlbum = selectedAlbum
+        self.onSelect = onSelect
         self.onSeeAll = onSeeAll
     }
 
@@ -54,7 +54,7 @@ public struct HomeSectionView: View {
                 LazyHStack(spacing: Spacing.sm) {
                     ForEach(visibleAlbums) { album in
                         Button {
-                            selectedAlbum = album
+                            onSelect(album)
                         } label: {
                             SectionAlbumView(album: album)
                         }
@@ -68,5 +68,5 @@ public struct HomeSectionView: View {
 }
 
 #Preview {
-    HomeSectionView(name: "New Releases", albums: [AlbumModel.albumPlaceholder], selectedAlbum: .constant(AlbumModel.albumPlaceholder))
+    HomeSectionView(name: "New Releases", albums: [AlbumModel.albumPlaceholder], onSelect: { _ in })
 }
