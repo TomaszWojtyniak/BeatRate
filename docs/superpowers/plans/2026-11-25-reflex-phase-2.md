@@ -527,7 +527,7 @@ Pomiary z 25.11.2026, gałąź `task/reflex-app-root`.
 | `./test` po zmianie jednego pliku | ≤ 30 s | 20,05 s (`./test Presentation/Splash` po dopisaniu jednej linii: testy pakietu, strażnik, build CLI, 9 podróży) |
 | Koszt ekranu | czas i linie Splash, ekstrapolacja × 12 | ok. 16 min na ekran z dwoma przebiegami planu testów; logika 202 → 185 linii, widok 65 → 43, testy 123 → 189; ekstrapolacja ok. 2 h pracy agenta na pozostałe DataModele plus QA użytkownika |
 | Regresje w testach Swift | 0 | 0; 16 testów `AppDataModel` zastąpionych 16 testami `AppNavigator`, 14 testów `SplashDataModel` → 19 testów `SplashViewModel` |
-| QA palcem | start gościa, odmowa MusicKit, logowanie i restart na iPhonie | do zrobienia przed PR-em fazy |
+| QA palcem | start gościa, odmowa MusicKit, logowanie i restart na iPhonie | zaliczone 30.11.2026 na iPhone 15 Pro (build a748b1e): restart zalogowanego, wylogowanie i arkusze logowania (konto, ocena), ponowne logowanie ze splashem, świeża instalacja z odmową Apple Music |
 
 Znaleziska po drodze:
 
