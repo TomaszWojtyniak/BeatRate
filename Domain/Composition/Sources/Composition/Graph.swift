@@ -46,12 +46,15 @@ public final class Graph {
     public let getSettings: any GetSettingsUseCaseProtocol
     public let setSettings: any SetSettingsUseCaseProtocol
     public let getSplash: any GetSplashUseCaseProtocol
+    public let retryDelay: Duration
 
     public init(edges: Edges) {
         CrashLogger.shared.use(edges.crash)
         let userDefaults = UserDefaultsManager(defaults: edges.defaults)
         let keychain = KeychainManager(backend: edges.keychain)
         let analytics = AnalyticsManager(defaults: edges.defaults, backend: edges.analytics)
+        // Before anything logs: the root and its splash start before didFinishLaunching.
+        analytics.setAnalyticsEnabled(analytics.consent == true)
         let session = SessionManager()
         let players = MusicPlayerManager(userDefaultsManager: userDefaults)
         let swiftData = SwiftDataManager(container: edges.modelContainer, appleUserIDStore: keychain)
@@ -73,6 +76,7 @@ public final class Graph {
         let getLogin = GetLoginUseCase(loginRepository: login)
         let setLogin = SetLoginUseCase(loginRepository: login, swiftDataManager: swiftData)
 
+        self.retryDelay = edges.retryDelay
         self.analytics = analytics
         self.session = session
         self.players = players
