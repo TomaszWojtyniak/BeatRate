@@ -12,7 +12,7 @@ public struct AccountGuestView: View {
     @State private var dataModel = AccountGuestDataModel()
 
     public init() {}
-    @State private var showingSettings = false
+    @Environment(\.presenter) private var presenter
 
     private let benefits: [(icon: String, title: String, detail: String)] = [
         ("star.fill",
@@ -77,11 +77,11 @@ public struct AccountGuestView: View {
         .toolbar {
             ToolbarItem {
                 Button(String(localized: .accountSettings), systemImage: "gear") {
-                    showingSettings = true
+                    presenter.present(.settings)
                 }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: presenter.binding(.settings)) {
             SettingsView()
         }
     }

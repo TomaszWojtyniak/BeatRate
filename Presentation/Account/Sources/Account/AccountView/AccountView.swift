@@ -14,10 +14,9 @@ import Analytics
 
 public struct AccountView: View {
 
-    @State private var showingSettings = false
     @State private var dataModel = AccountDataModel()
-    @State private var isShowingFavoritesManager = false
-    @State private var isShowingShareCard = false
+    /// Sheets are Core state: this screen asks for them and draws what is in them.
+    @Environment(\.presenter) private var presenter
 
     private let onOpenAlbum: (AlbumModel) -> Void
     private let onOpenSection: (HomeSection) -> Void
@@ -48,9 +47,9 @@ public struct AccountView: View {
                                 selectedAlbum: Binding(get: { nil }, set: { $0.map(trackedOpen(.favorites)) }),
                                 onManage: {
                                     dataModel.track(.favoritesManageTap(source: "empty_slot"))
-                                    isShowingFavoritesManager = true
+                                    presenter.present(.favoritesManager)
                                 },
-                                onShare: { isShowingShareCard = true }
+                                onShare: { presenter.present(.favoritesShare) }
                             )
                             .padding(Spacing.lg)
                             .roundedMaterialBackground()
@@ -117,25 +116,24 @@ public struct AccountView: View {
         .toolbar {
             ToolbarItem {
                 Button(String(localized: .accountSettings), systemImage: "gear") {
-                    showingSettings = true
+                    presenter.present(.settings)
                 }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: presenter.binding(.settings)) {
             SettingsView()
         }
-        .sheet(isPresented: $isShowingFavoritesManager) {
+        .sheet(isPresented: presenter.binding(.favoritesManager)) {
             FavoritesManagerView(initial: dataModel.favoriteAlbums) { newFavorites in
                 await dataModel.saveFavorites(newFavorites)
             }
         }
-        .fullScreenCover(isPresented: $isShowingShareCard) {
+        .fullScreenCover(isPresented: presenter.binding(.favoritesShare)) {
             FavoritesShareView(name: dataModel.fullName ?? "", albums: dataModel.favoriteAlbums) {
                 dataModel.track(.favoritesShareImageTap)
             }
-            .onAppear { dataModel.track(.screenView(.favoritesShare)) }
         }
-        .sheet(isPresented: $dataModel.isShowingEditSheet) {
+        .sheet(isPresented: presenter.binding(.editProfile)) {
             EditProfileView(
                 firstName: dataModel.userProfile?.firstName,
                 lastName: dataModel.userProfile?.lastName,
@@ -148,7 +146,7 @@ public struct AccountView: View {
                 },
                 onEditFavorites: { dataModel.track(.favoritesManageTap(source: "edit_profile")) }
             )
-            .onAppear { dataModel.track(.screenView(.editProfile)) }
+            .environment(\.presenter, presenter)
         }
         .task {
             if dataModel.hasLoaded {
@@ -216,7 +214,7 @@ public struct AccountView: View {
 
                 // Gradient "Edit profile" pill
                 Button {
-                    dataModel.isShowingEditSheet = true
+                    presenter.present(.editProfile)
                 } label: {
                     Text(.accountEditProfile)
                         .textStyle(.bodyEmphasis, color: .primaryTextOnDark)

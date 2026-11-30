@@ -52,7 +52,6 @@ struct FavoritesManagerView: View {
                 }
             }
         }
-        .onAppear { model.track(.screenView(.favoritesManager)) }
     }
 
     // MARK: - Favorites editor (reorder + delete)

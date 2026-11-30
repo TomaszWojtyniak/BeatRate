@@ -213,3 +213,14 @@ extension StackNavigator {
         }
     }
 }
+
+extension TabNavigator {
+    /// Waits for the running effect and every effect it starts, until none is left.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
+}

@@ -45,9 +45,7 @@ final class SettingsDataModel {
     }
 
     var isLoggingOut = false
-    var showLogoutConfirmation = false
     var isDeletingAccount = false
-    var showDeleteAccountSheet = false
     var isSpotifyConnected = false
     /// Drives the footer under the player row; nil means nothing to report.
     var spotifyNotice: String?
