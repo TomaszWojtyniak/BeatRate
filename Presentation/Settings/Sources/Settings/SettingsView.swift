@@ -95,18 +95,17 @@ public struct SettingsView: View {
             } label: {
                 HStack(spacing: Spacing.sm) {
                     Text(.settingsPlayerLabel)
-                        .textStyle(.bodyEmphasis)
+                        .textStyle(.bodyEmphasis, foreground: .primary)
 
                     Spacer(minLength: Spacing.xs)
 
                     Text(dataModel.mainMusicPlayer?.displayName ?? String(localized: .settingsPlayerNotSet))
                         .foregroundStyle(.secondary)
 
-                    Image(systemName: "chevron.forward")
-                        .foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right")
+                        .textStyle(.iconRowAccessory, foreground: .tertiary)
                 }
             }
-            .buttonStyle(.plain)
         } header: {
             Text(.settingsPlayerTitle)
         } footer: {

@@ -49,6 +49,29 @@ struct PresentationTests {
         #expect(tabs.state.sheets == [.editProfile])
     }
 
+    // Every sheet hangs off the account screen: signing out or deleting the account takes
+    // that screen away before Settings' own dismiss runs, and the guest screen must not
+    // re-present them.
+    @Test func `signing out closes the sheets and the alert over the account`() async {
+        let harness = Harness()
+        let tabs = await tabsInView(harness)
+        harness.session.update(isLoggedIn: true)
+        await eventually { tabs.account.state.root.kind == .account }
+        tabs.send(action: .present(.settings))
+        tabs.send(action: .present(.deleteAccount))
+        var confirmed = false
+        tabs.showAlert(.logoutConfirm) { confirmed = true }
+
+        harness.session.update(isLoggedIn: false)
+        await eventually { tabs.account.state.root.kind == .accountGuest }
+        tabs.send(action: .confirmAlert)
+        await tabs.settled()
+
+        #expect(tabs.state.sheets.isEmpty)
+        #expect(tabs.state.alert == nil)
+        #expect(!confirmed)
+    }
+
     @Test func `closing a sheet closes the ones opened over it`() async {
         let tabs = await tabsInView(Harness())
         tabs.send(action: .present(.settings))

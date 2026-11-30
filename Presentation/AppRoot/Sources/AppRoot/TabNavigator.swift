@@ -168,6 +168,11 @@ public final class TabNavigator: ViewModel {
         case .sessionChanged(let isLoggedIn):
             let root = Self.accountRoot(isLoggedIn: isLoggedIn)
             guard account.state.root.kind != root.kind else { return }
+            // Every sheet and alert hangs off the account screen that is going away;
+            // the one that replaces it must not show them again.
+            state.sheets = []
+            state.alert = nil
+            alertAction = nil
             account.replaceRoot(root)
             if state.selected == .account {
                 let account = account!
