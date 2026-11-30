@@ -3,6 +3,8 @@
 //  AppRoot
 //
 
+import Analytics
+import Models
 import Observation
 
 /// One tab's screens. Pushing a screen is a state change, so the CLI walks the app
@@ -17,6 +19,11 @@ public final class StackNavigator: ViewModel {
     public enum Action {
         case goBack
         case popTo(depth: Int)  // SwiftUI's path binding, when the user swipes back
+        /// A legacy screen opens another one: the album, artist or section grid it was tapped on.
+        case open(LegacyScreen.Kind)
+        /// An album tapped in a section's grid. The grid is drawn by the stack itself, so the tap
+        /// is logged here rather than by a screen's data model.
+        case openAlbumFromGrid(AlbumModel, section: HomeSection)
     }
 
     enum Message {
@@ -28,11 +35,13 @@ public final class StackNavigator: ViewModel {
     public internal(set) var state: State
     /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
+    private let analytics: AnalyticsManager
     private let onFocus: (Route) -> Void
 
     /// - Parameter onFocus: told about the screen that came on top; runs after `update`.
-    init(root: Route, onFocus: @escaping (Route) -> Void) {
+    init(root: Route, analytics: AnalyticsManager, onFocus: @escaping (Route) -> Void) {
         state = State(root: root)
+        self.analytics = analytics
         self.onFocus = onFocus
     }
 
@@ -56,6 +65,11 @@ public final class StackNavigator: ViewModel {
         switch message {
         case .push(let route):
             state.path.append(route)
+        case .viewAction(.open(let kind)):
+            state.path.append(.legacy(LegacyScreen(kind)))
+        case .viewAction(.openAlbumFromGrid(let album, let section)):
+            analytics.log(.albumTap(source: .sectionGrid, albumId: album.id, section: section.analyticsName))
+            state.path.append(.legacy(LegacyScreen(.album(album))))
         case .viewAction(.goBack):
             guard !state.path.isEmpty else { return }
             state.path.removeLast()

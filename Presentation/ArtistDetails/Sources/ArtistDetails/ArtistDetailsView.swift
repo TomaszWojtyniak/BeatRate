@@ -13,26 +13,28 @@ import Analytics
 public struct ArtistDetailsView: View {
 
     @State private var dataModel: ArtistDetailsDataModel
-    @State private var selectedAlbum: AlbumModel?
-    @State private var gridSelectedAlbum: AlbumModel?
-    @State private var selectedSection: HomeSection?
+    private let onOpenAlbum: (AlbumModel) -> Void
+    private let onOpenSection: (HomeSection) -> Void
 
-    private let albumDestination: (AlbumModel) -> AnyView
-
+    /// The screen doesn't navigate: Core's stack pushes the album or the section's grid.
     public init(
         albumId: String,
-        albumDestination: @escaping (AlbumModel) -> AnyView = { _ in AnyView(EmptyView()) }
+        onOpenAlbum: @escaping (AlbumModel) -> Void,
+        onOpenSection: @escaping (HomeSection) -> Void
     ) {
         self._dataModel = State(initialValue: ArtistDetailsDataModel(source: .albumId(albumId)))
-        self.albumDestination = albumDestination
+        self.onOpenAlbum = onOpenAlbum
+        self.onOpenSection = onOpenSection
     }
 
     public init(
         artistId: String,
-        albumDestination: @escaping (AlbumModel) -> AnyView = { _ in AnyView(EmptyView()) }
+        onOpenAlbum: @escaping (AlbumModel) -> Void,
+        onOpenSection: @escaping (HomeSection) -> Void
     ) {
         self._dataModel = State(initialValue: ArtistDetailsDataModel(source: .artistId(artistId)))
-        self.albumDestination = albumDestination
+        self.onOpenAlbum = onOpenAlbum
+        self.onOpenSection = onOpenSection
     }
 
     public var body: some View {
@@ -64,10 +66,12 @@ public struct ArtistDetailsView: View {
                         HomeSectionView(
                             name: section.sectionName,
                             albums: section.albums,
-                            selectedAlbum: $selectedAlbum
-                        ) {
-                            selectedSection = section
-                        }
+                            onSelect: { album in
+                                dataModel.track(.albumTap(source: .artist, albumId: album.id, section: section.analyticsName))
+                                onOpenAlbum(album)
+                            },
+                            onSeeAll: { onOpenSection(section) }
+                        )
                         .padding(Spacing.lg)
                         .roundedMaterialBackground()
                         .padding(.horizontal, Spacing.md)
@@ -77,25 +81,6 @@ public struct ArtistDetailsView: View {
             }
         }
         .meshBackground()
-        .navigationDestination(item: $selectedSection) { section in
-            SectionAlbumsGridView(name: section.sectionName, albums: section.albums, selectedAlbum: $gridSelectedAlbum)
-                .onAppear { dataModel.track(.screenView(.sectionGrid, ["section": section.analyticsName, "source": AnalyticsScreen.artistDetails.rawValue])) }
-        }
-        .navigationDestination(item: $selectedAlbum) { album in
-            albumDestination(album)
-        }
-        .navigationDestination(item: $gridSelectedAlbum) { album in
-            albumDestination(album)
-        }
-        .onChange(of: selectedAlbum) { _, album in
-            guard let album else { return }
-            let section = dataModel.sections.first { $0.albums.contains { $0.id == album.id } }
-            dataModel.track(.albumTap(source: .artist, albumId: album.id, section: section?.analyticsName))
-        }
-        .onChange(of: gridSelectedAlbum) { _, album in
-            guard let album else { return }
-            dataModel.track(.albumTap(source: .sectionGrid, albumId: album.id, section: selectedSection?.analyticsName))
-        }
         .softScrollEdges()
     }
 
@@ -115,5 +100,5 @@ public struct ArtistDetailsView: View {
 }
 
 #Preview {
-    ArtistDetailsView(albumId: "123")
+    ArtistDetailsView(albumId: "123", onOpenAlbum: { _ in }, onOpenSection: { _ in })
 }

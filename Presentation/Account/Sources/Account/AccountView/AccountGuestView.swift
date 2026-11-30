@@ -8,8 +8,10 @@ import CoreUI
 import Analytics
 import Settings
 
-struct AccountGuestView: View {
-    let dataModel: AccountGuestDataModel
+public struct AccountGuestView: View {
+    @State private var dataModel = AccountGuestDataModel()
+
+    public init() {}
     @State private var showingSettings = false
 
     private let benefits: [(icon: String, title: String, detail: String)] = [
@@ -24,7 +26,7 @@ struct AccountGuestView: View {
          String(localized: .guestFeatureConnectMessage))
     ]
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: Spacing.lg) {
             Spacer()
 
@@ -110,6 +112,6 @@ struct AccountGuestView: View {
 
 #Preview {
     NavigationStack {
-        AccountGuestView(dataModel: AccountGuestDataModel())
+        AccountGuestView()
     }
 }

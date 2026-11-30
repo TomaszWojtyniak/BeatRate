@@ -8,7 +8,6 @@
 import SwiftUI
 import Settings
 import Models
-import AlbumDetails
 import CoreUI
 import CoreApp
 import Analytics
@@ -17,13 +16,17 @@ public struct AccountView: View {
 
     @State private var showingSettings = false
     @State private var dataModel = AccountDataModel()
-    @State private var selectedAlbum: AlbumModel?
-    @State private var selectedSection: HomeSection?
-    @State private var gridSelectedAlbum: AlbumModel?
     @State private var isShowingFavoritesManager = false
     @State private var isShowingShareCard = false
 
-    public init() {}
+    private let onOpenAlbum: (AlbumModel) -> Void
+    private let onOpenSection: (HomeSection) -> Void
+
+    /// The screen doesn't navigate: Core's stack pushes the album or the section's grid.
+    public init(onOpenAlbum: @escaping (AlbumModel) -> Void, onOpenSection: @escaping (HomeSection) -> Void) {
+        self.onOpenAlbum = onOpenAlbum
+        self.onOpenSection = onOpenSection
+    }
 
     private var displayName: String { dataModel.displayName }
 
@@ -42,7 +45,7 @@ public struct AccountView: View {
                             FavoritesSectionView(
                                 albums: dataModel.favoriteAlbums,
                                 canShare: dataModel.canShareFavorites,
-                                selectedAlbum: trackedSelection(.favorites),
+                                selectedAlbum: Binding(get: { nil }, set: { $0.map(trackedOpen(.favorites)) }),
                                 onManage: {
                                     dataModel.track(.favoritesManageTap(source: "empty_slot"))
                                     isShowingFavoritesManager = true
@@ -63,8 +66,8 @@ public struct AccountView: View {
                             HomeSectionView(
                                 name: section.sectionName,
                                 albums: section.albums,
-                                selectedAlbum: trackedSelection(.accountSection, section: section.analyticsName),
-                                onSeeAll: { selectedSection = section }
+                                onSelect: trackedOpen(.accountSection, section: section.analyticsName),
+                                onSeeAll: { onOpenSection(section) }
                             )
                             .padding(Spacing.lg)
                             .roundedMaterialBackground()
@@ -80,8 +83,8 @@ public struct AccountView: View {
                             HomeSectionView(
                                 name: section.sectionName,
                                 albums: section.albums,
-                                selectedAlbum: trackedSelection(.accountSection, section: section.analyticsName),
-                                onSeeAll: { selectedSection = section }
+                                onSelect: trackedOpen(.accountSection, section: section.analyticsName),
+                                onSeeAll: { onOpenSection(section) }
                             )
                             .padding(Spacing.lg)
                             .roundedMaterialBackground()
@@ -109,20 +112,6 @@ public struct AccountView: View {
             await Task { await dataModel.refresh() }.value
         }
         .meshBackground()
-        .navigationDestination(item: $selectedAlbum) { album in
-            AlbumDetailsView(album: album)
-        }
-        .navigationDestination(item: $selectedSection) { section in
-            SectionAlbumsGridView(name: section.sectionName, albums: section.albums, selectedAlbum: $gridSelectedAlbum)
-                .onAppear { dataModel.track(.screenView(.sectionGrid, ["section": section.analyticsName, "source": AnalyticsScreen.account.rawValue])) }
-                .navigationDestination(item: $gridSelectedAlbum) { album in
-                    AlbumDetailsView(album: album)
-                }
-        }
-        .onChange(of: gridSelectedAlbum) { _, album in
-            guard let album else { return }
-            dataModel.track(.albumTap(source: .sectionGrid, albumId: album.id, section: selectedSection?.analyticsName))
-        }
         .onAppear { dataModel.track(.screenView(.account)) }
         .navigationTitle(String(localized: .accountNavigationTitle))
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -178,17 +167,12 @@ public struct AccountView: View {
         }
     }
 
-    /// `selectedAlbum` binding that logs which section the tap came from.
-    private func trackedSelection(_ source: AlbumTapSource, section: String? = nil) -> Binding<AlbumModel?> {
-        Binding(
-            get: { selectedAlbum },
-            set: { album in
-                if let album {
-                    dataModel.track(.albumTap(source: source, albumId: album.id, section: section))
-                }
-                selectedAlbum = album
-            }
-        )
+    /// Opens a tapped album, logging which section the tap came from.
+    private func trackedOpen(_ source: AlbumTapSource, section: String? = nil) -> (AlbumModel) -> Void {
+        { album in
+            dataModel.track(.albumTap(source: source, albumId: album.id, section: section))
+            onOpenAlbum(album)
+        }
     }
 
     // MARK: - Profile Card
@@ -285,5 +269,5 @@ public struct AccountView: View {
 }
 
 #Preview {
-    AccountView()
+    AccountView(onOpenAlbum: { _ in }, onOpenSection: { _ in })
 }

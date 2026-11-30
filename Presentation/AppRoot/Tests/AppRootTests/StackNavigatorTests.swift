@@ -1,3 +1,4 @@
+import Analytics
 import Models
 import Testing
 @testable import AppRoot
@@ -7,8 +8,10 @@ struct StackNavigatorTests {
         var routes: [Route] = []
     }
 
+    private let harness = Harness(consent: true)
+
     private func stack(_ focus: Focus) -> StackNavigator {
-        StackNavigator(root: .legacy(LegacyScreen(.home))) { focus.routes.append($0) }
+        StackNavigator(root: .legacy(LegacyScreen(.home)), analytics: harness.analytics) { focus.routes.append($0) }
     }
 
     private static let album = Route.legacy(LegacyScreen(.albumById("1")))
@@ -94,5 +97,25 @@ struct StackNavigatorTests {
 
         #expect(route != Route.legacy(LegacyScreen(.albumById("1"))))
         #expect(Set([route, route, .legacy(LegacyScreen(.albumById("1")))]).count == 2)
+    }
+
+    @Test func `a screen opens what it was tapped on`() async {
+        let stack = stack(Focus())
+
+        stack.send(action: .open(.artist(id: "a1")))
+
+        #expect(stack.top.kind == .artist(id: "a1"))
+    }
+
+    @Test func `an album tapped in a section's grid is logged with the section and opened`() {
+        let stack = stack(Focus())
+        let album = AlbumModel(id: "7", appleMusicAlbumData: AppleMusicAlbumData(
+            id: "7", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
+        let section = HomeSection(name: "Nowości", analyticsName: "New Releases", albums: [album])
+
+        stack.send(action: .openAlbumFromGrid(album, section: section))
+
+        #expect(stack.top.kind == .album(album))
+        #expect(harness.backend.events == [AnalyticsEvent.albumTap(source: .sectionGrid, albumId: "7", section: "New Releases").name])
     }
 }

@@ -25,10 +25,14 @@ let package = Package(
         .package(path: "../../Core/IntrospectionKit"),
         .package(path: "../../Core/Models"),
         .package(path: "../../Core/CoreUI"),
+        .package(path: "../Account"),
+        .package(path: "../AlbumDetails"),
+        .package(path: "../ArtistDetails"),
+        .package(path: "../Home"),
         .package(path: "../Login"),
         .package(path: "../Onboarding"),
+        .package(path: "../Search"),
         .package(path: "../Splash"),
-        .package(path: "../TabBar"),
     ],
     targets: [
         .target(
@@ -52,7 +56,11 @@ let package = Package(
                 .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
                 .product(name: "Login", package: "Login", condition: .when(platforms: [.iOS])),
                 .product(name: "Onboarding", package: "Onboarding", condition: .when(platforms: [.iOS])),
-                .product(name: "TabBar", package: "TabBar", condition: .when(platforms: [.iOS])),
+                .product(name: "Account", package: "Account", condition: .when(platforms: [.iOS])),
+                .product(name: "AlbumDetails", package: "AlbumDetails", condition: .when(platforms: [.iOS])),
+                .product(name: "ArtistDetails", package: "ArtistDetails", condition: .when(platforms: [.iOS])),
+                .product(name: "Home", package: "Home", condition: .when(platforms: [.iOS])),
+                .product(name: "Search", package: "Search", condition: .when(platforms: [.iOS])),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

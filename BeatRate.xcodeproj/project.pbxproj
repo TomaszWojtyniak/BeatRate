@@ -26,10 +26,8 @@
 		8B7ECDC7AACAA7684D8153CB /* AppRootUI in Frameworks */ = {isa = PBXBuildFile; productRef = 13B284A4C900F610F2C19C3E /* AppRootUI */; };
 		8B9E2E2D2DF99A4900D96333 /* Models in Frameworks */ = {isa = PBXBuildFile; productRef = 8B9E2E2C2DF99A4900D96333 /* Models */; };
 		8B9E2E2F2DF99A4E00D96333 /* Models in Frameworks */ = {isa = PBXBuildFile; productRef = 8B9E2E2E2DF99A4E00D96333 /* Models */; };
-		8BED088B2DE100BC00838DD7 /* TabBar in Frameworks */ = {isa = PBXBuildFile; productRef = 8BED088A2DE100BC00838DD7 /* TabBar */; };
 		8BED088D2DE1031900838DD7 /* Login in Frameworks */ = {isa = PBXBuildFile; productRef = 8BED088C2DE1031900838DD7 /* Login */; };
 		8BED089C2DE645E800838DD7 /* Login in Frameworks */ = {isa = PBXBuildFile; productRef = 8BED089B2DE645E800838DD7 /* Login */; };
-		8BED089E2DE645EE00838DD7 /* TabBar in Frameworks */ = {isa = PBXBuildFile; productRef = 8BED089D2DE645EE00838DD7 /* TabBar */; };
 		A599D60460F861AB9A131139 /* AppRootUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5CB495D27BE0413BA0543174 /* AppRootUI */; };
 		C3A021D91E166E0F3E2B104F /* SplashUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9F28FA577035ED6E2F415BBB /* SplashUI */; };
 		D162B4355C824683D308B48A /* IntrospectionKit in Frameworks */ = {isa = PBXBuildFile; productRef = 41E32D2D6302105B1CD09D2B /* IntrospectionKit */; };
@@ -266,7 +264,6 @@
 			files = (
 				8B567DD82E79D162007D0AA7 /* AppUseCases in Frameworks */,
 				8B9E2E2F2DF99A4E00D96333 /* Models in Frameworks */,
-				8BED089E2DE645EE00838DD7 /* TabBar in Frameworks */,
 				8B1AAABB2E736F51001D9BC1 /* SwiftDataManager in Frameworks */,
 				8B1AAABF2E737978001D9BC1 /* Splash in Frameworks */,
 				C3A021D91E166E0F3E2B104F /* SplashUI in Frameworks */,
@@ -300,7 +297,6 @@
 				5243904A9D18B8F1B9A07AB3 /* SplashUI in Frameworks */,
 				8B7266E62DE7460100681754 /* Analytics in Frameworks */,
 				8B7266D82DE7383800681754 /* FirebaseCore in Frameworks */,
-				8BED088B2DE100BC00838DD7 /* TabBar in Frameworks */,
 				50CDBB6F0606DAE4A6467399 /* Composition in Frameworks */,
 				EF79F950617FFE2A70BC35E9 /* IntrospectionKit in Frameworks */,
 				8B7ECDC7AACAA7684D8153CB /* AppRootUI in Frameworks */,
@@ -379,7 +375,6 @@
 			name = BeatRate;
 			packageProductDependencies = (
 				8BED089B2DE645E800838DD7 /* Login */,
-				8BED089D2DE645EE00838DD7 /* TabBar */,
 				8B7266D92DE7384400681754 /* FirebaseCore */,
 				8B7266E72DE7464700681754 /* Analytics */,
 				8B9E2E2E2DF99A4E00D96333 /* Models */,
@@ -440,7 +435,6 @@
 			);
 			name = "BeatRate Development";
 			packageProductDependencies = (
-				8BED088A2DE100BC00838DD7 /* TabBar */,
 				8BED088C2DE1031900838DD7 /* Login */,
 				8B7266D72DE7383800681754 /* FirebaseCore */,
 				8B7266E52DE7460100681754 /* Analytics */,
@@ -1148,10 +1142,6 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = Models;
 		};
-		8BED088A2DE100BC00838DD7 /* TabBar */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = TabBar;
-		};
 		8BED088C2DE1031900838DD7 /* Login */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Login;
@@ -1159,10 +1149,6 @@
 		8BED089B2DE645E800838DD7 /* Login */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Login;
-		};
-		8BED089D2DE645EE00838DD7 /* TabBar */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = TabBar;
 		};
 		9F28FA577035ED6E2F415BBB /* SplashUI */ = {
 			isa = XCSwiftPackageProductDependency;
