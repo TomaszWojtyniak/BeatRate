@@ -4,6 +4,7 @@ import AuthenticationServices
 import Composition
 import CoreApp
 import FirebaseService
+import HomeUseCases
 import Foundation
 import Models
 import MusicKitService
@@ -103,6 +104,7 @@ final class StalledSplash: GetSplashUseCaseProtocol {
 /// Everything an `AppNavigator` talks to, as doubles, and the splashes it has made.
 final class Harness {
     let app = StubAppUseCase()
+    let home = StubHomeUseCases()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -117,7 +119,7 @@ final class Harness {
     }
 
     func navigator() -> AppNavigator {
-        AppNavigator(getApp: app, session: session, players: players, analytics: analytics,
+        AppNavigator(getApp: app, session: session, players: players, screens: screens, analytics: analytics,
                      crashLogger: CrashLogger(backend: crash)) { onFinish in
             let splash = SplashViewModel(getSplash: StalledSplash(), players: self.players, analytics: self.analytics,
                                          retryDelay: .zero, onFinish: onFinish)
@@ -128,7 +130,11 @@ final class Harness {
     }
 
     func tabNavigator() -> TabNavigator {
-        TabNavigator(getApp: app, session: session, analytics: analytics)
+        TabNavigator(getApp: app, session: session, screens: screens, analytics: analytics)
+    }
+
+    var screens: Screens {
+        Screens(getHome: home, setHome: home, analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
     /// Ends the latest splash the way it ends itself.
@@ -223,4 +229,19 @@ extension TabNavigator {
             await effect.value
         }
     }
+}
+
+/// The feed: one section holding album "1", the album the control journeys open.
+final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
+    static let album = AlbumModel(id: "1", appleMusicAlbumData: AppleMusicAlbumData(
+        id: "1", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
+    var sections = [HomeSection(name: "New Releases", analyticsName: "New Releases", albums: [album])]
+    private(set) var fetchCount = 0
+
+    func fetchHomeSections() async throws -> [HomeSection] {
+        fetchCount += 1
+        return sections
+    }
+
+    func clearCache() async throws {}
 }

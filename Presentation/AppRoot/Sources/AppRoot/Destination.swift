@@ -1,0 +1,16 @@
+//
+//  Destination.swift
+//  AppRoot
+//
+
+import Analytics
+import Models
+
+/// Where a screen asks the stack to go. The stack turns it into a route through `Screens`.
+nonisolated public enum Destination: Equatable, Sendable {
+    case album(AlbumModel)
+    case albumById(String)
+    case artist(id: String)
+    case artistOfAlbum(albumId: String)
+    case sectionGrid(HomeSection, source: AnalyticsScreen)
+}

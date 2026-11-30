@@ -67,13 +67,15 @@ public final class TabNavigator: ViewModel {
     private let session: SessionManager
     private let analytics: AnalyticsManager
 
-    init(getApp: any GetAppUseCaseProtocol, session: SessionManager, analytics: AnalyticsManager) {
+    init(getApp: any GetAppUseCaseProtocol, session: SessionManager, screens: Screens, analytics: AnalyticsManager) {
         self.getApp = getApp
         self.session = session
         self.analytics = analytics
-        home = StackNavigator(root: .legacy(LegacyScreen(.home)), analytics: analytics) { [weak self] in self?.focused($0) }
-        search = StackNavigator(root: .legacy(LegacyScreen(.search)), analytics: analytics) { [weak self] in self?.focused($0) }
-        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), analytics: analytics) { [weak self] in self?.focused($0) }
+        home = StackNavigator(screens: screens, analytics: analytics, onFocus: { [weak self] in self?.focused($0) },
+                              root: screens.home)
+        search = StackNavigator(root: .legacy(LegacyScreen(.search)), screens: screens, analytics: analytics) { [weak self] in self?.focused($0) }
+        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens,
+                                 analytics: analytics) { [weak self] in self?.focused($0) }
         checkMusicAccess()
         observation = Task { [weak self] in
             for await isLoggedIn in Observations({ session.isLoggedIn }) {
@@ -190,6 +192,9 @@ public final class TabNavigator: ViewModel {
     private func focused(_ route: Route) {
         guard state.isInView, state.hasMusicAccess || state.selected == .account else { return }
         analytics.log(route.screenView)
+        if case .home(let home) = route {
+            home.focused()
+        }
         if route.kind == .accountGuest {
             session.autoPromptForAccountIfNeeded()
         }

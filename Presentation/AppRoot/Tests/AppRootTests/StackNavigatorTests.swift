@@ -11,7 +11,7 @@ struct StackNavigatorTests {
     private let harness = Harness(consent: true)
 
     private func stack(_ focus: Focus) -> StackNavigator {
-        StackNavigator(root: .legacy(LegacyScreen(.home)), analytics: harness.analytics) { focus.routes.append($0) }
+        StackNavigator(root: .legacy(LegacyScreen(.search)), screens: harness.screens, analytics: harness.analytics) { focus.routes.append($0) }
     }
 
     private static let album = Route.legacy(LegacyScreen(.albumById("1")))
@@ -97,6 +97,15 @@ struct StackNavigatorTests {
 
         #expect(route != Route.legacy(LegacyScreen(.albumById("1"))))
         #expect(Set([route, route, .legacy(LegacyScreen(.albumById("1")))]).count == 2)
+    }
+
+    @Test func `two feeds are two screens`() {
+        let harness = Harness()
+        let feed = harness.screens.home { _ in }
+
+        #expect(feed == feed)
+        #expect(feed != harness.screens.home { _ in })
+        #expect(Set([feed, feed]).count == 1)
     }
 
     @Test func `a screen opens what it was tapped on`() async {

@@ -10,7 +10,7 @@ import AppRoot
 import ArtistDetails
 import CoreUI
 import Foundation
-import Home
+import HomeUI
 import Search
 import SwiftUI
 
@@ -46,9 +46,14 @@ struct StackView: View {
     }
 
     @ViewBuilder private func screen(_ route: Route) -> some View {
-        switch route.kind {
-        case .home:
-            HomeView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .home)) })
+        switch route {
+        case .home(let home): HomeView(viewModel: home)
+        case .legacy(let screen): legacy(screen.kind)
+        }
+    }
+
+    @ViewBuilder private func legacy(_ kind: LegacyScreen.Kind) -> some View {
+        switch kind {
         case .search:
             SearchView(onOpenAlbum: { open(.albumById($0)) }, onOpenArtist: { open(.artist(id: $0)) })
         case .account:
@@ -72,8 +77,8 @@ struct StackView: View {
         }
     }
 
-    private func open(_ kind: LegacyScreen.Kind) {
-        navigator.send(action: .open(kind))
+    private func open(_ destination: Destination) {
+        navigator.send(action: .open(destination))
     }
 }
 

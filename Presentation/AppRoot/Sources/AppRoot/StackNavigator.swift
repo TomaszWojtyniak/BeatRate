@@ -19,8 +19,8 @@ public final class StackNavigator: ViewModel {
     public enum Action {
         case goBack
         case popTo(depth: Int)  // SwiftUI's path binding, when the user swipes back
-        /// A legacy screen opens another one: the album, artist or section grid it was tapped on.
-        case open(LegacyScreen.Kind)
+        /// A screen opens another one: the album, artist or section grid it was tapped on.
+        case open(Destination)
         /// An album tapped in a section's grid. The grid is drawn by the stack itself, so the tap
         /// is logged here rather than by a screen's data model.
         case openAlbumFromGrid(AlbumModel, section: HomeSection)
@@ -35,14 +35,28 @@ public final class StackNavigator: ViewModel {
     public internal(set) var state: State
     /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
+    private let screens: Screens
+    /// How this stack's screens open others on it.
+    private let opener: Opener
     private let analytics: AnalyticsManager
     private let onFocus: (Route) -> Void
 
-    /// - Parameter onFocus: told about the screen that came on top; runs after `update`.
-    init(root: Route, analytics: AnalyticsManager, onFocus: @escaping (Route) -> Void) {
-        state = State(root: root)
+    /// - Parameters:
+    ///   - root: the first screen, given how it opens others on this stack.
+    ///   - onFocus: told about the screen that came on top; runs after `update`.
+    init(screens: Screens, analytics: AnalyticsManager, onFocus: @escaping (Route) -> Void,
+         root: (_ open: @escaping (Destination) -> Void) -> Route) {
+        let opener = Opener()
+        state = State(root: root(opener.open))
+        self.opener = opener
+        self.screens = screens
         self.analytics = analytics
         self.onFocus = onFocus
+        opener.stack = self
+    }
+
+    convenience init(root: Route, screens: Screens, analytics: AnalyticsManager, onFocus: @escaping (Route) -> Void) {
+        self.init(screens: screens, analytics: analytics, onFocus: onFocus) { _ in root }
     }
 
     /// The screen on top: the last pushed one, or the first screen.
@@ -65,11 +79,11 @@ public final class StackNavigator: ViewModel {
         switch message {
         case .push(let route):
             state.path.append(route)
-        case .viewAction(.open(let kind)):
-            state.path.append(.legacy(LegacyScreen(kind)))
+        case .viewAction(.open(let destination)):
+            state.path.append(screens.route(destination, open: opener.open))
         case .viewAction(.openAlbumFromGrid(let album, let section)):
             analytics.log(.albumTap(source: .sectionGrid, albumId: album.id, section: section.analyticsName))
-            state.path.append(.legacy(LegacyScreen(.album(album))))
+            state.path.append(screens.route(.album(album), open: opener.open))
         case .viewAction(.goBack):
             guard !state.path.isEmpty else { return }
             state.path.removeLast()
@@ -84,4 +98,10 @@ public final class StackNavigator: ViewModel {
         let top = state.path.last ?? state.root
         pending = Task { [onFocus] in onFocus(top) }
     }
+}
+
+/// Lets the first screen open others on the stack that is still being made.
+private final class Opener {
+    weak var stack: StackNavigator?
+    func open(_ destination: Destination) { stack?.send(action: .open(destination)) }
 }
