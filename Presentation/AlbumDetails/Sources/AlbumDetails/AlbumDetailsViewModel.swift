@@ -56,6 +56,7 @@ public final class AlbumDetailsViewModel: ViewModel {
         case saved(Double, refreshed: AlbumModel?)
         case saveFailed(save: Int)
         case session(isLoggedIn: Bool)
+        case player(MusicPlayer?)
     }
 
     public internal(set) var state: State
@@ -67,7 +68,6 @@ public final class AlbumDetailsViewModel: ViewModel {
     private let details: any GetAlbumDetailsUseCaseProtocol
     private let albumById: any GetAlbumByIdUseCaseProtocol
     private let session: SessionManager
-    private let players: MusicPlayerManager
     private let analytics: AnalyticsManager
     private let openArtist: (_ albumId: String) -> Void
 
@@ -77,7 +77,6 @@ public final class AlbumDetailsViewModel: ViewModel {
         self.details = details
         self.albumById = albumById
         self.session = session
-        self.players = players
         self.analytics = analytics
         self.openArtist = openArtist
         switch source {
@@ -96,6 +95,9 @@ public final class AlbumDetailsViewModel: ViewModel {
 
     /// Signed in or out, told by the tab navigator (decision 12A).
     public func sessionChanged(isLoggedIn: Bool) { send(message: .session(isLoggedIn: isLoggedIn)) }
+
+    /// The main player changed: restored after a sign-in, or picked in Settings.
+    public func playerChanged(_ player: MusicPlayer?) { send(message: .player(player)) }
 
     func update(state: inout State, message: Message) {
         switch message {
@@ -143,13 +145,15 @@ public final class AlbumDetailsViewModel: ViewModel {
         case .session(let isLoggedIn):
             guard isLoggedIn != state.isLoggedIn else { return }
             state.isLoggedIn = isLoggedIn
-            state.player = players.current
             state.playUrl = state.album.flatMap { Self.playUrl(album: $0, player: state.player, isLoggedIn: isLoggedIn) }
             // A guest who signs in from the rating prompt stays here: show their own rating (decision 3A).
             if isLoggedIn, state.phase == .ready {
                 state.hasLoadedRating = false
                 loadRating(state.albumId)
             }
+        case .player(let player):
+            state.player = player
+            state.playUrl = state.album.flatMap { Self.playUrl(album: $0, player: player, isLoggedIn: state.isLoggedIn) }
         case .viewAction(.openArtist):
             guard let album = state.album else { return }
             analytics.log(.albumArtistTap(albumId: album.id))

@@ -178,16 +178,34 @@ struct TabNavigatorTests {
         harness.session.update(isLoggedIn: true)
         let tabs = harness.tabNavigator()
         tabs.home.send(action: .open(.album(StubHomeUseCases.album)))
-        guard case .album(let album) = tabs.home.top else { Issue.record("no album on top"); return }
-        await eventually { album.state.hasLoadedRating }
+        tabs.search.send(action: .open(.albumById("9")))
+        guard case .album(let album) = tabs.home.top, case .album(let other) = tabs.search.top else {
+            Issue.record("no albums on top"); return
+        }
+        await eventually { album.state.hasLoadedRating && other.state.hasLoadedRating }
         tabs.send(action: .selectTab(.account))
         #expect(album.state.playUrl != nil)
 
         harness.session.update(isLoggedIn: false)
-        await eventually { !album.state.isLoggedIn }
+        await eventually { !album.state.isLoggedIn && !other.state.isLoggedIn }
 
-        #expect(!album.state.isLoggedIn)
         #expect(album.state.playUrl == nil)
+        #expect(other.state.playUrl == nil)
+    }
+
+    @Test func `a player restored after sign-in reaches the open albums`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = harness.tabNavigator()
+        tabs.search.send(action: .open(.albumById("9")))
+        guard case .album(let album) = tabs.search.top else { Issue.record("no album on top"); return }
+        await eventually { album.state.phase == .ready }
+
+        harness.players.set(.spotify, for: "u1")
+        await eventually { album.state.player == .spotify }
+
+        #expect(album.state.player == .spotify)
+        #expect(album.state.playUrl?.host()?.contains("spotify") == true)
     }
 
     @Test func `pushed screens show what they hold`() {

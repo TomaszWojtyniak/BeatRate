@@ -269,6 +269,19 @@ struct AlbumDetailsViewModelTests {
         #expect(viewModel.state.playUrl == url)
     }
 
+    // The player is restored after the sign-in, by the splash or the picker, and can change
+    // in Settings while the album stays open.
+    @Test func `a player that changes later moves the play link to it`() async {
+        let viewModel = await ready()
+
+        viewModel.playerChanged(.spotify)
+        viewModel.send(action: .play)
+
+        #expect(viewModel.state.player == .spotify)
+        #expect(viewModel.state.playUrl == SpotifyLink.search(title: "Blonde", artist: "Frank Ocean"))
+        #expect(backend.logged(.openInPlayerTap(player: "spotify", albumId: "a")))
+    }
+
     // MARK: Taps
 
     @Test func `opening the artist logs the tap and opens the artist of this album`() async {

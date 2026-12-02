@@ -43,7 +43,7 @@ public struct ArtistDetailsView: View {
                         HomeSectionView(
                             name: String(localized: section.kind.title),
                             albums: section.albums,
-                            onSelect: { viewModel.send(action: .openAlbum(id: $0.id)) },
+                            onSelect: { viewModel.send(action: .openAlbum(id: $0.id, section: section.kind)) },
                             onSeeAll: { viewModel.send(action: .seeAll(section.kind)) }
                         )
                         .padding(Spacing.lg)

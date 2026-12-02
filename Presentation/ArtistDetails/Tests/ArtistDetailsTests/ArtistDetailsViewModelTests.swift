@@ -103,6 +103,21 @@ struct ArtistDetailsViewModelTests {
         #expect(backend.logged(.albumTap(source: .artist, albumId: "a2", section: "Albums")))
     }
 
+    // The latest release is usually in Albums too: the tap is logged with the row it was in.
+    @Test func `an album in two sections is logged with the row it was tapped in`() async {
+        useCase.artist = .success(AppleMusicArtistData(id: "ar", name: "Artist", imageUrl: nil, genres: [],
+                                                       appleMusicUrl: nil, albums: [Self.album("l1")],
+                                                       latestRelease: Self.album("l1")))
+        let viewModel = viewModel()
+        await viewModel.settled()
+
+        viewModel.send(action: .openAlbum(id: "l1", section: .albums))
+        await viewModel.settled()
+
+        #expect(opened.albums.map(\.id) == ["l1"])
+        #expect(backend.logged(.albumTap(source: .artist, albumId: "l1", section: "Albums")))
+    }
+
     @Test func `see all opens the section's grid`() async {
         let viewModel = await loaded()
 

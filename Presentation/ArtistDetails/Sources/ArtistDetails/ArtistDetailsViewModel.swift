@@ -36,7 +36,8 @@ public final class ArtistDetailsViewModel: ViewModel {
     }
 
     public enum Action {
-        case openAlbum(id: String)
+        /// An album tapped in a row; without the row (from `nc`), the first row holding it.
+        case openAlbum(id: String, section: ArtistSection.Kind? = nil)
         case seeAll(ArtistSection.Kind)
         case retry
     }
@@ -81,8 +82,8 @@ public final class ArtistDetailsViewModel: ViewModel {
             analytics.log(.retryTap(screen: .artistDetails))
             state.phase = .loading
             load(state.source)
-        case .viewAction(.openAlbum(let id)):
-            guard let section = state.sections.first(where: { $0.albums.contains { $0.id == id } }),
+        case .viewAction(.openAlbum(let id, let kind)):
+            guard let section = state.sections.first(where: { (kind == nil || $0.kind == kind) && $0.albums.contains { $0.id == id } }),
                   let album = section.albums.first(where: { $0.id == id }) else { return }
             analytics.log(.albumTap(source: .artist, albumId: id, section: section.kind.analyticsName))
             pending = Task { [openAlbum] in openAlbum(album) }
