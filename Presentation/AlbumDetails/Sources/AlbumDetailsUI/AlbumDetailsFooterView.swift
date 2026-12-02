@@ -3,6 +3,7 @@
 //  AlbumDetails
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -83,3 +84,4 @@ struct AlbumDetailsFooterView: View {
     .padding()
     .meshBackground()
 }
+#endif

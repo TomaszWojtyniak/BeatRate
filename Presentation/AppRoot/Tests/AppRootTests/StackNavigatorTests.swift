@@ -14,7 +14,7 @@ struct StackNavigatorTests {
         StackNavigator(root: .legacy(LegacyScreen(.search)), screens: harness.screens) { focus.routes.append($0) }
     }
 
-    private static let album = Route.legacy(LegacyScreen(.albumById("1")))
+    private static let album = Route.legacy(LegacyScreen(.artist(id: "1")))
 
     @Test func `a push puts the screen on top and focuses it`() async {
         let focus = Focus()
@@ -93,19 +93,25 @@ struct StackNavigatorTests {
     }
 
     @Test func `the same screen pushed twice is two screens`() {
-        let route = Route.legacy(LegacyScreen(.albumById("1")))
+        let route = Route.legacy(LegacyScreen(.artist(id: "1")))
 
-        #expect(route != Route.legacy(LegacyScreen(.albumById("1"))))
-        #expect(Set([route, route, .legacy(LegacyScreen(.albumById("1")))]).count == 2)
+        #expect(route != Route.legacy(LegacyScreen(.artist(id: "1"))))
+        #expect(Set([route, route, .legacy(LegacyScreen(.artist(id: "1")))]).count == 2)
     }
 
-    @Test func `two feeds are two screens`() {
-        let harness = Harness()
-        let feed = harness.screens.home { _ in }
+    @Test(arguments: ["home", "grid", "album"])
+    func `two screens of a kind are two screens`(kind: String) {
+        let screens = Harness().screens
+        let make: () -> Route = switch kind {
+        case "home": { screens.home { _ in } }
+        case "grid": { screens.route(.sectionGrid(HomeSection(name: "New", albums: []), source: .home)) { _ in } }
+        default: { screens.route(.albumById("1")) { _ in } }
+        }
+        let screen = make()
 
-        #expect(feed == feed)
-        #expect(feed != harness.screens.home { _ in })
-        #expect(Set([feed, feed]).count == 1)
+        #expect(screen == screen)
+        #expect(screen != make())
+        #expect(Set([screen, screen, make()]).count == 2)
     }
 
     @Test func `a screen opens what it was tapped on`() async {

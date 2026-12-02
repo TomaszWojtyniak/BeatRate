@@ -4,6 +4,7 @@
 //
 
 import Analytics
+import AlbumDetails
 import AppUseCases
 import CoreApp
 import Observation
@@ -167,6 +168,13 @@ public final class TabNavigator: ViewModel {
                 pending = Task { stack.focus() }
             }
         case .sessionChanged(let isLoggedIn):
+            // Album screens on any tab follow the session: play button, rating prompt (decision 12A).
+            let albums = [home, search, account].flatMap { $0!.routes }.compactMap { route -> AlbumDetailsViewModel? in
+                if case .album(let album) = route { album } else { nil }
+            }
+            if !albums.isEmpty {
+                Task { for album in albums { album.sessionChanged(isLoggedIn: isLoggedIn) } }
+            }
             let root = Self.accountRoot(isLoggedIn: isLoggedIn)
             guard account.state.root.kind != root.kind else { return }
             // Every sheet and alert hangs off the account screen that is going away;

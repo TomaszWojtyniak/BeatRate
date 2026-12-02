@@ -18,7 +18,7 @@ struct TabNavigatorTests {
 
     @Test func `tapping the selected tab again pops its stack to the first screen`() async {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.albumById("1"))))
+        tabs.home.push(.legacy(LegacyScreen(.artist(id: "1"))))
 
         tabs.send(action: .selectTab(.home))
 
@@ -41,7 +41,7 @@ struct TabNavigatorTests {
         let harness = Harness()
         let tabs = harness.tabNavigator()
         #expect(tabs.account.state.root.kind == .accountGuest)
-        tabs.account.push(.legacy(LegacyScreen(.albumById("1"))))
+        tabs.account.push(.legacy(LegacyScreen(.artist(id: "1"))))
 
         harness.session.update(isLoggedIn: true)
         await eventually { tabs.account.state.root.kind == .account }
@@ -132,9 +132,11 @@ struct TabNavigatorTests {
         #expect(session.handle(#"do OpenAlbum {"id":"1"}"#) == "ok")
         await eventually { session.handle("ls").hasPrefix("AlbumDetails\n") }
         #expect(session.handle("ls").hasPrefix("AlbumDetails\n"))
-        #expect(session.handle("ls").contains(#"{"albumId":"1"}"#))
+        #expect(session.handle("ls").contains(#""albumId":"1""#))
 
+        await eventually { session.handle("ls").contains(#""hasLoadedRating":true"#) }
         #expect(session.handle("do OpenArtist") == "ok")
+        await eventually { session.handle("ls").hasPrefix("ArtistDetails\n") }
         #expect(session.handle("ls").hasPrefix("ArtistDetails\n"))
 
         #expect(session.handle("do goBack") == "ok")
@@ -149,7 +151,7 @@ struct TabNavigatorTests {
 
     @Test func `the tab bar and the stack show their own state`() {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.albumById("1"))))
+        tabs.home.push(.legacy(LegacyScreen(.artist(id: "1"))))
 
         #expect(tabs.introspectionNode.name == "TabBar")
         #expect(tabs.introspectionNode.state as? TabNavigator.State == tabs.state)
@@ -157,16 +159,34 @@ struct TabNavigatorTests {
         #expect(tabs.home.introspectionNode.state as? [String: Int] == ["depth": 1])
     }
 
-    @Test func `an album pushed with its data opens its artist`() {
+    @Test func `an album pushed with its data opens its artist`() async {
         let tabs = Harness().tabNavigator()
         let album = AlbumModel(id: "7", appleMusicAlbumData: AppleMusicAlbumData(
             id: "7", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
-        tabs.home.push(.legacy(LegacyScreen(.album(album))))
+        tabs.home.send(action: .open(.album(album)))
         let session = IntrospectionSession(root: tabs)
 
-        #expect(session.handle("ls").contains(#"{"albumId":"7"}"#))
+        #expect(session.handle("ls").contains(#""albumId":"7""#))
         #expect(session.handle("do OpenArtist") == "ok")
+        await eventually { tabs.home.top.kind == .artistOfAlbum(albumId: "7") }
         #expect(tabs.home.top.kind == .artistOfAlbum(albumId: "7"))
+    }
+
+    @Test func `signing out reaches the albums on every stack`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = harness.tabNavigator()
+        tabs.home.send(action: .open(.album(StubHomeUseCases.album)))
+        guard case .album(let album) = tabs.home.top else { Issue.record("no album on top"); return }
+        await eventually { album.state.hasLoadedRating }
+        tabs.send(action: .selectTab(.account))
+        #expect(album.state.playUrl != nil)
+
+        harness.session.update(isLoggedIn: false)
+        await eventually { !album.state.isLoggedIn }
+
+        #expect(!album.state.isLoggedIn)
+        #expect(album.state.playUrl == nil)
     }
 
     @Test func `pushed screens show what they hold`() {
@@ -266,14 +286,17 @@ struct TabNavigatorTests {
         #expect(grid.state.source == .home)
     }
 
-    @Test func `search opens an album by id and the album its artist`() {
+    @Test func `search opens an album by id and the album its artist`() async {
         let tabs = Harness().tabNavigator()
         let session = IntrospectionSession(root: tabs)
         tabs.send(action: .selectTab(.search))
 
         #expect(session.handle(#"do OpenAlbum {"id":"9"}"#) == "ok")
-        #expect(tabs.search.top.kind == .albumById("9"))
+        guard case .album(let album) = tabs.search.top else { Issue.record("no album on top"); return }
+        #expect(album.state.albumId == "9")
+        await eventually { album.state.phase == .ready }
         #expect(session.handle("do OpenArtist") == "ok")
+        await eventually { tabs.search.top.kind == .artistOfAlbum(albumId: "9") }
         #expect(tabs.search.top.kind == .artistOfAlbum(albumId: "9"))
     }
 

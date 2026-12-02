@@ -52,7 +52,7 @@ JSON files in `behavior/fixtures/`, merged in order: later files win leaf by lea
 | Key | Drives |
 | --- | --- |
 | `db` | the RTDB tree (export shape): `sections`, `albums`, `album_ratings`, `users` |
-| `dbFailures.reads` / `.writes`, `dbDelayMs` | failing paths (exact), delay of every RTDB call |
+| `dbFailures.reads` / `.writes`, `dbDelayMs`, `dbWriteDelayMs` | failing paths (exact), delay of every RTDB call, delay of writes only |
 | `music.authorization`, `music.answer` | Apple Music access before / after the system prompt: `notDetermined`, `denied`, `restricted`, `authorized` (default) |
 | `music.subscription`, `music.albums.<id>` | subscription flag; catalog albums (`title`/`artist` must match `db`) |
 | `device.firebaseUid`, `device.keychain.appleUserID`, `device.appleIDState` | Firebase session, Keychain Apple ID, `authorized`/`revoked`/`notFound`/`transferred` |

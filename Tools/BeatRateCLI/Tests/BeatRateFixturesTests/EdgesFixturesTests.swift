@@ -79,6 +79,17 @@ struct EdgesFixturesTests {
         #expect(node.raw as? String == "Discovery")
     }
 
+    @Test func `the write delay holds back only writes`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{"dbWriteDelayMs":50}"#))
+        let clock = ContinuousClock()
+
+        let start = clock.now
+        _ = try await edges.database.read("sections")
+        #expect(clock.now - start < .milliseconds(50))
+        try await edges.database.write(DatabaseValue("x"), to: "albums/1")
+        #expect(clock.now - start >= .milliseconds(50))
+    }
+
     @Test func `failing db paths throw and the delay holds each call back`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"dbFailures":{"reads":["sections"],"writes":["albums/1"]},"dbDelayMs":50}"#))

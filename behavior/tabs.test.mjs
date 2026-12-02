@@ -14,7 +14,7 @@ const named = (expected) => ({ name }) => assert.equal(name, expected);
 
 test('a guest walks the tabs and is asked to sign in on the first visit to account only', async (t) => {
   const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
-  await s.precondition('Home');
+  await s.precondition('Home', ({ state }) => assert.equal(state.phase, 'ready'));
 
   await s.do({ action: 'selectTab', payload: { tab: 'search' }, expectation: named('Search') });
   await s.do({
@@ -32,7 +32,7 @@ test('a guest walks the tabs and is asked to sign in on the first visit to accou
 
 test('an album opens its artist, goes back, and a second tap on the tab returns to its first screen', async (t) => {
   const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
-  await s.precondition('Home');
+  await s.precondition('Home', ({ state }) => assert.equal(state.phase, 'ready'));
 
   await s.do({
     action: 'OpenAlbum',
@@ -50,7 +50,7 @@ test('an album opens its artist, goes back, and a second tap on the tab returns 
 
 test('each tab keeps its own stack', async (t) => {
   const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
-  await s.precondition('Home');
+  await s.precondition('Home', ({ state }) => assert.equal(state.phase, 'ready'));
 
   await s.do({ action: 'OpenAlbum', payload: { id: '1440935467' }, expectation: named('AlbumDetails') });
   await s.do({ action: 'selectTab', payload: { tab: 'search' }, expectation: named('Search') });
@@ -76,7 +76,7 @@ test('without Apple Music, home and search explain it while account works', asyn
 
 test('an unknown tab is refused with the list of tabs', async (t) => {
   const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
-  await s.precondition('Home');
+  await s.precondition('Home', ({ state }) => assert.equal(state.phase, 'ready'));
 
   await assert.rejects(s.do({ action: 'selectTab', payload: { tab: 'library' } }), /tabs: home, search, account/);
 });

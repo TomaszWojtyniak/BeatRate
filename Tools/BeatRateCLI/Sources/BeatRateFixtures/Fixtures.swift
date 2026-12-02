@@ -2,7 +2,7 @@ import Foundation
 
 /// The fixture files of one headless session, merged into one JSON tree.
 ///
-/// Sections: `db` (an RTDB export fragment), `dbFailures`, `dbDelayMs`, `music`,
+/// Sections: `db` (an RTDB export fragment), `dbFailures`, `dbDelayMs`, `dbWriteDelayMs`, `music`,
 /// `device` and `timing` — see `Edges.fixtures(_:)` for what each one drives.
 /// A typo must not quietly fall back to a default, so unknown keys, unknown values
 /// and values of the wrong type are refused with their path.
@@ -11,7 +11,7 @@ public struct Fixtures {
 
     /// Every key a fixture may set; `/*` takes any subtree.
     static let allowed: Set<String> = [
-        "db/*", "dbFailures/reads", "dbFailures/writes", "dbDelayMs",
+        "db/*", "dbFailures/reads", "dbFailures/writes", "dbDelayMs", "dbWriteDelayMs",
         "music/authorization", "music/answer", "music/subscription", "music/albums/*",
         "device/firebaseUid", "device/keychain/appleUserID", "device/appleIDState", "device/loggedInUserId", "device/defaults/*",
         "timing/retryDelayMs",

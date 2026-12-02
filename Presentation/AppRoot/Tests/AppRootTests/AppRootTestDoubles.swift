@@ -105,6 +105,7 @@ final class StalledSplash: GetSplashUseCaseProtocol {
 final class Harness {
     let app = StubAppUseCase()
     let home = StubHomeUseCases()
+    let albums = StubAlbumUseCases()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -134,7 +135,8 @@ final class Harness {
     }
 
     var screens: Screens {
-        Screens(getHome: home, setHome: home, analytics: analytics, crashLogger: CrashLogger(backend: crash))
+        Screens(getHome: home, setHome: home, details: albums, albumById: albums, session: session, players: players,
+                analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
     /// Ends the latest splash the way it ends itself.
@@ -233,8 +235,7 @@ extension TabNavigator {
 
 /// The feed: one section holding album "1", the album the control journeys open.
 final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
-    static let album = AlbumModel(id: "1", appleMusicAlbumData: AppleMusicAlbumData(
-        id: "1", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
+    static let album = StubAlbumUseCases.album("1")
     var sections = [HomeSection(name: "New Releases", analyticsName: "New Releases", albums: [album])]
     private(set) var fetchCount = 0
 
@@ -244,4 +245,19 @@ final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
     }
 
     func clearCache() async throws {}
+}
+
+/// Every album exists, nobody has rated it, and every save succeeds.
+final class StubAlbumUseCases: GetAlbumDetailsUseCaseProtocol, GetAlbumByIdUseCaseProtocol {
+    func getUserRating(albumId: String) async throws -> Double? { nil }
+    func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {}
+    func getUpdatedAlbum(albumId: String) async throws -> AlbumModel? { nil }
+    func fetchFullAlbum(albumId: String) async throws -> AlbumModel { Self.album(albumId) }
+    func fetchAlbum(id albumId: String) async throws -> AlbumModel { Self.album(albumId) }
+
+    static func album(_ id: String) -> AlbumModel {
+        AlbumModel(id: id, appleMusicAlbumData: AppleMusicAlbumData(
+            id: id, title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil,
+            appleMusicUrl: URL(string: "https://music.apple.com/album/\(id)")), firebaseAlbumData: nil)
+    }
 }

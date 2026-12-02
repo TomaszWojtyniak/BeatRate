@@ -3,8 +3,10 @@
 //  AppRoot
 //
 
+import AlbumDetails
 import Analytics
 import Composition
+import CoreApp
 import Home
 import HomeUseCases
 
@@ -13,19 +15,30 @@ import HomeUseCases
 public struct Screens {
     let getHome: any GetHomeUseCaseProtocol
     let setHome: any SetHomeUseCaseProtocol
+    let details: any GetAlbumDetailsUseCaseProtocol
+    let albumById: any GetAlbumByIdUseCaseProtocol
+    let session: SessionManager
+    let players: MusicPlayerManager
     let analytics: AnalyticsManager
     let crashLogger: CrashLogger
 
-    init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol, analytics: AnalyticsManager,
-         crashLogger: CrashLogger) {
+    init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol,
+         details: any GetAlbumDetailsUseCaseProtocol, albumById: any GetAlbumByIdUseCaseProtocol,
+         session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
         self.getHome = getHome
         self.setHome = setHome
+        self.details = details
+        self.albumById = albumById
+        self.session = session
+        self.players = players
         self.analytics = analytics
         self.crashLogger = crashLogger
     }
 
     public init(graph: Graph) {
-        self.init(getHome: graph.getHome, setHome: graph.setHome, analytics: graph.analytics, crashLogger: .shared)
+        self.init(getHome: graph.getHome, setHome: graph.setHome, details: graph.getAlbumDetails,
+                  albumById: graph.getAlbumById, session: graph.session, players: graph.players,
+                  analytics: graph.analytics, crashLogger: .shared)
     }
 
     func home(open: @escaping (Destination) -> Void) -> Route {
@@ -35,13 +48,18 @@ public struct Screens {
 
     func route(_ destination: Destination, open: @escaping (Destination) -> Void) -> Route {
         switch destination {
-        case .album(let album): .legacy(LegacyScreen(.album(album)))
-        case .albumById(let id): .legacy(LegacyScreen(.albumById(id)))
+        case .album(let album): self.album(.album(album), open: open)
+        case .albumById(let id): self.album(.albumId(id), open: open)
         case .artist(let id): .legacy(LegacyScreen(.artist(id: id)))
         case .artistOfAlbum(let albumId): .legacy(LegacyScreen(.artistOfAlbum(albumId: albumId)))
         case .sectionGrid(let section, let source):
             .sectionGrid(SectionGridViewModel(title: .named(name: section.sectionName), analyticsName: section.analyticsName,
                                               albums: section.albums, source: source, analytics: analytics, open: open))
         }
+    }
+
+    private func album(_ source: AlbumDetailsViewModel.Source, open: @escaping (Destination) -> Void) -> Route {
+        .album(AlbumDetailsViewModel(source: source, details: details, albumById: albumById, session: session,
+                                     players: players, analytics: analytics) { open(.artistOfAlbum(albumId: $0)) })
     }
 }

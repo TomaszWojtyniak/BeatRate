@@ -14,7 +14,7 @@ public extension Edges {
     ///
     /// | Fixture | Edge |
     /// | --- | --- |
-    /// | `db`, `dbFailures.reads/writes`, `dbDelayMs` | `FakeRealtimeDatabase` |
+    /// | `db`, `dbFailures.reads/writes`, `dbDelayMs`, `dbWriteDelayMs` | `FakeRealtimeDatabase` |
     /// | `music.authorization/answer/subscription/albums` | `FakeMusicKitService` |
     /// | `device.firebaseUid` | `FakeFirebaseAuth` |
     /// | `device.keychain.appleUserID` | `FakeKeychainBackend` |
@@ -44,7 +44,8 @@ public extension Edges {
                 DatabaseValue(fixtures.value(at: "db")),
                 failingReads: Set(try fixtures.strings("dbFailures/reads") ?? []),
                 failingWrites: Set(try fixtures.strings("dbFailures/writes") ?? []),
-                delay: .milliseconds(try fixtures.int("dbDelayMs") ?? 0)
+                delay: .milliseconds(try fixtures.int("dbDelayMs") ?? 0),
+                writeDelay: .milliseconds(try fixtures.int("dbWriteDelayMs") ?? 0)
             ),
             firebaseAuth: FakeFirebaseAuth(userId: try fixtures.string("device/firebaseUid")),
             musicKit: FakeMusicKitService(

@@ -3,6 +3,7 @@
 //  AppRoot
 //
 
+import AlbumDetails
 import Analytics
 import Home
 import Models
@@ -12,8 +13,6 @@ import Models
 nonisolated public final class LegacyScreen: Sendable {
     public enum Kind: Equatable, Sendable {
         case search, account, accountGuest
-        case album(AlbumModel)
-        case albumById(String)
         case artist(id: String)
         case artistOfAlbum(albumId: String)
     }
@@ -31,6 +30,7 @@ nonisolated public enum Route: Hashable {
     case legacy(LegacyScreen)
     case home(HomeViewModel)
     case sectionGrid(SectionGridViewModel)
+    case album(AlbumDetailsViewModel)
 
     /// The legacy screen's kind; nil for a screen that is a view model.
     public var kind: LegacyScreen.Kind? {
@@ -42,6 +42,7 @@ nonisolated public enum Route: Hashable {
         case .legacy(let screen): ObjectIdentifier(screen)
         case .home(let viewModel): ObjectIdentifier(viewModel)
         case .sectionGrid(let viewModel): ObjectIdentifier(viewModel)
+        case .album(let viewModel): ObjectIdentifier(viewModel)
         }
     }
 
@@ -57,6 +58,7 @@ extension Route {
         case .home: .screenView(.home)
         case .sectionGrid(let grid):
             .screenView(.sectionGrid, ["section": grid.state.analyticsName, "source": grid.state.source.rawValue])
+        case .album(let album): .screenView(.albumDetails, ["album_id": album.state.albumId])
         case .legacy(let screen): screen.kind.screenView
         }
     }
@@ -68,8 +70,6 @@ private extension LegacyScreen.Kind {
         case .search: .screenView(.search)
         case .account: .screenView(.account)
         case .accountGuest: .screenView(.accountGuest)
-        case .album(let album): .screenView(.albumDetails, ["album_id": album.id])
-        case .albumById(let id): .screenView(.albumDetails, ["album_id": id])
         case .artist, .artistOfAlbum: .screenView(.artistDetails)
         }
     }
