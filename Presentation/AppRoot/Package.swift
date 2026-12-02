@@ -15,6 +15,8 @@ let package = Package(
     dependencies: [
         .package(path: "../../Domain/AppUseCases"),
         .package(path: "../../Domain/Composition"),
+        .package(path: "../../Domain/HomeUseCases"),
+        .package(path: "../../Domain/ArtistUseCase"),
         .package(path: "../../Domain/SplashUseCases"),
         .package(path: "../../Data/Services/FirebaseService"),
         .package(path: "../../Data/Services/MusicKitService"),
@@ -40,6 +42,11 @@ let package = Package(
             dependencies: [
                 .product(name: "Composition", package: "Composition"),
                 .product(name: "Splash", package: "Splash"),
+                .product(name: "Home", package: "Home"),
+                .product(name: "AlbumDetails", package: "AlbumDetails"),
+                .product(name: "ArtistDetails", package: "ArtistDetails"),
+                "ArtistUseCase",
+                "HomeUseCases",
                 "AppUseCases",
                 "Analytics",
                 "CoreApp",
@@ -57,9 +64,9 @@ let package = Package(
                 .product(name: "Login", package: "Login", condition: .when(platforms: [.iOS])),
                 .product(name: "Onboarding", package: "Onboarding", condition: .when(platforms: [.iOS])),
                 .product(name: "Account", package: "Account", condition: .when(platforms: [.iOS])),
-                .product(name: "AlbumDetails", package: "AlbumDetails", condition: .when(platforms: [.iOS])),
-                .product(name: "ArtistDetails", package: "ArtistDetails", condition: .when(platforms: [.iOS])),
-                .product(name: "Home", package: "Home", condition: .when(platforms: [.iOS])),
+                .product(name: "AlbumDetailsUI", package: "AlbumDetails"),
+                .product(name: "ArtistDetailsUI", package: "ArtistDetails"),
+                .product(name: "HomeUI", package: "Home"),
                 .product(name: "Search", package: "Search", condition: .when(platforms: [.iOS])),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
@@ -68,6 +75,8 @@ let package = Package(
             name: "AppRootTests",
             dependencies: [
                 "AppRoot",
+                "HomeUseCases",
+                "ArtistUseCase",
                 "SplashUseCases",
                 "FirebaseService",
                 "MusicKitService",

@@ -4,6 +4,8 @@ import AuthenticationServices
 import Composition
 import CoreApp
 import FirebaseService
+import HomeUseCases
+import ArtistUseCase
 import Foundation
 import Models
 import MusicKitService
@@ -103,6 +105,9 @@ final class StalledSplash: GetSplashUseCaseProtocol {
 /// Everything an `AppNavigator` talks to, as doubles, and the splashes it has made.
 final class Harness {
     let app = StubAppUseCase()
+    let home = StubHomeUseCases()
+    let albums = StubAlbumUseCases()
+    let artists = StubArtistUseCase()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -117,7 +122,7 @@ final class Harness {
     }
 
     func navigator() -> AppNavigator {
-        AppNavigator(getApp: app, session: session, players: players, analytics: analytics,
+        AppNavigator(getApp: app, session: session, players: players, screens: screens, analytics: analytics,
                      crashLogger: CrashLogger(backend: crash)) { onFinish in
             let splash = SplashViewModel(getSplash: StalledSplash(), players: self.players, analytics: self.analytics,
                                          retryDelay: .zero, onFinish: onFinish)
@@ -128,7 +133,12 @@ final class Harness {
     }
 
     func tabNavigator() -> TabNavigator {
-        TabNavigator(getApp: app, session: session, analytics: analytics)
+        TabNavigator(getApp: app, session: session, screens: screens, analytics: analytics)
+    }
+
+    var screens: Screens {
+        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, session: session, players: players,
+                analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
     /// Ends the latest splash the way it ends itself.
@@ -223,4 +233,42 @@ extension TabNavigator {
             await effect.value
         }
     }
+}
+
+/// The feed: one section holding album "1", the album the control journeys open.
+final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
+    static let album = StubAlbumUseCases.album("1")
+    var sections = [HomeSection(name: "New Releases", analyticsName: "New Releases", albums: [album])]
+    private(set) var fetchCount = 0
+
+    func fetchHomeSections() async throws -> [HomeSection] {
+        fetchCount += 1
+        return sections
+    }
+
+    func clearCache() async throws {}
+}
+
+/// Every album exists, nobody has rated it, and every save succeeds.
+final class StubAlbumUseCases: GetAlbumDetailsUseCaseProtocol, GetAlbumByIdUseCaseProtocol {
+    func getUserRating(albumId: String) async throws -> Double? { nil }
+    func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {}
+    func getUpdatedAlbum(albumId: String) async throws -> AlbumModel? { nil }
+    func fetchFullAlbum(albumId: String) async throws -> AlbumModel { Self.album(albumId) }
+    func fetchAlbum(id albumId: String) async throws -> AlbumModel { Self.album(albumId) }
+
+    static func album(_ id: String) -> AlbumModel {
+        AlbumModel(id: id, appleMusicAlbumData: AppleMusicAlbumData(
+            id: id, title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil,
+            appleMusicUrl: URL(string: "https://music.apple.com/album/\(id)")), firebaseAlbumData: nil)
+    }
+}
+
+/// Every artist has one album, "1".
+final class StubArtistUseCase: GetArtistDetailsUseCaseProtocol {
+    func fetchArtist(byId artistId: String) async throws -> AppleMusicArtistData { Self.artist }
+    func fetchArtist(forAlbumId albumId: String) async throws -> AppleMusicArtistData { Self.artist }
+
+    static let artist = AppleMusicArtistData(id: "ar", name: "Artist", imageUrl: nil, genres: [], appleMusicUrl: nil,
+                                             albums: [StubAlbumUseCases.album("1").appleMusicAlbumData])
 }

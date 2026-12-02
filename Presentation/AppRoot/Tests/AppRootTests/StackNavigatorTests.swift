@@ -11,10 +11,10 @@ struct StackNavigatorTests {
     private let harness = Harness(consent: true)
 
     private func stack(_ focus: Focus) -> StackNavigator {
-        StackNavigator(root: .legacy(LegacyScreen(.home)), analytics: harness.analytics) { focus.routes.append($0) }
+        StackNavigator(root: .legacy(LegacyScreen(.search)), screens: harness.screens) { focus.routes.append($0) }
     }
 
-    private static let album = Route.legacy(LegacyScreen(.albumById("1")))
+    private static let album = Route.legacy(LegacyScreen(.account))
 
     @Test func `a push puts the screen on top and focuses it`() async {
         let focus = Focus()
@@ -69,7 +69,7 @@ struct StackNavigatorTests {
         let focus = Focus()
         let stack = stack(focus)
         stack.push(Self.album)
-        stack.push(.legacy(LegacyScreen(.artistOfAlbum(albumId: "1"))))
+        stack.push(.legacy(LegacyScreen(.accountGuest)))
 
         stack.send(action: .popTo(depth: 0))
         await stack.settled()
@@ -93,10 +93,26 @@ struct StackNavigatorTests {
     }
 
     @Test func `the same screen pushed twice is two screens`() {
-        let route = Route.legacy(LegacyScreen(.albumById("1")))
+        let route = Route.legacy(LegacyScreen(.account))
 
-        #expect(route != Route.legacy(LegacyScreen(.albumById("1"))))
-        #expect(Set([route, route, .legacy(LegacyScreen(.albumById("1")))]).count == 2)
+        #expect(route != Route.legacy(LegacyScreen(.account)))
+        #expect(Set([route, route, .legacy(LegacyScreen(.account))]).count == 2)
+    }
+
+    @Test(arguments: ["home", "grid", "album", "artist"])
+    func `two screens of a kind are two screens`(kind: String) {
+        let screens = Harness().screens
+        let make: () -> Route = switch kind {
+        case "home": { screens.home { _ in } }
+        case "grid": { screens.route(.sectionGrid(HomeSection(name: "New", albums: []), source: .home)) { _ in } }
+        case "album": { screens.route(.albumById("1")) { _ in } }
+        default: { screens.route(.artist(id: "1")) { _ in } }
+        }
+        let screen = make()
+
+        #expect(screen == screen)
+        #expect(screen != make())
+        #expect(Set([screen, screen, make()]).count == 2)
     }
 
     @Test func `a screen opens what it was tapped on`() async {
@@ -104,18 +120,7 @@ struct StackNavigatorTests {
 
         stack.send(action: .open(.artist(id: "a1")))
 
-        #expect(stack.top.kind == .artist(id: "a1"))
-    }
-
-    @Test func `an album tapped in a section's grid is logged with the section and opened`() {
-        let stack = stack(Focus())
-        let album = AlbumModel(id: "7", appleMusicAlbumData: AppleMusicAlbumData(
-            id: "7", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
-        let section = HomeSection(name: "Nowości", analyticsName: "New Releases", albums: [album])
-
-        stack.send(action: .openAlbumFromGrid(album, section: section))
-
-        #expect(stack.top.kind == .album(album))
-        #expect(harness.backend.events == [AnalyticsEvent.albumTap(source: .sectionGrid, albumId: "7", section: "New Releases").name])
+        guard case .artist(let artist) = stack.top else { Issue.record("no artist on top"); return }
+        #expect(artist.state.source == .artistId("a1"))
     }
 }

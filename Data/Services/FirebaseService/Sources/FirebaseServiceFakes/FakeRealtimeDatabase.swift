@@ -18,22 +18,24 @@ nonisolated public struct FakeDatabaseError: Error, Equatable {
 /// In-memory Realtime Database tree with Firebase's write semantics: `nil`,
 /// `NSNull` and empty dictionaries delete a node, and emptied parents vanish.
 /// Paths in `failingReads` / `failingWrites` throw `FakeDatabaseError` (exact paths, not
-/// their children); `delay` holds every call back so a test or the CLI can act while one
-/// is in flight. A multi-path `update` is all-or-nothing, as in Firebase.
+/// their children); `delay` holds every call back and `writeDelay` only writes, so a test or
+/// the CLI can act while one is in flight. A multi-path `update` is all-or-nothing, as in Firebase.
 /// Shared by the service tests and the headless CLI.
 public actor FakeRealtimeDatabase: RealtimeDatabase {
     private var root: Any?
     private let failingReads: Set<String>
     private let failingWrites: Set<String>
     private let delay: Duration
+    private let writeDelay: Duration
     public private(set) var updates: [(path: String, keys: Set<String>)] = []
 
     public init(_ tree: DatabaseValue = DatabaseValue(nil), failingReads: Set<String> = [], failingWrites: Set<String> = [],
-                delay: Duration = .zero) {
+                delay: Duration = .zero, writeDelay: Duration = .zero) {
         root = Self.pruned(tree.raw)
         self.failingReads = failingReads
         self.failingWrites = failingWrites
         self.delay = delay
+        self.writeDelay = writeDelay
     }
 
     public func value(_ path: String) -> DatabaseValue {
@@ -47,14 +49,14 @@ public actor FakeRealtimeDatabase: RealtimeDatabase {
     }
 
     public func write(_ value: DatabaseValue, to path: String) async throws {
-        try await wait()
+        try await wait(writing: true)
         if failingWrites.contains(Self.normalized(path)) { throw FakeDatabaseError(path: Self.normalized(path)) }
         root = Self.setting(value.raw, at: Self.keys(path)[...], in: root)
     }
 
     public func update(_ path: String, with values: [String: DatabaseValue]) async throws {
         updates.append((Self.normalized(path), Set(values.keys.map(Self.normalized))))
-        try await wait()
+        try await wait(writing: true)
         let paths = values.keys.map { Self.normalized("\(path)/\($0)") }
         if let failing = paths.sorted().first(where: failingWrites.contains) { throw FakeDatabaseError(path: failing) }
         // No suspension point from here on: readers see the whole update or none of it.
@@ -67,8 +69,9 @@ public actor FakeRealtimeDatabase: RealtimeDatabase {
         DatabaseValue([".sv": "timestamp"])
     }
 
-    private func wait() async throws {
-        if delay > .zero { try await Task.sleep(for: delay) }
+    private func wait(writing: Bool = false) async throws {
+        let total = delay + (writing ? writeDelay : .zero)
+        if total > .zero { try await Task.sleep(for: total) }
     }
 
     private static func keys(_ path: String) -> [String] {

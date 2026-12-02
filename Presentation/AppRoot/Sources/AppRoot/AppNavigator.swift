@@ -63,7 +63,7 @@ public final class AppNavigator: ViewModel {
     private let crashLogger: CrashLogger
     private let makeSplash: (@escaping () -> Void) -> SplashViewModel
 
-    init(getApp: any GetAppUseCaseProtocol, session: SessionManager, players: MusicPlayerManager,
+    init(getApp: any GetAppUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, screens: Screens,
          analytics: AnalyticsManager, crashLogger: CrashLogger,
          makeSplash: @escaping (_ onFinish: @escaping () -> Void) -> SplashViewModel) {
         self.getApp = getApp
@@ -71,7 +71,7 @@ public final class AppNavigator: ViewModel {
         self.analytics = analytics
         self.crashLogger = crashLogger
         self.makeSplash = makeSplash
-        tabs = TabNavigator(getApp: getApp, session: session, analytics: analytics)
+        tabs = TabNavigator(getApp: getApp, session: session, screens: screens, analytics: analytics)
         state = State(hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
                       analyticsConsent: analytics.consent)
         startSplash()
@@ -97,7 +97,7 @@ public final class AppNavigator: ViewModel {
     }
 
     public convenience init(graph: Graph) {
-        self.init(getApp: graph.getApp, session: graph.session, players: graph.players,
+        self.init(getApp: graph.getApp, session: graph.session, players: graph.players, screens: Screens(graph: graph),
                   analytics: graph.analytics, crashLogger: .shared) { onFinish in
             SplashViewModel(getSplash: graph.getSplash, players: graph.players, analytics: graph.analytics,
                             retryDelay: graph.retryDelay, onFinish: onFinish)

@@ -14,8 +14,8 @@ public extension Edges {
     ///
     /// | Fixture | Edge |
     /// | --- | --- |
-    /// | `db`, `dbFailures.reads/writes`, `dbDelayMs` | `FakeRealtimeDatabase` |
-    /// | `music.authorization/answer/subscription/albums` | `FakeMusicKitService` |
+    /// | `db`, `dbFailures.reads/writes`, `dbDelayMs`, `dbWriteDelayMs` | `FakeRealtimeDatabase` |
+    /// | `music.authorization/answer/subscription/albums/artists/albumArtists` | `FakeMusicKitService` |
     /// | `device.firebaseUid` | `FakeFirebaseAuth` |
     /// | `device.keychain.appleUserID` | `FakeKeychainBackend` |
     /// | `device.appleIDState` | Apple ID credential state |
@@ -44,14 +44,17 @@ public extension Edges {
                 DatabaseValue(fixtures.value(at: "db")),
                 failingReads: Set(try fixtures.strings("dbFailures/reads") ?? []),
                 failingWrites: Set(try fixtures.strings("dbFailures/writes") ?? []),
-                delay: .milliseconds(try fixtures.int("dbDelayMs") ?? 0)
+                delay: .milliseconds(try fixtures.int("dbDelayMs") ?? 0),
+                writeDelay: .milliseconds(try fixtures.int("dbWriteDelayMs") ?? 0)
             ),
             firebaseAuth: FakeFirebaseAuth(userId: try fixtures.string("device/firebaseUid")),
             musicKit: FakeMusicKitService(
                 status: try fixtures.choice("music/authorization", musicAccess) ?? .authorized,
                 answer: try fixtures.choice("music/answer", musicAccess) ?? .authorized,
                 hasSubscription: try fixtures.bool("music/subscription") ?? false,
-                albums: try albums(try fixtures.object("music/albums") ?? [:])
+                albums: try albums(try fixtures.object("music/albums") ?? [:]),
+                artists: try artists(try fixtures.object("music/artists") ?? [:]),
+                albumArtists: try fixtures.object("music/albumArtists")?.compactMapValues { $0 as? String } ?? [:]
             ),
             spotifyTransport: FakeSpotifyTransport(),
             spotifyPresenter: { nil },
@@ -76,4 +79,8 @@ private let appleIDStates: [String: ASAuthorizationAppleIDProvider.CredentialSta
 
 private func albums(_ json: [String: Any]) throws -> [String: AppleMusicAlbumData] {
     try json.mapValues { try JSONDecoder().decode(AppleMusicAlbumData.self, from: JSONSerialization.data(withJSONObject: $0)) }
+}
+
+private func artists(_ json: [String: Any]) throws -> [String: AppleMusicArtistData] {
+    try json.mapValues { try JSONDecoder().decode(AppleMusicArtistData.self, from: JSONSerialization.data(withJSONObject: $0)) }
 }

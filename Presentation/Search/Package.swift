@@ -18,8 +18,6 @@ let package = Package(
         .package(path: "../../Core/Analytics"),
         .package(path: "../../Domain/SearchUse"),
         .package(path: "../../Core/Models"),
-        .package(path: "../AlbumDetails"),
-        .package(path: "../ArtistDetails"),
         .package(path: "../../Core/CoreUI"),
     ],
     targets: [
@@ -32,8 +30,6 @@ let package = Package(
                 "Analytics",
                 "SearchUse",
                 "Models",
-                "AlbumDetails",
-                "ArtistDetails",
                 "CoreUI"
             ],
             swiftSettings: [
