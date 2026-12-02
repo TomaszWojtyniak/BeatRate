@@ -410,7 +410,7 @@ PR 1 (#59) i PR 2, 30.11–2.12.2026, symulator iPhone 17 Pro z iOS 27.2.
 | Wyścig nawigacji na żywo | `0/120 journeys lost a screen` (38 s; w fazie 3 12 s, bo album ładuje się w Core, a Home przeładowuje się po powrocie) |
 | Scenariusz QA na żywo (`nc`) | `OpenAlbum` → AlbumDetails, `Rate {"rating":8}` jako gość → LoginPrompt `rating`, `dismiss`, `goBack` → Home, `selectTab account` → LoginPrompt `account`. Palcem: pull-to-refresh, tap gwiazdek gościa (prompt, bez błysku), „See all” → album, album → artysta → sekcja → album |
 | Testy | `./test` zielony: podróże 24/24; Home 13, AlbumDetails 35, ArtistDetails 10, AppRoot 72, CLI 28; plan testów Development 829/829 (przed fazą 805 + 3 bez wyniku) |
-| Do sprawdzenia na iPhonie (zalogowany) | ocena przeciąganiem i tapnięciem z błyskiem „Zapisano”, zero usuwa ocenę, nowa średnia; wylogowanie przy otwartym albumie; siatka z Account |
+| Zalogowany na iPhonie (2.12.2026) | ocena przeciąganiem i tapnięciem z błyskiem „Zapisano”, zero usuwa ocenę, nowa średnia, wylogowanie przy otwartym albumie, siatka z Account — wszystko przeszło |
 
 Zmiany zachowania nazwane w fazie:
 - Home ładuje się przy pierwszym fokusie, nie przy starcie (decyzja 1B); kolejne fokusy przeładowują cicho, jak dawne `.task`.
