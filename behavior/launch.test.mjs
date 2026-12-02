@@ -44,7 +44,7 @@ test('three failed fetches still enter the app', async (t) => {
 });
 
 test('a lost login row is rebuilt from the keychain and the firebase session', async (t) => {
-  const s = session(t, 'device.signedIn', 'login.rowLost', 'catalog.discovery');
+  const s = session(t, 'device.signedIn', 'login.rowLost', 'catalog.discovery', 'account.u1');
 
   // Signed in again: the account tab shows the account, not the guest screen.
   await s.precondition('Home');

@@ -1,18 +1,16 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "Account",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Account",
-            targets: ["Account"]
-        ),
+        // Account as view models: builds and tests on macOS, drives the CLI.
+        .library(name: "Account", targets: ["Account"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "AccountUI", targets: ["AccountUI"]),
     ],
     dependencies: [
         .package(path: "../../Domain/Composition"),
@@ -21,33 +19,32 @@ let package = Package(
         .package(path: "../../Core/Models"),
         .package(path: "../../Core/CoreUI"),
         .package(path: "../../Core/CoreApp"),
+        .package(path: "../../Core/IntrospectionKit"),
         .package(path: "../../Domain/LoginUseCases"),
         .package(path: "../../Domain/AccountUseCases"),
-        .package(path: "../../Domain/SearchUse")
+        .package(path: "../../Domain/SearchUse"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Account",
+            // ponytail: Composition only for the interim FavoritesManagerModel's defaults; gone in 5.5.
+            dependencies: ["Composition", "Analytics", "Models", "CoreApp", "IntrospectionKit", "LoginUseCases",
+                           "AccountUseCases", "SearchUse"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "AccountUI",
             dependencies: [
-                "Composition",
-                "Analytics",
-                "Settings",
-                "Models",
-                "CoreUI",
-                "CoreApp",
-                "LoginUseCases",
-                "AccountUseCases",
-                "SearchUse",
+                "Account",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "Settings", package: "Settings", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "AccountTests",
-            dependencies: ["Account"]
+            dependencies: ["Account", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

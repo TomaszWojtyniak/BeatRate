@@ -1,0 +1,19 @@
+{
+  "db": {
+    "users": {
+      "u1": {
+        "profile": { "email": "ada@example.com", "firstName": "Ada", "lastName": "Lovelace" },
+        "user_ratings": {
+          "1440935467": { "rating": 9, "timestamp": 1764000000 },
+          "1": { "rating": 7, "timestamp": 1763000000 }
+        },
+        "favorites": ["1440935467"]
+      }
+    }
+  },
+  "music": {
+    "recentlyPlayed": [
+      { "id": "1", "title": "Homework", "artist": "Daft Punk", "coverUrl": null, "releaseDate": null, "genre": "Electronic" }
+    ]
+  }
+}

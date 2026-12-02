@@ -3,6 +3,7 @@
 //  AppRoot
 //
 
+import Account
 import Analytics
 import AlbumDetails
 import AppUseCases
@@ -86,7 +87,9 @@ public final class TabNavigator: ViewModel {
         search = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
             screens.search(open: open) { self?.ask($0) }
         }
-        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens) { [weak self] in self?.focused($0) }
+        account = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
+            screens.account(isLoggedIn: session.isLoggedIn, open: open) { self?.send(action: .present($0)) }
+        }
         checkMusicAccess()
         observation = Task { [weak self] in
             for await isLoggedIn in Observations({ session.isLoggedIn }) {
@@ -196,6 +199,10 @@ public final class TabNavigator: ViewModel {
             if !albums.isEmpty {
                 Task { for album in albums { album.playerChanged(player) } }
             }
+            // The recently listened on the account follow the player too (parity 16).
+            if case .account(let account) = account.state.root {
+                Task { account.playerChanged(player) }
+            }
         case .cameIntoView:
             state.isInView = true
             checkMusicAccess()
@@ -217,15 +224,17 @@ public final class TabNavigator: ViewModel {
             if !albums.isEmpty {
                 Task { for album in albums { album.sessionChanged(isLoggedIn: isLoggedIn) } }
             }
-            let root = Self.accountRoot(isLoggedIn: isLoggedIn)
-            guard account.state.root.kind != root.kind else { return }
+            guard Self.isSignedInRoot(account.state.root) != isLoggedIn else { return }
             // Every sheet and alert hangs off the account screen that is going away;
             // the one that replaces it must not show them again.
             state.sheets = []
             sheetModels = [:]
             state.alert = nil
             alertAction = nil
-            account.replaceRoot(root)
+            let screens = screens
+            account.replaceRoot { [weak self] open in
+                screens.account(isLoggedIn: isLoggedIn, open: open) { self?.send(action: .present($0)) }
+            }
             if state.selected == .account {
                 let account = account!
                 pending = Task { account.focus() }
@@ -255,13 +264,16 @@ public final class TabNavigator: ViewModel {
         if case .search(let search) = route {
             search.focused()
         }
-        if route.kind == .accountGuest {
+        if case .account(let account) = route {
+            account.focused()
+        }
+        if case .accountGuest = route {
             session.autoPromptForAccountIfNeeded()
         }
     }
 
-    private static func accountRoot(isLoggedIn: Bool) -> Route {
-        .legacy(LegacyScreen(isLoggedIn ? .account : .accountGuest))
+    private static func isSignedInRoot(_ route: Route) -> Bool {
+        if case .account = route { true } else { false }
     }
 
     /// Where each sheet can open: from the tab, or over the one its screen lives in.

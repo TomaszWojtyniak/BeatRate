@@ -13,6 +13,7 @@ public struct Fixtures {
     static let allowed: Set<String> = [
         "db/*", "dbFailures/reads", "dbFailures/writes", "dbDelayMs", "dbWriteDelayMs",
         "music/authorization", "music/answer", "music/subscription", "music/albums/*", "music/artists/*", "music/search/*", "music/albumArtists/*",
+        "music/recentlyPlayed",
         "device/firebaseUid", "device/keychain/appleUserID", "device/appleIDState", "device/loggedInUserId", "device/defaults/*",
         "timing/retryDelayMs",
     ]

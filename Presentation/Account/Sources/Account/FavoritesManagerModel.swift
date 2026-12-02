@@ -5,7 +5,8 @@
 //  Created by Claude on 22/07/2026.
 //
 
-import SwiftUI
+import Foundation
+import Observation
 import Composition
 import Models
 import SearchUse
@@ -16,20 +17,20 @@ import Analytics
 /// search reused from `GetSearchUseCase`.
 @MainActor
 @Observable
-final class FavoritesManagerModel {
+public final class FavoritesManagerModel {
     private let getSearchUseCase: GetSearchUseCaseProtocol
     private let analyticsManager: AnalyticsManager
     private(set) var searchTask: Task<Void, Never>?
     private let debounce: Duration
 
-    var working: [AlbumModel]
-    var searchText: String = ""
-    var results: [AppleMusicAlbumData] = []
-    var isSearching: Bool = false
+    public var working: [AlbumModel]
+    public var searchText: String = ""
+    public var results: [AppleMusicAlbumData] = []
+    public var isSearching: Bool = false
 
-    var canAddMore: Bool { working.count < AccountDataModel.maxFavorites }
+    public var canAddMore: Bool { working.count < AccountViewModel.maxFavorites }
 
-    init(initial: [AlbumModel],
+    public init(initial: [AlbumModel],
          getSearchUseCase: GetSearchUseCaseProtocol = Graph.current.getSearch,
          analyticsManager: AnalyticsManager = Graph.current.analytics,
          debounce: Duration = .milliseconds(500)) {
@@ -39,32 +40,36 @@ final class FavoritesManagerModel {
         self.analyticsManager = analyticsManager
     }
 
-    func track(_ event: AnalyticsEvent) {
+    public func track(_ event: AnalyticsEvent) {
         analyticsManager.log(event)
     }
 
-    func contains(_ id: String) -> Bool {
+    public func contains(_ id: String) -> Bool {
         working.contains { $0.id == id }
     }
 
-    func add(_ data: AppleMusicAlbumData) {
+    public func add(_ data: AppleMusicAlbumData) {
         guard canAddMore, !contains(data.id) else { return }
         analyticsManager.log(.favoriteAdded(albumId: data.id))
         working.append(AlbumModel(id: data.id, appleMusicAlbumData: data, firebaseAlbumData: nil))
     }
 
-    func remove(atOffsets offsets: IndexSet) {
+    public func remove(atOffsets offsets: IndexSet) {
         analyticsManager.log(.favoriteRemoved)
-        working.remove(atOffsets: offsets)
+        for index in offsets.reversed() { working.remove(at: index) }
     }
 
-    func move(fromOffsets source: IndexSet, toOffset destination: Int) {
-        working.move(fromOffsets: source, toOffset: destination)
+    public func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        // SwiftUI's `move(fromOffsets:toOffset:)` without SwiftUI: the logic builds headless.
+        let moving = source.map { working[$0] }
+        var rest = working.indices.filter { !source.contains($0) }.map { working[$0] }
+        rest.insert(contentsOf: moving, at: destination - source.count(in: 0..<destination))
+        working = rest
     }
 
     /// Debounced search (500ms) mirroring `SearchDataModel`. Empty text clears
     /// results so the sheet falls back to the favorites editor.
-    func search() {
+    public func search() {
         searchTask?.cancel()
 
         let term = searchText.trimmingCharacters(in: .whitespaces)

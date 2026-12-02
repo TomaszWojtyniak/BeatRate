@@ -18,7 +18,8 @@ extension StackNavigator: IntrospectionProviding {
         }
         var child: (any IntrospectionNode)? {
             switch navigator.top {
-            case .legacy(let screen): LegacyNode(screen: screen, stack: navigator)
+            case .account(let account): account.introspectionNode
+            case .accountGuest(let guest): guest.introspectionNode
             case .home(let home): home.introspectionNode
             case .search(let search): search.introspectionNode
             case .sectionGrid(let grid): grid.introspectionNode
@@ -27,23 +28,4 @@ extension StackNavigator: IntrospectionProviding {
             }
         }
     }
-}
-
-/// A screen built the old way: its name, what it shows, and the pushes Core can make from
-/// an id alone (decision 2 of phase 3) — the same ones a finger makes on the real screen.
-private struct LegacyNode: IntrospectionNode {
-    let screen: LegacyScreen
-    let stack: StackNavigator
-
-    var name: String {
-        switch screen.kind {
-        case .account: "Account"
-        case .accountGuest: "AccountGuest"
-        }
-    }
-
-    /// Their state lives in their old data models until phase 5.
-    var state: any Encodable { [String: String]() }
-
-    var actions: [IntrospectionAction] { [] }
 }

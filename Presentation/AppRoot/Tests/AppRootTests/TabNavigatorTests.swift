@@ -18,7 +18,7 @@ struct TabNavigatorTests {
 
     @Test func `tapping the selected tab again pops its stack to the first screen`() async {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.account)))
+        tabs.home.push(Harness().screens.route(.artist(id: "1")) { _ in })
 
         tabs.send(action: .selectTab(.home))
 
@@ -31,7 +31,7 @@ struct TabNavigatorTests {
         tabs.send(action: .selectTab(.account))
 
         harness.session.update(isLoggedIn: true)
-        await eventually { tabs.account.state.root.kind == .account }
+        await eventually { tabs.account.state.root.screenName == "account" }
 
         #expect(tabs.state.selected == .account)
         #expect(IntrospectionSession(root: tabs).handle("ls").hasPrefix("Account\n"))
@@ -40,13 +40,13 @@ struct TabNavigatorTests {
     @Test func `logging in swaps the account root and clears its path`() async {
         let harness = Harness()
         let tabs = harness.tabNavigator()
-        #expect(tabs.account.state.root.kind == .accountGuest)
-        tabs.account.push(.legacy(LegacyScreen(.account)))
+        #expect(tabs.account.state.root.screenName == "account_guest")
+        tabs.account.push(Harness().screens.route(.artist(id: "1")) { _ in })
 
         harness.session.update(isLoggedIn: true)
-        await eventually { tabs.account.state.root.kind == .account }
+        await eventually { tabs.account.state.root.screenName == "account" }
 
-        #expect(tabs.account.state.root.kind == .account)
+        #expect(tabs.account.state.root.screenName == "account")
         #expect(tabs.account.state.path.isEmpty)
     }
 
@@ -151,7 +151,7 @@ struct TabNavigatorTests {
 
     @Test func `the tab bar and the stack show their own state`() {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.account)))
+        tabs.home.push(Harness().screens.route(.artist(id: "1")) { _ in })
 
         #expect(tabs.introspectionNode.name == "TabBar")
         #expect(tabs.introspectionNode.state as? TabNavigator.State == tabs.state)
@@ -307,13 +307,12 @@ struct TabNavigatorTests {
         #expect(listing.hasSuffix("actions OpenAlbum {id}, SeeAll {section}, Refresh, Retry, goBack, selectTab {tab}"))
     }
 
-    @Test(arguments: [
-        (LegacyScreen.Kind.account, "account"),
-        (.accountGuest, "account_guest"),
-    ])
-    func `first screens log their own screen view`(kind: LegacyScreen.Kind, screen: String) {
-        let parameters = Route.legacy(LegacyScreen(kind)).screenView.parameters as? [String: String]
-        #expect(parameters?["screen_name"] == screen)
+    @Test(arguments: [(true, "account"), (false, "account_guest")])
+    func `the account tab's first screen follows the session`(isLoggedIn: Bool, screen: String) {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: isLoggedIn)
+
+        #expect(harness.tabNavigator().account.state.root.screenName == screen)
     }
 
     @Test func `see all on home opens the section's grid`() async {
@@ -390,7 +389,8 @@ struct TabNavigatorTests {
         await eventually { tabs.state.alert == .clearRecents }
         #expect(session.handle("ls").hasPrefix("ClearRecents\n"))
         #expect(session.handle("do Confirm") == "ok")
-        await eventually { search.state.recents.isEmpty }
+        // The screen empties at once; the stored recents follow from the effect.
+        await eventually { search.state.recents.isEmpty && harness.search.recents.isEmpty }
 
         #expect(harness.search.recents.isEmpty)
     }
@@ -411,6 +411,87 @@ struct TabNavigatorTests {
 
         #expect(tabs.state.alert == nil)
         #expect(search.state.recents.count == 1)
+    }
+
+    @Test func `the account loads on its first focus and refreshes its ratings when it comes back`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        harness.account.rated = [StubAlbumUseCases.album("1")]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.account))
+        guard case .account(let account) = tabs.account.state.root else { Issue.record("no account"); return }
+        await eventually { account.state.hasLoaded }
+
+        tabs.send(action: .selectTab(.home))
+        tabs.send(action: .selectTab(.account))
+        await eventually { harness.account.ratedLoads == 1 }
+
+        #expect(harness.account.sectionLoads == 1)
+        #expect(harness.account.ratedLoads == 1)
+    }
+
+    @Test func `the account's sheets and grid open from its view model`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        harness.account.rated = [StubAlbumUseCases.album("1")]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.account))
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""hasLoaded":true"#) }
+
+        #expect(session.handle("do EditProfile") == "ok")
+        await eventually { tabs.state.sheets == [.editProfile] }
+        tabs.send(action: .dismissTopSheet)
+        #expect(session.handle(#"do SeeAll {"section":"ratings"}"#) == "ok")
+        await eventually { session.handle("ls").hasPrefix("SectionGrid\n") }
+
+        #expect(session.handle("ls").contains(#""title":{"account":{"kind":"ratings"}}"#))
+        #expect(session.handle("ls").contains(#""analyticsName":"Ratings""#))
+    }
+
+    @Test func `an account made at sign-in opens its album and its sheets`() async {
+        let harness = Harness(consent: true)
+        harness.account.rated = [StubAlbumUseCases.album("1")]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.account))
+        harness.session.update(isLoggedIn: true)
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""hasLoaded":true"#) }
+
+        #expect(session.handle(#"do OpenAlbum {"id":"1","section":"ratings"}"#) == "ok")
+        await eventually { if case .album = tabs.account.top { true } else { false } }
+        tabs.account.send(action: .goBack)
+        #expect(session.handle("do OpenSettings") == "ok")
+        await eventually { tabs.state.sheets == [.settings] }
+
+        #expect(tabs.state.sheets == [.settings])
+    }
+
+    @Test func `a new player reaches the visited account`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        let tabs = harness.tabNavigator()
+        guard case .account(let account) = tabs.account.state.root else { Issue.record("no account"); return }
+        account.focused()
+        await eventually { account.state.hasLoaded }
+
+        harness.players.set(.appleMusic, for: "u1")
+        await eventually { harness.account.recentsLoads == 1 }
+
+        #expect(harness.account.recentsLoads == 1)
+    }
+
+    @Test func `the guest's settings button opens settings`() async {
+        let tabs = Harness().tabNavigator()
+        guard case .accountGuest(let guest) = tabs.account.state.root else { Issue.record("no guest"); return }
+
+        guest.send(action: .openSettings)
+        await eventually { tabs.state.sheets == [.settings] }
+
+        #expect(tabs.state.sheets == [.settings])
     }
 
     @Test func `an unknown tab is refused with the list of tabs`() {

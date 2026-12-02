@@ -5,6 +5,7 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -133,3 +134,4 @@ struct FavoritesShareView: View {
         return renderer.uiImage
     }
 }
+#endif

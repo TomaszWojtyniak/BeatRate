@@ -5,7 +5,7 @@ description: Use when exploring, testing or changing BeatRate's Reflex screens �
 
 # Reflex in BeatRate
 
-Migrated screens run headlessly. Each is a view model exposed as a node (name, state as JSON, actions). Read and drive the app through that contract, not through pixels. Legacy screens (tabs, player picker, login sheet) show up as leaves until their phase migrates them.
+Migrated screens run headlessly. Each is a view model exposed as a node (name, state as JSON, actions). Read and drive the app through that contract, not through pixels. Legacy screens (Settings and the account sheets) show up as leaves until the end of phase 5.
 
 ## Run
 
@@ -45,7 +45,8 @@ printf 'ls\n' | nc -w 1 127.0.0.1 7777
 - `AlbumDetails` (`Rate {rating}`, `OpenArtist`, `ToggleTracklist {expanded}`, `Play`, `Retry`): `albumId`, `phase`, `myRating`, `savedRating`, `hasLoadedRating`, `saves`, `isLoggedIn`, `player`, `playUrl`. A guest's `Rate` opens `LoginPrompt` with `reason: "rating"`.
 - `ArtistDetails` (`OpenAlbum {id}`, `SeeAll {section}` with `latestRelease`/`albums`/`singles`, `Retry`): `source` (`{"artistId":…}` or `{"albumId":…}`), `phase`, `artist`, `sections`.
 - `Search` (`Query {text}`, `Scope {scope}`, `OpenAlbum {id}`, `OpenArtist {id}`, `ClearRecents`): `query`, `scope`, `isSearching`, `albums`, `artists`, `recents`. Results arrive 500 ms after the last `Query`; `OpenAlbum` opens from the results, or from the recents while the query is empty; `ClearRecents` raises the `ClearRecents` alert, whose `Confirm` clears.
-- Not yet migrated (phase 5), legacy leaves without state: `Account`, `AccountGuest`.
+- `Account` (`Refresh`, `OpenAlbum {id, section}`, `SeeAll {section}` with `favorites`/`recentlyListened`/`ratings`, `ManageFavorites`, `EditProfile`, `ShareFavorites`, `OpenSettings`): `phase`, `hasLoaded`, `isRefreshing`, `profile`, `favorites`, `rated`, `recentlyListened`. Loads all on the first visit, then reads the ratings again on every return to the tab's root (an album rated meanwhile shows).
+- `AccountGuest` (`SignIn`, `OpenSettings`): no state. `SignIn` opens `LoginPrompt` with `reason: "account"`.
 
 Navigation is Core state: a push is a `Route` on a `StackNavigator`, a sheet or alert an `AppSheet` / `AppAlert` (CoreApp) on the `TabNavigator`. Screen views are logged when a route comes on top or a sheet is presented, not from `onAppear`.
 
@@ -58,12 +59,13 @@ JSON files in `behavior/fixtures/`, merged in order: later files win leaf by lea
 
 | Key | Drives |
 | --- | --- |
-| `db` | the RTDB tree (export shape): `sections`, `albums`, `album_ratings`, `users` |
+| `db` | the RTDB tree (export shape): `sections`, `albums`, `album_ratings`, `users` (`users.<uid>.profile`, `.user_ratings.<albumId>` `{rating, timestamp}`, `.favorites` `[albumId]`; `account.u1` fills u1) |
 | `dbFailures.reads` / `.writes`, `dbDelayMs`, `dbWriteDelayMs` | failing paths (exact), delay of every RTDB call, delay of writes only |
 | `music.authorization`, `music.answer` | Apple Music access before / after the system prompt: `notDetermined`, `denied`, `restricted`, `authorized` (default) |
 | `music.subscription`, `music.albums.<id>` | subscription flag; catalog albums (`title`/`artist` must match `db`) |
 | `music.artists.<id>`, `music.albumArtists.<albumId>` | catalog artists; which artist an album belongs to (for `OpenArtist` on an album) |
 | `music.search.<term>` | what a search for exactly that term finds: `{"albums": [...], "artists": [...]}` |
+| `music.recentlyPlayed` | the account's Apple Music recently listened albums, in order (`account.u1` has one) |
 | `device.firebaseUid`, `device.keychain.appleUserID`, `device.appleIDState` | Firebase session, Keychain Apple ID, `authorized`/`revoked`/`notFound`/`transferred` |
 | `device.loggedInUserId`, `device.defaults` | the SwiftData login row; UserDefaults (`analyticsConsent`, `mainMusicPlayer.<uid>`) |
 | `timing.retryDelayMs` | the splash's retry delay (default 0) |

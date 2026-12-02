@@ -57,14 +57,14 @@ struct PresentationTests {
         let harness = Harness()
         let tabs = await tabsInView(harness)
         harness.session.update(isLoggedIn: true)
-        await eventually { tabs.account.state.root.kind == .account }
+        await eventually { tabs.account.state.root.screenName == "account" }
         tabs.send(action: .present(.settings))
         tabs.send(action: .present(.deleteAccount))
         var confirmed = false
         tabs.showAlert(.logoutConfirm) { confirmed = true }
 
         harness.session.update(isLoggedIn: false)
-        await eventually { tabs.account.state.root.kind == .accountGuest }
+        await eventually { tabs.account.state.root.screenName == "account_guest" }
         tabs.send(action: .confirmAlert)
         await tabs.settled()
 

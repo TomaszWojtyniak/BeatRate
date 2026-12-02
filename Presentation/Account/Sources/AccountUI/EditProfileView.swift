@@ -5,7 +5,9 @@
 //  Created by Tomasz Wojtyniak on 09/01/2026.
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import Models
 import CoreUI
 
@@ -43,7 +45,7 @@ struct EditProfileView: View {
     }
 
     private var canSave: Bool {
-        AccountDataModel.canSaveProfile(firstName: firstName, lastName: lastName, isSaving: isSaving)
+        AccountViewModel.canSaveProfile(firstName: firstName, lastName: lastName, isSaving: isSaving)
     }
 
     var body: some View {
@@ -67,8 +69,8 @@ struct EditProfileView: View {
 
                 Section(String(localized: .favoritesTitle)) {
                     Button {
+                        // The view model logs the tap and opens the manager over this sheet.
                         onEditFavorites()
-                        presenter.present(.favoritesManager)
                     } label: {
                         HStack {
                             Text(.editProfileEditFavorites)
@@ -76,7 +78,7 @@ struct EditProfileView: View {
                             
                             Spacer()
                             
-                            Text(verbatim: "\(favorites.count)/\(AccountDataModel.maxFavorites)")
+                            Text(verbatim: "\(favorites.count)/\(AccountViewModel.maxFavorites)")
                                 .foregroundStyle(.primary)
                             
                             Image(systemName: "chevron.right")
@@ -119,3 +121,4 @@ struct EditProfileView: View {
         }
     }
 }
+#endif

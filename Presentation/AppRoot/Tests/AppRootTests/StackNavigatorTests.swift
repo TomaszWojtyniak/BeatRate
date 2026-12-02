@@ -11,10 +11,10 @@ struct StackNavigatorTests {
     private let harness = Harness(consent: true)
 
     private func stack(_ focus: Focus) -> StackNavigator {
-        StackNavigator(root: .legacy(LegacyScreen(.accountGuest)), screens: harness.screens) { focus.routes.append($0) }
+        StackNavigator(root: Harness().screens.route(.artist(id: "2")) { _ in }, screens: harness.screens) { focus.routes.append($0) }
     }
 
-    private static let album = Route.legacy(LegacyScreen(.account))
+    private static let album = Harness().screens.route(.artist(id: "1")) { _ in }
 
     @Test func `a push puts the screen on top and focuses it`() async {
         let focus = Focus()
@@ -69,7 +69,7 @@ struct StackNavigatorTests {
         let focus = Focus()
         let stack = stack(focus)
         stack.push(Self.album)
-        stack.push(.legacy(LegacyScreen(.accountGuest)))
+        stack.push(Harness().screens.route(.artist(id: "2")) { _ in })
 
         stack.send(action: .popTo(depth: 0))
         await stack.settled()
@@ -84,19 +84,19 @@ struct StackNavigatorTests {
         stack.push(Self.album)
         await stack.settled()
 
-        stack.replaceRoot(.legacy(LegacyScreen(.account)))
+        stack.replaceRoot { _ in Harness().screens.route(.artist(id: "1")) { _ in } }
         await stack.settled()
 
-        #expect(stack.state.root.kind == .account)
+        #expect(stack.state.root.screenName == "artist_details")
         #expect(stack.state.path.isEmpty)
         #expect(focus.routes == [Self.album])
     }
 
     @Test func `the same screen pushed twice is two screens`() {
-        let route = Route.legacy(LegacyScreen(.account))
+        let route = Harness().screens.route(.artist(id: "1")) { _ in }
 
-        #expect(route != Route.legacy(LegacyScreen(.account)))
-        #expect(Set([route, route, .legacy(LegacyScreen(.account))]).count == 2)
+        #expect(route != Harness().screens.route(.artist(id: "1")) { _ in })
+        #expect(Set([route, route, Harness().screens.route(.artist(id: "1")) { _ in }]).count == 2)
     }
 
     @Test(arguments: ["home", "grid", "album", "artist"])

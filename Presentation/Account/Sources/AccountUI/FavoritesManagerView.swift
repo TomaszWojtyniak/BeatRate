@@ -5,7 +5,9 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import Models
 import CoreUI
 import Analytics
@@ -60,7 +62,7 @@ struct FavoritesManagerView: View {
         List {
             Section {
                 if model.working.isEmpty {
-                    Text(.favoritesManagerEmpty(max: AccountDataModel.maxFavorites))
+                    Text(.favoritesManagerEmpty(max: AccountViewModel.maxFavorites))
                         .textStyle(.caption)
                 } else {
                     ForEach(model.working) { album in
@@ -70,7 +72,7 @@ struct FavoritesManagerView: View {
                     .onDelete { model.remove(atOffsets: $0) }
                 }
             } header: {
-                Text(verbatim: "\(model.working.count)/\(AccountDataModel.maxFavorites)")
+                Text(verbatim: "\(model.working.count)/\(AccountViewModel.maxFavorites)")
             }
         }
         // Always-on edit mode surfaces both reorder handles and delete controls —
@@ -149,3 +151,4 @@ private struct FavoriteAlbumRow: View {
         .contentShape(Rectangle())
     }
 }
+#endif

@@ -95,6 +95,13 @@ struct EdgesFixturesTests {
         #expect(await edges.firebaseAuth.currentUserId() == "u1")
     }
 
+    @Test func `recently played albums come from the music section in order`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{"music":{"recentlyPlayed":[\#(Sample.discoveryAlbum)]}}"#))
+
+        let albums = try await edges.musicKit.fetchRecentlyPlayedAlbums()
+        #expect(albums.map(\.title) == ["Discovery"])
+    }
+
     @Test func `album data is refused while music access is not authorized`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"music":{"authorization":"denied","albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))
