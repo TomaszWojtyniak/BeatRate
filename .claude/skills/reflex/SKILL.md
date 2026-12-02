@@ -36,7 +36,7 @@ printf 'ls\n' | nc -w 1 127.0.0.1 7777
 
 ## The tree today
 
-`App` (the `AppNavigator`; no actions) → the login sheet `LoginPrompt` (`dismiss`) while it is up, else `AnalyticsConsent` (`AllowAnalytics`, `DenyAnalytics`) while it covers the tabs, else the screen: `Splash` / `MusicExplainer` (`Continue`), the legacy leaf `PlayerPicker`, or `TabBar` (`selectTab {tab}`; an unknown tab is refused with the list).
+`App` (the `AppNavigator`; no actions) → the login sheet `LoginPrompt` while it is up (`SignIn`, `AppleSheetOpened`, `SheetFailed {failure}`, `DismissFailure`, `MaybeLater`, and `dismiss` for the swipe-down; state `reason`, `hashedNonce`, `isSigningIn`, `failure`). `SignIn` uses a test credential that only the CLI's fake auth accepts (signs in as `u1`; add `signin.ready` so the launch after it passes), else `AnalyticsConsent` (`AllowAnalytics`, `DenyAnalytics`) while it covers the tabs, else the screen: `Splash` / `MusicExplainer` (`Continue`), the legacy leaf `PlayerPicker`, or `TabBar` (`selectTab {tab}`; an unknown tab is refused with the list).
 
 `TabBar` (the `TabNavigator`) → the first that is up: an alert (`LogoutConfirm`, `ClearRecents`: `Confirm`, `Cancel`), the top sheet (`Settings`, `PlayerPicker`, `DeleteAccount`, `EditProfile`, `FavoritesManager`, `FavoritesShare`: `dismiss`), `MusicAccessUnavailable` (`OpenSettings`) on Home and Search without Apple Music, else the selected tab's `Stack` (`goBack`) → its top screen:
 

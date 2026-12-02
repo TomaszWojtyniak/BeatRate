@@ -7,6 +7,7 @@ import FirebaseService
 import HomeUseCases
 import ArtistUseCase
 import SearchUse
+import LoginUseCases
 import Foundation
 import Models
 import MusicKitService
@@ -110,6 +111,7 @@ final class Harness {
     let albums = StubAlbumUseCases()
     let artists = StubArtistUseCase()
     let search = StubSearchUseCases()
+    let login = StubLoginUseCases()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -140,7 +142,8 @@ final class Harness {
 
     var screens: Screens {
         Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
-                saveRecent: search, clearRecents: search, searchDebounce: .zero, session: session, players: players,
+                saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
+                session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -287,4 +290,12 @@ final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCase
     func fetchRecentAlbums() async -> [AppleMusicAlbumData] { recents }
     func save(album: AppleMusicAlbumData) async { recents.insert(album, at: 0) }
     func clearAll() async { recents = [] }
+}
+
+/// Signing in always works and signs in as "u1".
+final class StubLoginUseCases: GetLoginUseCaseProtocol, SetLoginUseCaseProtocol {
+    func getCurrentNonce() async -> String { "nonce" }
+    func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
+    func performCompleteLogin(credential: AppleSignInCredential) async throws -> String { "u1" }
+    func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
 }

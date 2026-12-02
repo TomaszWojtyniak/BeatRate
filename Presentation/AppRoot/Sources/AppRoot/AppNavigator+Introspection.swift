@@ -18,7 +18,7 @@ extension AppNavigator: IntrospectionProviding {
         var actions: [IntrospectionAction] { [] }
         var child: (any IntrospectionNode)? {
             let state = navigator.state
-            if let reason = state.loginPrompt { return LoginPrompt(navigator: navigator, reason: reason) }
+            if let prompt = navigator.loginPrompt { return LoginPrompt(navigator: navigator, prompt: prompt.introspectionNode) }
             if state.phase == .tabs && state.isAskingAnalyticsConsent { return AnalyticsConsent(navigator: navigator) }
             switch state.phase {
             case .splash: return navigator.splash.introspectionNode
@@ -28,14 +28,14 @@ extension AppNavigator: IntrospectionProviding {
         }
     }
 
-    /// The legacy login sheet; lends `dismiss`, so it exists only while the sheet is up.
+    /// The sign-in prompt's own node, plus `dismiss` (the swipe-down), which the sheet lends.
     private struct LoginPrompt: IntrospectionNode {
         let navigator: AppNavigator
-        let reason: LoginPromptReason
-        var name: String { "LoginPrompt" }
-        var state: any Encodable { ["reason": reason.rawValue] }
+        let prompt: any IntrospectionNode
+        var name: String { prompt.name }
+        var state: any Encodable { prompt.state }
         var actions: [IntrospectionAction] {
-            [IntrospectionAction("dismiss") { navigator.send(action: .dismissLoginPrompt) }]
+            prompt.actions + [IntrospectionAction("dismiss") { navigator.send(action: .dismissLoginPrompt) }]
         }
     }
 

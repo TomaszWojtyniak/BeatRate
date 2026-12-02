@@ -22,8 +22,12 @@ public actor FakeFirebaseAuth: FirebaseAuthProviding {
     public func currentUserId() async -> String? { userId }
     public func signOut() async throws { userId = nil }
 
+    /// The token `LoginPromptViewModel.testCredential` carries (`do SignIn`): the CLI signs in as "u1".
+    /// Any other token is refused, as a real Apple token would be here.
     public func signIn(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws -> FirebaseSignIn {
-        throw FakeAuthError.notScripted
+        guard idToken == "cli-test-token" else { throw FakeAuthError.notScripted }
+        userId = "u1"
+        return FirebaseSignIn(userId: "u1", email: nil, isNewUser: false)
     }
     public func reauthenticate(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws {
         throw FakeAuthError.notScripted

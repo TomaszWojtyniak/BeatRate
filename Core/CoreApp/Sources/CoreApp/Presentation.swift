@@ -25,3 +25,18 @@ nonisolated public enum AppAlert: String, Encodable, Sendable {
     case logoutConfirm
     case clearRecents
 }
+
+/// Why a Sign in with Apple attempt did not sign in, as a meaning: the view words it.
+/// Shared by the sign-in prompt and the account deletion's re-authentication.
+nonisolated public enum SignInFailure: String, Encodable, Decodable, Sendable, CaseIterable {
+    /// The user closed the Apple sheet: not an error.
+    case canceled
+    /// Our side could not sign in with the Apple credential.
+    case authentication
+    /// Signed in, but the account could not be stored on this device.
+    case localStorage
+    /// The Apple sheet failed: unknown, not handled, failed, or another code.
+    case appleUnexpected, appleIncomplete, appleFailed, appleOther
+    /// Anything else, most often the network.
+    case network
+}

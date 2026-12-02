@@ -224,6 +224,35 @@ struct AppNavigatorTests {
         #expect(!harness.session.isPresentingLoginPrompt)
     }
 
+    @Test func `the prompt has its own view model while it is up`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+
+        harness.session.requestLogin(reason: .rating)
+        await eventually { navigator.loginPrompt?.state.hashedNonce != nil }
+
+        #expect(navigator.loginPrompt?.state.reason == .rating)
+        let listing = IntrospectionSession(root: navigator).handle("ls")
+        #expect(listing.hasPrefix("LoginPrompt\n"))
+        #expect(listing.hasSuffix("actions SignIn, AppleSheetOpened, SheetFailed {failure}, DismissFailure, MaybeLater, dismiss"))
+
+        navigator.send(action: .dismissLoginPrompt)
+        #expect(navigator.loginPrompt == nil)
+    }
+
+    @Test func `maybe later closes the prompt through the navigator`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+        harness.session.requestLogin(reason: .account)
+        await eventually { navigator.loginPrompt != nil }
+
+        navigator.loginPrompt?.send(action: .maybeLater)
+        await eventually { navigator.state.loginPrompt == nil }
+
+        #expect(navigator.loginPrompt == nil)
+        #expect(!harness.session.isPresentingLoginPrompt)
+    }
+
     @Test func `the node shows the prompt over consent and consent over the tabs`() async {
         let harness = Harness()
         harness.app.isLoggedIn = true
