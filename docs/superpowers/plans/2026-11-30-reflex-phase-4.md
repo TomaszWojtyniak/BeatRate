@@ -398,4 +398,21 @@ Na start każdego zadania wpis `Task 4.N: START <czas>` w ledgerze (`.superpower
 
 ## Wyniki fazy 4
 
-(uzupełniane w 4.5)
+PR 1 (#59) i PR 2, 30.11–2.12.2026, symulator iPhone 17 Pro z iOS 27.2.
+
+| Kryterium | Wynik |
+| --- | --- |
+| Parity 7 | `a failed refresh keeps the feed on screen` (HomeViewModelTests) |
+| Parity 8 | `the same rating again does not save`, `zero removes the rating`, `a failed save puts the stars back`, `an older failed save does not roll back a newer rating` (AlbumDetailsViewModelTests); podróże `rating an album saves it and shows the new average`, `zero removes my rating`, `a failed save puts the stars back` |
+| Parity 9 | podróż `a rating saved while leaving the album is there when it opens again` (zapis 800 ms, `goBack`, ponowne otwarcie) |
+| Parity 10 | `a guest tapping the stars is asked to sign in for rating`, `signing in on the album shows the play button and loads the rating`; podróż `a guest rating is asked to sign in` |
+| Koszt ekranu (druga kalibracja) | 4 ekrany w ok. 65 min pracy agenta: Home 11 min, siatka 6 min, poprawka po przeglądzie 16 min, album z kontenerem 14 min, artysta 18 min; czas zegarowy z wpisów START, razem z buildami i smoke. Średnio ok. 16 min na ekran, jak w G2. Linie (Sources, z widokami): Home 215 → 268, AlbumDetails 1112 → 1120, ArtistDetails 250 → 328; testy 709 → 1015. Ekstrapolacja na fazę 5 (Search, LoginPrompt, wybór odtwarzacza, AccountGuest, Account z Favorites/EditProfile/Share, Settings): ok. 2,5 h pracy agenta plus QA użytkownika |
+| Wyścig nawigacji na żywo | `0/120 journeys lost a screen` (38 s; w fazie 3 12 s, bo album ładuje się w Core, a Home przeładowuje się po powrocie) |
+| Scenariusz QA na żywo (`nc`) | `OpenAlbum` → AlbumDetails, `Rate {"rating":8}` jako gość → LoginPrompt `rating`, `dismiss`, `goBack` → Home, `selectTab account` → LoginPrompt `account`. Palcem: pull-to-refresh, tap gwiazdek gościa (prompt, bez błysku), „See all” → album, album → artysta → sekcja → album |
+| Testy | `./test` zielony: podróże 24/24; Home 13, AlbumDetails 35, ArtistDetails 10, AppRoot 72, CLI 28; plan testów Development 829/829 (przed fazą 805 + 3 bez wyniku) |
+| Do sprawdzenia na iPhonie (zalogowany) | ocena przeciąganiem i tapnięciem z błyskiem „Zapisano”, zero usuwa ocenę, nowa średnia; wylogowanie przy otwartym albumie; siatka z Account |
+
+Zmiany zachowania nazwane w fazie:
+- Home ładuje się przy pierwszym fokusie, nie przy starcie (decyzja 1B); kolejne fokusy przeładowują cicho, jak dawne `.task`.
+- Po zalogowaniu z promptu na ekranie albumu ocena wczytuje się od nowa (decyzja 3A).
+- Zapisy oceny idą po kolei; cofa się tylko najnowszy nieudany (Review Focus 1).
