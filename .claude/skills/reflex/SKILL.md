@@ -5,7 +5,7 @@ description: Use when exploring, testing or changing BeatRate's Reflex screens �
 
 # Reflex in BeatRate
 
-Migrated screens run headlessly. Each is a view model exposed as a node (name, state as JSON, actions). Read and drive the app through that contract, not through pixels. Legacy screens (Settings and the account sheets) show up as leaves until the end of phase 5.
+Migrated screens run headlessly. Each is a view model exposed as a node (name, state as JSON, actions). Read and drive the app through that contract, not through pixels. Legacy screens (Settings, DeleteAccount) show up as leaves until the end of phase 5.
 
 ## Run
 
@@ -38,7 +38,7 @@ printf 'ls\n' | nc -w 1 127.0.0.1 7777
 
 `App` (the `AppNavigator`; no actions) → the login sheet `LoginPrompt` while it is up (`SignIn`, `AppleSheetOpened`, `SheetFailed {failure}`, `DismissFailure`, `MaybeLater`, and `dismiss` for the swipe-down; state `reason`, `hashedNonce`, `isSigningIn`, `failure`). `SignIn` uses a test credential that only the CLI's fake auth accepts (signs in as `u1`; add `signin.ready` so the launch after it passes), else `AnalyticsConsent` (`AllowAnalytics`, `DenyAnalytics`) while it covers the tabs, else the screen: `Splash` / `MusicExplainer` (`Continue`), `PlayerPicker` (`Choose {player}`, `OpenSettings`; state `mode`, `current`, `pending`, `failure`, `offersSettings` — a player is saved only once it connects), or `TabBar` (`selectTab {tab}`; an unknown tab is refused with the list).
 
-`TabBar` (the `TabNavigator`) → the first that is up: an alert (`LogoutConfirm`, `ClearRecents`: `Confirm`, `Cancel`), the top sheet (`Settings`, `PlayerPicker`, `DeleteAccount`, `EditProfile`, `FavoritesManager`, `FavoritesShare`: `dismiss`; a sheet with a view model shows its node, e.g. `PlayerPicker` in mode `change`, which closes itself once a player is chosen), `MusicAccessUnavailable` (`OpenSettings`) on Home and Search without Apple Music, else the selected tab's `Stack` (`goBack`) → its top screen:
+`TabBar` (the `TabNavigator`) → the first that is up: an alert (`LogoutConfirm`, `ClearRecents`: `Confirm`, `Cancel`), the top sheet (`Settings`, `PlayerPicker`, `DeleteAccount`, `EditProfile`, `FavoritesManager`, `FavoritesShare`: `dismiss`; a sheet with a view model shows its node: `PlayerPicker` in mode `change`, which closes itself once a player is chosen; `FavoritesManager` (`Query {text}`, `Add {id}` from the results, `Remove {index}`, `Move {from, to}` with SwiftUI's offsets, `Save`, `Cancel`; state `working`, `query`, `results`, `isSearching`); `EditProfile` (`Save {firstName, lastName}`, `EditFavorites` opens `FavoritesManager` over it, `Cancel`; state `firstName`, `lastName`, `isSaving`); `FavoritesShare` (`ShareImage`, `Close`; state `name`, `albums`)), `MusicAccessUnavailable` (`OpenSettings`) on Home and Search without Apple Music, else the selected tab's `Stack` (`goBack`) → its top screen:
 
 - `Home` (`OpenAlbum {id}`, `SeeAll {section}`, `Refresh`, `Retry`): `phase` `idle` until its first focus, then `loading`/`ready`/`empty`/`failed`; every later focus reloads quietly.
 - `SectionGrid` (`OpenAlbum {id}`): `title` (`{"named":{"name":…}}` or `{"artist":{"kind":…}}`), `analyticsName`, `source`, `albums`.
@@ -59,7 +59,7 @@ JSON files in `behavior/fixtures/`, merged in order: later files win leaf by lea
 
 | Key | Drives |
 | --- | --- |
-| `db` | the RTDB tree (export shape): `sections`, `albums`, `album_ratings`, `users` (`users.<uid>.profile`, `.user_ratings.<albumId>` `{rating, timestamp}`, `.favorites` `[albumId]`; `account.u1` fills u1) |
+| `db` | the RTDB tree (export shape): `sections`, `albums`, `album_ratings`, `users` (`users.<uid>.profile`, `.user_ratings.<albumId>` `{rating, timestamp}`, `.favorites` `[albumId]`; `account.u1` fills u1, `account.fourFavorites` gives it four, `db.favoritesFail` fails their save) |
 | `dbFailures.reads` / `.writes`, `dbDelayMs`, `dbWriteDelayMs` | failing paths (exact), delay of every RTDB call, delay of writes only |
 | `music.authorization`, `music.answer` | Apple Music access before / after the system prompt: `notDetermined`, `denied`, `restricted`, `authorized` (default) |
 | `music.subscription`, `music.albums.<id>` | subscription flag; catalog albums (`title`/`artist` must match `db`) |

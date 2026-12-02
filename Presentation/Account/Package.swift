@@ -13,7 +13,6 @@ let package = Package(
         .library(name: "AccountUI", targets: ["AccountUI"]),
     ],
     dependencies: [
-        .package(path: "../../Domain/Composition"),
         .package(path: "../../Core/Analytics"),
         .package(path: "../../Presentation/Settings"),
         .package(path: "../../Core/Models"),
@@ -27,8 +26,7 @@ let package = Package(
     targets: [
         .target(
             name: "Account",
-            // ponytail: Composition only for the interim FavoritesManagerModel's defaults; gone in 5.5.
-            dependencies: ["Composition", "Analytics", "Models", "CoreApp", "IntrospectionKit", "LoginUseCases",
+            dependencies: ["Analytics", "Models", "CoreApp", "IntrospectionKit", "LoginUseCases",
                            "AccountUseCases", "SearchUse"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

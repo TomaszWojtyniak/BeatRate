@@ -129,7 +129,19 @@ final class AccountRequests {
     var sheets: [AppSheet] = []
 }
 
-extension AccountViewModel {
+/// What a sheet handed back to whoever opened it.
+final class SheetOutcome<Saved> {
+    var saved: [Saved] = []
+    var closes = 0
+    var favoritesEdits = 0
+}
+
+/// A view model whose latest effect is `pending`.
+@MainActor protocol Settling: AnyObject {
+    var pending: Task<Void, Never>? { get }
+}
+
+extension Settling {
     /// Waits for the effects in flight, including ones they start in turn.
     func settled() async {
         var awaited: Task<Void, Never>?
@@ -139,3 +151,7 @@ extension AccountViewModel {
         }
     }
 }
+
+extension AccountViewModel: Settling {}
+extension FavoritesManagerViewModel: Settling {}
+extension EditProfileViewModel: Settling {}

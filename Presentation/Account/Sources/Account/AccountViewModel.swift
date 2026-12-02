@@ -113,11 +113,10 @@ public final class AccountViewModel: ViewModel {
     /// Optimistic, at most four; a failed save resyncs from the server (parity 13).
     public func saveFavorites(_ albums: [AlbumModel]) { send(message: .saveFavorites(albums)) }
 
-    /// The share card's image was shared.
-    public func shareImageTapped() { analytics.log(.favoritesShareImageTap) }
-
-    public func saveProfile(firstName: String, lastName: String) {
+    /// Returns once the profile is stored (or failed): the edit sheet stays until then.
+    public func saveProfile(firstName: String, lastName: String) async {
         send(message: .saveProfile(firstName: firstName, lastName: lastName))
+        await pending?.value
     }
 
     func update(state: inout State, message: Message) {
@@ -261,10 +260,6 @@ public final class AccountViewModel: ViewModel {
         let ratings = ratings.filter { $0 > 0 }
         guard ratings.count >= minRatingsForAverage else { return nil }
         return ratings.reduce(0, +) / Double(ratings.count)
-    }
-
-    public static func canSaveProfile(firstName: String, lastName: String, isSaving: Bool) -> Bool {
-        !isSaving && !(firstName.isEmpty && lastName.isEmpty)
     }
 
     public static func fullName(of profile: FirebaseUserProfile?) -> String? {

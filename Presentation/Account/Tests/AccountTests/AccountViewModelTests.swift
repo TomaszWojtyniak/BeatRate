@@ -277,12 +277,6 @@ struct AccountViewModelTests {
         #expect(requests.sheets == [sheet])
     }
 
-    @Test func `sharing the card's image is logged`() {
-        viewModel().shareImageTapped()
-
-        #expect(backend.logged(.favoritesShareImageTap))
-    }
-
     // MARK: Saving (parity 13)
 
     @Test func `favorites are saved at once, at most four`() async {
@@ -323,8 +317,7 @@ struct AccountViewModelTests {
                                                       mainMusicPlayer: "spotify"))
         let viewModel = await loaded()
 
-        viewModel.saveProfile(firstName: "Bo", lastName: "")
-        await viewModel.settled()
+        await viewModel.saveProfile(firstName: "Bo", lastName: "")
 
         let sent = login.savedProfiles.first
         #expect(sent?.firstName == "Bo")
@@ -340,8 +333,7 @@ struct AccountViewModelTests {
         let viewModel = await loaded()
         login.failsToSave = true
 
-        viewModel.saveProfile(firstName: "Bo", lastName: "Li")
-        await viewModel.settled()
+        await viewModel.saveProfile(firstName: "Bo", lastName: "Li")
 
         #expect(viewModel.state.profile?.firstName == "Ann")
     }
@@ -350,15 +342,9 @@ struct AccountViewModelTests {
         let viewModel = await loaded()
         account.userId = nil
 
-        viewModel.saveProfile(firstName: "Bo", lastName: "Li")
-        await viewModel.settled()
+        await viewModel.saveProfile(firstName: "Bo", lastName: "Li")
 
         #expect(login.savedProfiles.isEmpty)
-    }
-
-    @Test(arguments: [("", "", false, false), ("Bo", "", false, true), ("", "Li", false, true), ("Bo", "Li", true, false)])
-    func `a profile with both names empty cannot be saved`(first: String, last: String, isSaving: Bool, canSave: Bool) {
-        #expect(AccountViewModel.canSaveProfile(firstName: first, lastName: last, isSaving: isSaving) == canSave)
     }
 
     // MARK: Names

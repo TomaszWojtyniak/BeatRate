@@ -162,8 +162,11 @@ public final class TabNavigator: ViewModel {
             guard Self.canPresent(sheet, over: state.sheets.last) else { return }
             state.sheets.append(sheet)
             if let screen = sheet.screenView { analytics.log(screen) }
+            let close: () -> Void = { [weak self] in self?.send(action: .dismiss(sheet)) }
             if sheet == .playerPicker {
-                sheetModels[sheet] = screens.playerPicker(.change) { [weak self] in self?.send(action: .dismiss(.playerPicker)) }
+                sheetModels[sheet] = screens.playerPicker(.change, onChosen: close)
+            } else if case .account(let account) = account.state.root {
+                sheetModels[sheet] = screens.accountSheet(sheet, of: account, close: close)
             }
         case .viewAction(.dismiss(let sheet)):
             guard let index = state.sheets.firstIndex(of: sheet) else { return }

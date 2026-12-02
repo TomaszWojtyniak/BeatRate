@@ -102,23 +102,21 @@ public struct AccountView: View {
             SettingsView()
         }
         .sheet(isPresented: presenter.binding(.favoritesManager)) {
-            FavoritesManagerView(initial: state.favorites) { viewModel.saveFavorites($0) }
+            if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
+                FavoritesManagerView(viewModel: manager)
+            }
         }
         .fullScreenCover(isPresented: presenter.binding(.favoritesShare)) {
-            FavoritesShareView(name: AccountViewModel.fullName(of: state.profile) ?? "", albums: state.favorites) {
-                viewModel.shareImageTapped()
+            if let share = presenter.model(.favoritesShare) as? FavoritesShareViewModel {
+                FavoritesShareView(viewModel: share)
             }
         }
         .sheet(isPresented: presenter.binding(.editProfile)) {
-            EditProfileView(
-                firstName: state.profile?.firstName,
-                lastName: state.profile?.lastName,
-                favorites: state.favorites,
-                onSave: { viewModel.saveProfile(firstName: $0, lastName: $1) },
-                onSaveFavorites: { viewModel.saveFavorites($0) },
-                onEditFavorites: { viewModel.send(action: .manageFavorites(source: "edit_profile")) }
-            )
-            .environment(\.presenter, presenter)
+            if let edit = presenter.model(.editProfile) as? EditProfileViewModel {
+                // The count follows the account: favorites saved from the manager on top show at once.
+                EditProfileView(viewModel: edit, favoritesCount: state.favorites.count)
+                    .environment(\.presenter, presenter)
+            }
         }
     }
 

@@ -451,6 +451,41 @@ struct TabNavigatorTests {
         #expect(session.handle("ls").contains(#""analyticsName":"Ratings""#))
     }
 
+    @Test func `the account's sheets are view models that hand back to the account`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        harness.account.favorites = ["1", "2", "3", "4"].map { StubAlbumUseCases.album($0) }
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.account))
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""hasLoaded":true"#) }
+
+        #expect(session.handle("do EditProfile") == "ok")
+        await eventually { session.handle("ls").hasPrefix("EditProfile\n") }
+        #expect(session.handle("do EditFavorites") == "ok")
+        await eventually { session.handle("ls").hasPrefix("FavoritesManager\n") }
+        #expect(tabs.state.sheets == [.editProfile, .favoritesManager])
+        #expect(session.handle(#"do Remove {"index":0}"#) == "ok")
+        #expect(session.handle("do Save") == "ok")
+        await eventually { tabs.state.sheets == [.editProfile] }
+        await eventually { harness.account.savedFavoriteIds == [["2", "3", "4"]] }
+        #expect(session.handle("ls").hasPrefix("EditProfile\n"))
+        #expect(session.handle("do Cancel") == "ok")
+        await eventually { tabs.state.sheets.isEmpty }
+
+        harness.account.favorites = ["1", "2", "3", "4"].map { StubAlbumUseCases.album($0) }
+        #expect(session.handle("do Refresh") == "ok")
+        guard case .account(let account) = tabs.account.state.root else { Issue.record("no account"); return }
+        await eventually { account.state.canShareFavorites }
+        #expect(session.handle("do ShareFavorites") == "ok")
+        await eventually { session.handle("ls").hasPrefix("FavoritesShare\n") }
+        #expect(session.handle("do Close") == "ok")
+        await eventually { tabs.state.sheets.isEmpty }
+
+        #expect(tabs.state.sheets.isEmpty)
+    }
+
     @Test func `an account made at sign-in opens its album and its sheets`() async {
         let harness = Harness(consent: true)
         harness.account.rated = [StubAlbumUseCases.album("1")]

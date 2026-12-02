@@ -12,41 +12,26 @@ import Models
 import CoreUI
 
 struct EditProfileView: View {
-    @Environment(\.dismiss) private var dismiss
+    let viewModel: EditProfileViewModel
+    let favoritesCount: Int
+    @Environment(\.presenter) private var presenter
+    /// Typed here and sent on Save (decision 4B).
     @State private var firstName: String
     @State private var lastName: String
-    @State private var favorites: [AlbumModel]
-    @Environment(\.presenter) private var presenter
-    @State private var isSaving = false
     @FocusState private var focusedField: Field?
 
     private enum Field { case first, last }
 
-    let currentFirstName: String?
-    let currentLastName: String?
-    let onSave: (String, String) async -> Void
-    let onSaveFavorites: ([AlbumModel]) async -> Void
-    let onEditFavorites: () -> Void
-
-    init(firstName: String?,
-         lastName: String?,
-         favorites: [AlbumModel],
-         onSave: @escaping (String, String) async -> Void,
-         onSaveFavorites: @escaping ([AlbumModel]) async -> Void,
-         onEditFavorites: @escaping () -> Void) {
-        self.currentFirstName = firstName
-        self.currentLastName = lastName
-        self._firstName = State(initialValue: firstName ?? "")
-        self._lastName = State(initialValue: lastName ?? "")
-        self._favorites = State(initialValue: favorites)
-        self.onSave = onSave
-        self.onSaveFavorites = onSaveFavorites
-        self.onEditFavorites = onEditFavorites
+    init(viewModel: EditProfileViewModel, favoritesCount: Int) {
+        self.viewModel = viewModel
+        self.favoritesCount = favoritesCount
+        _firstName = State(initialValue: viewModel.state.firstName)
+        _lastName = State(initialValue: viewModel.state.lastName)
     }
 
-    private var canSave: Bool {
-        AccountViewModel.canSaveProfile(firstName: firstName, lastName: lastName, isSaving: isSaving)
-    }
+    private var isSaving: Bool { viewModel.state.isSaving }
+
+    private var canSave: Bool { viewModel.state.canSave(firstName: firstName, lastName: lastName) }
 
     var body: some View {
         NavigationStack {
@@ -70,7 +55,7 @@ struct EditProfileView: View {
                 Section(String(localized: .favoritesTitle)) {
                     Button {
                         // The view model logs the tap and opens the manager over this sheet.
-                        onEditFavorites()
+                        viewModel.send(action: .editFavorites)
                     } label: {
                         HStack {
                             Text(.editProfileEditFavorites)
@@ -78,7 +63,7 @@ struct EditProfileView: View {
                             
                             Spacer()
                             
-                            Text(verbatim: "\(favorites.count)/\(AccountViewModel.maxFavorites)")
+                            Text(verbatim: "\(favoritesCount)/\(AccountViewModel.maxFavorites)")
                                 .foregroundStyle(.primary)
                             
                             Image(systemName: "chevron.right")
@@ -92,7 +77,7 @@ struct EditProfileView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: .accountCancel)) { dismiss() }
+                    Button(String(localized: .accountCancel)) { viewModel.send(action: .cancel) }
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -105,20 +90,14 @@ struct EditProfileView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
-            FavoritesManagerView(initial: favorites) { updated in
-                favorites = updated
-                await onSaveFavorites(updated)
+            if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
+                FavoritesManagerView(viewModel: manager)
             }
         }
     }
 
     private func save() {
-        Task {
-            isSaving = true
-            await onSave(firstName, lastName)
-            isSaving = false
-            dismiss()
-        }
+        viewModel.send(action: .save(firstName: firstName, lastName: lastName))
     }
 }
 #endif

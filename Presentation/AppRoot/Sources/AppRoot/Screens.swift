@@ -104,6 +104,25 @@ public struct Screens {
                                          openSection: { open(.accountSection($0)) }, present: present))
     }
 
+    /// The account's sheets: they start from the account's state and hand their result back to it.
+    func accountSheet(_ sheet: AppSheet, of account: AccountViewModel, close: @escaping () -> Void) -> AnyObject? {
+        switch sheet {
+        case .favoritesManager:
+            FavoritesManagerViewModel(initial: account.state.favorites, search: search, analytics: analytics,
+                                      debounce: searchDebounce, onSave: { account.saveFavorites($0) }, close: close)
+        case .editProfile:
+            EditProfileViewModel(profile: account.state.profile,
+                                 save: { await account.saveProfile(firstName: $0, lastName: $1) },
+                                 editFavorites: { account.send(action: .manageFavorites(source: "edit_profile")) },
+                                 close: close)
+        case .favoritesShare:
+            FavoritesShareViewModel(profile: account.state.profile, albums: account.state.favorites,
+                                    analytics: analytics, close: close)
+        case .settings, .playerPicker, .deleteAccount:
+            nil
+        }
+    }
+
     /// The player picker: onboarding before the tabs, or the change pushed on Settings.
     func playerPicker(_ mode: MusicPlayerPickerViewModel.Mode, onChosen: @escaping () -> Void) -> MusicPlayerPickerViewModel {
         MusicPlayerPickerViewModel(mode: mode, getSettings: getSettings, setSettings: setSettings, players: players,

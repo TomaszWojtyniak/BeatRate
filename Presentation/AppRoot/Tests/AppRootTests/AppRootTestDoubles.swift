@@ -346,6 +346,9 @@ final class StubAccountUseCases: GetAccountUseCaseProtocol, SetAccountUseCasePro
         sectionLoads += 1
         return (rated, [])
     }
-    func getFavoriteAlbums() async throws -> [AlbumModel] { [] }
-    func setFavoriteAlbums(albumIds: [String]) async throws {}
+    var favorites: [AlbumModel] = []
+    private(set) var savedFavoriteIds: [[String]] = []
+
+    func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
+    func setFavoriteAlbums(albumIds: [String]) async throws { savedFavoriteIds.append(albumIds) }
 }
