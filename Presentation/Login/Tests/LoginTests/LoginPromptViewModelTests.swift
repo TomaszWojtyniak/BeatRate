@@ -13,6 +13,7 @@ struct LoginPromptViewModelTests {
     private let analytics: AnalyticsManager
     private let backend: StubAnalyticsBackend
     private let dismissals = Dismissals()
+    private let crash = StubCrashBackend()
     private static let credential = AppleSignInCredential(user: "apple-1", identityToken: Data("token".utf8),
                                                           authorizationCode: nil, email: nil, fullName: nil)
 
@@ -22,7 +23,7 @@ struct LoginPromptViewModelTests {
 
     private func prompt(_ reason: LoginPromptReason = .rating) async -> LoginPromptViewModel {
         let viewModel = LoginPromptViewModel(reason: reason, getLogin: useCases, setLogin: useCases, analytics: analytics,
-                                             crashLogger: CrashLogger(backend: NoCrashBackend())) { [dismissals] in
+                                             crashLogger: CrashLogger(backend: crash)) { [dismissals] in
             dismissals.count += 1
         }
         await viewModel.settled()
@@ -68,6 +69,17 @@ struct LoginPromptViewModelTests {
 
         #expect(viewModel.state.failure == nil)
         #expect(backend.logged(.loginFailed(errorType: "canceled")))
+        #expect(crash.recorded.isEmpty)
+    }
+
+    // The old view reported every failed Apple sheet but a cancel to Crashlytics.
+    @Test func `a failed apple sheet reaches crashlytics`() async {
+        let viewModel = await prompt()
+
+        viewModel.send(action: .sheetFailed(.appleFailed))
+
+        #expect(crash.recorded.count == 1)
+        #expect(crash.recorded.first?.contains("appleFailed") == true)
     }
 
     @Test(arguments: [

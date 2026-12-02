@@ -141,6 +141,15 @@ struct MusicPlayerPickerViewModelTests {
         #expect(!picker.state.offersSettings)
     }
 
+    // Settings pushes the picker by its view model, so the pop keeps showing it.
+    @Test func `two pickers are two screens`() {
+        let first = picker()
+
+        #expect(first == first)
+        #expect(first != picker())
+        #expect(Set([first, first]).count == 1)
+    }
+
     @Test func `opening settings is logged`() {
         let picker = picker()
 

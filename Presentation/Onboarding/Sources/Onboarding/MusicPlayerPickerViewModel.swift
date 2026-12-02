@@ -130,3 +130,15 @@ public final class MusicPlayerPickerViewModel: ViewModel {
         }
     }
 }
+
+/// Compared by identity: Settings pushes the picker by its view model, so the pop keeps
+/// showing the picker after Core has closed it.
+extension MusicPlayerPickerViewModel: Hashable {
+    nonisolated public static func == (lhs: MusicPlayerPickerViewModel, rhs: MusicPlayerPickerViewModel) -> Bool {
+        lhs === rhs
+    }
+
+    nonisolated public func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(self))
+    }
+}

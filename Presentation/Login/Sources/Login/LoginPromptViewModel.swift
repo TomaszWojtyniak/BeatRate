@@ -102,6 +102,8 @@ public final class LoginPromptViewModel: ViewModel {
             analytics.log(.loginFailed(errorType: Self.errorType(of: failure)))
             // Closing the Apple sheet is a normal outcome: the guest keeps browsing.
             guard failure != .canceled else { return }
+            CrashLogger.log("Login from prompt failed: Apple sheet \(failure.rawValue)", to: .login)
+            crashLogger.reportToCrashlytics(error: AppleSheetFailed(failure: failure))
             state.failure = failure
         case .viewAction(.dismissFailure):
             state.failure = nil
@@ -109,6 +111,11 @@ public final class LoginPromptViewModel: ViewModel {
             analytics.log(.loginMaybeLaterTap)
             pending = Task { [onDismiss] in onDismiss() }
         }
+    }
+
+    /// What Crashlytics records for a failed Apple sheet; the view has the original error.
+    struct AppleSheetFailed: Error {
+        let failure: SignInFailure
     }
 
     private static func failure(for error: any Error) -> SignInFailure {

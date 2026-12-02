@@ -72,3 +72,13 @@ extension LoginPromptViewModel {
         }
     }
 }
+
+/// Records what reaches Crashlytics.
+nonisolated final class StubCrashBackend: CrashBackend, @unchecked Sendable {
+    private(set) var recorded: [String] = []
+    func record(_ error: Error) { recorded.append(String(describing: error)) }
+    func setCollectionEnabled(_ enabled: Bool) {}
+    func setUserID(_ userId: String?) {}
+    func log(_ message: String) {}
+    func setCustomValue(_ value: String, forKey key: String) {}
+}
