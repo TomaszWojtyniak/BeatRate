@@ -158,7 +158,7 @@ struct PresentationTests {
         #expect(confirmed == 0)
         #expect(tabs.state.alert == nil)
 
-        tabs.showAlert(.clearRecents) { confirmed += 1 }
+        tabs.showAlert(.logoutConfirm) { confirmed += 1 }
         #expect(session.handle("do Confirm") == "ok")
         await tabs.settled()
 

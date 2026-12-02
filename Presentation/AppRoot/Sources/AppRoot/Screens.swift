@@ -11,6 +11,8 @@ import Composition
 import CoreApp
 import Home
 import HomeUseCases
+import Search
+import SearchUse
 
 /// Builds the screen for a route, with the dependencies it needs. A screen never pushes:
 /// it calls `open`, and its stack adds the route this makes.
@@ -20,6 +22,11 @@ public struct Screens {
     let details: any GetAlbumDetailsUseCaseProtocol
     let albumById: any GetAlbumByIdUseCaseProtocol
     let getArtist: any GetArtistDetailsUseCaseProtocol
+    let search: any GetSearchUseCaseProtocol
+    let recents: any GetRecentAlbumsUseCaseProtocol
+    let saveRecent: any SaveRecentAlbumUseCaseProtocol
+    let clearRecents: any ClearRecentAlbumsUseCaseProtocol
+    let searchDebounce: Duration
     let session: SessionManager
     let players: MusicPlayerManager
     let analytics: AnalyticsManager
@@ -27,12 +34,19 @@ public struct Screens {
 
     init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol,
          details: any GetAlbumDetailsUseCaseProtocol, albumById: any GetAlbumByIdUseCaseProtocol,
-         getArtist: any GetArtistDetailsUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
+         getArtist: any GetArtistDetailsUseCaseProtocol, search: any GetSearchUseCaseProtocol,
+         recents: any GetRecentAlbumsUseCaseProtocol, saveRecent: any SaveRecentAlbumUseCaseProtocol,
+         clearRecents: any ClearRecentAlbumsUseCaseProtocol, searchDebounce: Duration = .milliseconds(500), session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
         self.getHome = getHome
         self.setHome = setHome
         self.details = details
         self.albumById = albumById
         self.getArtist = getArtist
+        self.search = search
+        self.recents = recents
+        self.saveRecent = saveRecent
+        self.clearRecents = clearRecents
+        self.searchDebounce = searchDebounce
         self.session = session
         self.players = players
         self.analytics = analytics
@@ -41,13 +55,23 @@ public struct Screens {
 
     public init(graph: Graph) {
         self.init(getHome: graph.getHome, setHome: graph.setHome, details: graph.getAlbumDetails,
-                  albumById: graph.getAlbumById, getArtist: graph.getArtistDetails, session: graph.session, players: graph.players,
+                  albumById: graph.getAlbumById, getArtist: graph.getArtistDetails, search: graph.getSearch,
+                  recents: graph.getRecentAlbums, saveRecent: graph.saveRecentAlbum, clearRecents: graph.clearRecentAlbums,
+                  session: graph.session, players: graph.players,
                   analytics: graph.analytics, crashLogger: .shared)
     }
 
     func home(open: @escaping (Destination) -> Void) -> Route {
         .home(HomeViewModel(getHome: getHome, setHome: setHome, analytics: analytics, crashLogger: crashLogger,
                             openAlbum: { open(.album($0)) }, openSection: { open(.sectionGrid($0, source: .home)) }))
+    }
+
+    /// Search asks the tab navigator for the clear-recents alert; the alert's Confirm comes back to it.
+    func search(open: @escaping (Destination) -> Void, ask: @escaping (AppAlert) -> Void) -> Route {
+        .search(SearchViewModel(search: search, recents: recents, saveRecent: saveRecent, clearRecents: clearRecents,
+                                analytics: analytics, debounce: searchDebounce,
+                                openAlbum: { open(.albumById($0)) }, openArtist: { open(.artist(id: $0)) },
+                                askToClearRecents: { ask(.clearRecents) }))
     }
 
     func route(_ destination: Destination, open: @escaping (Destination) -> Void) -> Route {

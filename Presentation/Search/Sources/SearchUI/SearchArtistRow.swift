@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 17/06/2026.
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -49,3 +50,4 @@ struct SearchArtistRow: View {
     SearchArtistRow(artist: .artistPlaceholder)
         .padding()
 }
+#endif

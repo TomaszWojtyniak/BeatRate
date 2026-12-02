@@ -18,15 +18,18 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
     private let albums: [String: AppleMusicAlbumData]
     private let artists: [String: AppleMusicArtistData]
     private let albumArtists: [String: String]
+    private let searches: [String: MusicSearchResults]
 
     init(status: MusicAccessStatus, answer: MusicAccessStatus, hasSubscription: Bool, albums: [String: AppleMusicAlbumData],
-         artists: [String: AppleMusicArtistData] = [:], albumArtists: [String: String] = [:]) {
+         artists: [String: AppleMusicArtistData] = [:], albumArtists: [String: String] = [:],
+         searches: [String: MusicSearchResults] = [:]) {
         self.status = status
         self.answer = answer
         self.hasSubscription = hasSubscription
         self.albums = albums
         self.artists = artists
         self.albumArtists = albumArtists
+        self.searches = searches
     }
 
     public func requestMusicAuthorization() async -> MusicAuthorizationResult {
@@ -53,7 +56,10 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
         return artist
     }
     public func searchAlbums(searchTerm: String) async throws -> [AppleMusicAlbumData] { throw missing("album search \(searchTerm)") }
-    public func search(searchTerm: String) async throws -> MusicSearchResults { throw missing("search \(searchTerm)") }
+    public func search(searchTerm: String) async throws -> MusicSearchResults {
+        guard let results = searches[searchTerm] else { throw missing("search \(searchTerm)") }
+        return results
+    }
     public func fetchRecentlyPlayedAlbums() async throws -> [AppleMusicAlbumData] { throw missing("recently played") }
 
     private func missing(_ request: String) -> FakeMusicKitError {

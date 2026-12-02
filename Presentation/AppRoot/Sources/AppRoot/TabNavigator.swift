@@ -8,6 +8,7 @@ import AlbumDetails
 import AppUseCases
 import CoreApp
 import Models
+import Search
 import Observation
 
 /// The tabs at the bottom of the screen.
@@ -77,7 +78,9 @@ public final class TabNavigator: ViewModel {
         self.analytics = analytics
         home = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) },
                               root: screens.home)
-        search = StackNavigator(root: .legacy(LegacyScreen(.search)), screens: screens) { [weak self] in self?.focused($0) }
+        search = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
+            screens.search(open: open) { self?.ask($0) }
+        }
         account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens) { [weak self] in self?.focused($0) }
         checkMusicAccess()
         observation = Task { [weak self] in
@@ -125,6 +128,12 @@ public final class TabNavigator: ViewModel {
         send(message: .showAlert(alert))
     }
 
+    /// A view model asks for an alert; its Confirm goes back to that view model (decision 3).
+    func ask(_ alert: AppAlert) {
+        guard state.alert == nil else { return }
+        send(message: .showAlert(alert))
+    }
+
     func update(state: inout State, message: Message) {
         switch message {
         case .viewAction(.selectTab(let tab)) where tab == state.selected:
@@ -155,11 +164,18 @@ public final class TabNavigator: ViewModel {
         case .showAlert(let alert):
             state.alert = alert
         case .viewAction(.confirmAlert):
-            guard state.alert != nil else { return }
+            guard let alert = state.alert else { return }
             state.alert = nil
             let action = alertAction
             alertAction = nil
-            pending = Task { action?() }
+            let search = search.state.root
+            pending = Task {
+                if alert == .clearRecents, case .search(let viewModel) = search {
+                    viewModel.clearRecentsConfirmed()
+                } else {
+                    action?()
+                }
+            }
         case .viewAction(.cancelAlert):
             state.alert = nil
             alertAction = nil
@@ -222,6 +238,9 @@ public final class TabNavigator: ViewModel {
         analytics.log(route.screenView)
         if case .home(let home) = route {
             home.focused()
+        }
+        if case .search(let search) = route {
+            search.focused()
         }
         if route.kind == .accountGuest {
             session.autoPromptForAccountIfNeeded()

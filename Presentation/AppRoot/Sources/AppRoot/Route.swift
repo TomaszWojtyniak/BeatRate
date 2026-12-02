@@ -8,12 +8,13 @@ import Analytics
 import ArtistDetails
 import Home
 import Models
+import Search
 
 /// A screen still built the old way, with what it shows. A class: its route is compared by
 /// identity. Phase 4 turns each kind into a route holding the screen's view model.
 nonisolated public final class LegacyScreen: Sendable {
     public enum Kind: Equatable, Sendable {
-        case search, account, accountGuest
+        case account, accountGuest
     }
 
     public let kind: Kind
@@ -28,6 +29,7 @@ nonisolated public final class LegacyScreen: Sendable {
 nonisolated public enum Route: Hashable {
     case legacy(LegacyScreen)
     case home(HomeViewModel)
+    case search(SearchViewModel)
     case sectionGrid(SectionGridViewModel)
     case album(AlbumDetailsViewModel)
     case artist(ArtistDetailsViewModel)
@@ -41,6 +43,7 @@ nonisolated public enum Route: Hashable {
         switch self {
         case .legacy(let screen): ObjectIdentifier(screen)
         case .home(let viewModel): ObjectIdentifier(viewModel)
+        case .search(let viewModel): ObjectIdentifier(viewModel)
         case .sectionGrid(let viewModel): ObjectIdentifier(viewModel)
         case .album(let viewModel): ObjectIdentifier(viewModel)
         case .artist(let viewModel): ObjectIdentifier(viewModel)
@@ -57,6 +60,7 @@ extension Route {
     var screenView: AnalyticsEvent {
         switch self {
         case .home: .screenView(.home)
+        case .search: .screenView(.search)
         case .sectionGrid(let grid):
             .screenView(.sectionGrid, ["section": grid.state.analyticsName, "source": grid.state.source.rawValue])
         case .album(let album): .screenView(.albumDetails, ["album_id": album.state.albumId])
@@ -69,7 +73,6 @@ extension Route {
 private extension LegacyScreen.Kind {
     var screenView: AnalyticsEvent {
         switch self {
-        case .search: .screenView(.search)
         case .account: .screenView(.account)
         case .accountGuest: .screenView(.accountGuest)
         }

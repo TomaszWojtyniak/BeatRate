@@ -17,3 +17,8 @@ extension SectionGridViewModel: IntrospectionProviding {
         }
     }
 }
+
+nonisolated struct AlbumIdInput: IntrospectionInput {
+    let id: String
+    static let fields = ["id"]
+}

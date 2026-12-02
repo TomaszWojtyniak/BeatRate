@@ -2,6 +2,7 @@ import Analytics
 import Foundation
 import Models
 import SearchUse
+@testable import Search
 
 struct StubError: Error {}
 
@@ -42,11 +43,19 @@ func makeAnalytics() -> (AnalyticsManager, StubAnalyticsBackend) {
 final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCaseProtocol, SaveRecentAlbumUseCaseProtocol, ClearRecentAlbumsUseCaseProtocol {
     var results: [String: MusicSearchResults] = [:]
     var failingTerms: Set<String> = []
+    /// How long each call takes, in call order. Like a network request, a call runs to its end
+    /// and only then throws if it was cancelled meanwhile.
+    var delays: [Duration] = []
     var recents: [AppleMusicAlbumData] = []
     private(set) var searchedTerms: [String] = []
 
     func search(searchTerm: String) async throws -> MusicSearchResults {
         searchedTerms.append(searchTerm)
+        if searchedTerms.count <= delays.count {
+            let delay = delays[searchedTerms.count - 1]
+            await Task.detached { try? await Task.sleep(for: delay) }.value   // a cancel does not stop the wire
+            try Task.checkCancellation()
+        }
         if failingTerms.contains(searchTerm) { throw StubError() }
         return results[searchTerm] ?? .empty
     }
@@ -54,4 +63,22 @@ final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCase
     func fetchRecentAlbums() async -> [AppleMusicAlbumData] { recents }
     func save(album: AppleMusicAlbumData) async { recents.insert(album, at: 0) }
     func clearAll() async { recents = [] }
+}
+
+/// What the search screen asked for, in order.
+final class SearchRequests {
+    var albums: [String] = []
+    var artists: [String] = []
+    var alerts = 0
+}
+
+extension SearchViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
 }

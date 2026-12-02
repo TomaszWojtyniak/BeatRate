@@ -6,6 +6,7 @@ import CoreApp
 import FirebaseService
 import HomeUseCases
 import ArtistUseCase
+import SearchUse
 import Foundation
 import Models
 import MusicKitService
@@ -108,6 +109,7 @@ final class Harness {
     let home = StubHomeUseCases()
     let albums = StubAlbumUseCases()
     let artists = StubArtistUseCase()
+    let search = StubSearchUseCases()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -137,7 +139,8 @@ final class Harness {
     }
 
     var screens: Screens {
-        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, session: session, players: players,
+        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
+                saveRecent: search, clearRecents: search, searchDebounce: .zero, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -271,4 +274,17 @@ final class StubArtistUseCase: GetArtistDetailsUseCaseProtocol {
 
     static let artist = AppleMusicArtistData(id: "ar", name: "Artist", imageUrl: nil, genres: [], appleMusicUrl: nil,
                                              albums: [StubAlbumUseCases.album("1").appleMusicAlbumData])
+}
+
+/// Every query finds album "9" and artist "ar"; recents live in memory.
+final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCaseProtocol, SaveRecentAlbumUseCaseProtocol,
+                                ClearRecentAlbumsUseCaseProtocol {
+    var recents: [AppleMusicAlbumData] = []
+
+    func search(searchTerm: String) async throws -> MusicSearchResults {
+        MusicSearchResults(albums: [StubAlbumUseCases.album("9").appleMusicAlbumData], artists: [StubArtistUseCase.artist])
+    }
+    func fetchRecentAlbums() async -> [AppleMusicAlbumData] { recents }
+    func save(album: AppleMusicAlbumData) async { recents.insert(album, at: 0) }
+    func clearAll() async { recents = [] }
 }
