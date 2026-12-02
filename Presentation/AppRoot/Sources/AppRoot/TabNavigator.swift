@@ -8,6 +8,7 @@ import AlbumDetails
 import AppUseCases
 import CoreApp
 import Models
+import Onboarding
 import Search
 import Observation
 
@@ -62,6 +63,8 @@ public final class TabNavigator: ViewModel {
     public private(set) var account: StackNavigator!
     /// ponytail: handles of the effects and the session observation (M5).
     @ObservationIgnored var pending: Task<Void, Never>?
+    /// The view models of the sheets that are up and have one (phase 5, decision 2).
+    private var sheetModels: [AppSheet: AnyObject] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var playerObservation: Task<Void, Never>?
     /// ponytail: what Confirm runs, registered by the legacy screen that raised the alert.
@@ -70,9 +73,11 @@ public final class TabNavigator: ViewModel {
 
     private let getApp: any GetAppUseCaseProtocol
     private let session: SessionManager
+    private let screens: Screens
     private let analytics: AnalyticsManager
 
     init(getApp: any GetAppUseCaseProtocol, session: SessionManager, screens: Screens, analytics: AnalyticsManager) {
+        self.screens = screens
         self.getApp = getApp
         self.session = session
         self.analytics = analytics
@@ -103,6 +108,9 @@ public final class TabNavigator: ViewModel {
     }
 
     public func send(action: Action) { send(message: .viewAction(action)) }
+
+    /// The view model behind a sheet that is up, if the sheet has one.
+    public func sheetModel(_ sheet: AppSheet) -> AnyObject? { sheetModels[sheet] }
 
     /// The stack of a tab.
     public func stack(for tab: MainTab) -> StackNavigator {
@@ -151,8 +159,12 @@ public final class TabNavigator: ViewModel {
             guard Self.canPresent(sheet, over: state.sheets.last) else { return }
             state.sheets.append(sheet)
             if let screen = sheet.screenView { analytics.log(screen) }
+            if sheet == .playerPicker {
+                sheetModels[sheet] = screens.playerPicker(.change) { [weak self] in self?.send(action: .dismiss(.playerPicker)) }
+            }
         case .viewAction(.dismiss(let sheet)):
             guard let index = state.sheets.firstIndex(of: sheet) else { return }
+            for closed in state.sheets[index...] { sheetModels[closed] = nil }
             state.sheets.removeSubrange(index...)
             if sheet == .favoritesShare {
                 let stack = stack(for: state.selected)
@@ -210,6 +222,7 @@ public final class TabNavigator: ViewModel {
             // Every sheet and alert hangs off the account screen that is going away;
             // the one that replaces it must not show them again.
             state.sheets = []
+            sheetModels = [:]
             state.alert = nil
             alertAction = nil
             account.replaceRoot(root)

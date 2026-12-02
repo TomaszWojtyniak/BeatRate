@@ -83,6 +83,18 @@ struct EdgesFixturesTests {
         #expect(results.artists.isEmpty)
     }
 
+    @Test func `the cli test token signs in as u1 and any other token is refused`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{}"#))
+
+        await #expect(throws: FakeAuthError.notScripted) {
+            try await edges.firebaseAuth.signIn(idToken: "real", rawNonce: "n", fullName: nil)
+        }
+        let signIn = try await edges.firebaseAuth.signIn(idToken: "cli-test-token", rawNonce: "n", fullName: nil)
+
+        #expect(signIn.userId == "u1")
+        #expect(await edges.firebaseAuth.currentUserId() == "u1")
+    }
+
     @Test func `album data is refused while music access is not authorized`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"music":{"authorization":"denied","albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))

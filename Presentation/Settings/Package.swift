@@ -36,7 +36,8 @@ let package = Package(
                 "CoreUI",
                 "Models",
                 "CoreApp",
-                "Onboarding"
+                "Onboarding",
+                .product(name: "OnboardingUI", package: "Onboarding")
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

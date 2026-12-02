@@ -11,6 +11,10 @@ import Composition
 import CoreApp
 import Home
 import HomeUseCases
+import Login
+import Onboarding
+import SettingUseCases
+import LoginUseCases
 import Search
 import SearchUse
 
@@ -27,6 +31,10 @@ public struct Screens {
     let saveRecent: any SaveRecentAlbumUseCaseProtocol
     let clearRecents: any ClearRecentAlbumsUseCaseProtocol
     let searchDebounce: Duration
+    let getLogin: any GetLoginUseCaseProtocol
+    let setLogin: any SetLoginUseCaseProtocol
+    let getSettings: any GetSettingsUseCaseProtocol
+    let setSettings: any SetSettingsUseCaseProtocol
     let session: SessionManager
     let players: MusicPlayerManager
     let analytics: AnalyticsManager
@@ -36,7 +44,9 @@ public struct Screens {
          details: any GetAlbumDetailsUseCaseProtocol, albumById: any GetAlbumByIdUseCaseProtocol,
          getArtist: any GetArtistDetailsUseCaseProtocol, search: any GetSearchUseCaseProtocol,
          recents: any GetRecentAlbumsUseCaseProtocol, saveRecent: any SaveRecentAlbumUseCaseProtocol,
-         clearRecents: any ClearRecentAlbumsUseCaseProtocol, searchDebounce: Duration = .milliseconds(500), session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
+         clearRecents: any ClearRecentAlbumsUseCaseProtocol, searchDebounce: Duration = .milliseconds(500),
+         getLogin: any GetLoginUseCaseProtocol, setLogin: any SetLoginUseCaseProtocol,
+         getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
         self.getHome = getHome
         self.setHome = setHome
         self.details = details
@@ -47,6 +57,10 @@ public struct Screens {
         self.saveRecent = saveRecent
         self.clearRecents = clearRecents
         self.searchDebounce = searchDebounce
+        self.getLogin = getLogin
+        self.setLogin = setLogin
+        self.getSettings = getSettings
+        self.setSettings = setSettings
         self.session = session
         self.players = players
         self.analytics = analytics
@@ -57,13 +71,26 @@ public struct Screens {
         self.init(getHome: graph.getHome, setHome: graph.setHome, details: graph.getAlbumDetails,
                   albumById: graph.getAlbumById, getArtist: graph.getArtistDetails, search: graph.getSearch,
                   recents: graph.getRecentAlbums, saveRecent: graph.saveRecentAlbum, clearRecents: graph.clearRecentAlbums,
-                  session: graph.session, players: graph.players,
+                  getLogin: graph.getLogin, setLogin: graph.setLogin,
+                  getSettings: graph.getSettings, setSettings: graph.setSettings, session: graph.session, players: graph.players,
                   analytics: graph.analytics, crashLogger: .shared)
     }
 
     func home(open: @escaping (Destination) -> Void) -> Route {
         .home(HomeViewModel(getHome: getHome, setHome: setHome, analytics: analytics, crashLogger: crashLogger,
                             openAlbum: { open(.album($0)) }, openSection: { open(.sectionGrid($0, source: .home)) }))
+    }
+
+    /// The sign-in prompt; it closes through the navigator, which also closes it on sign-in.
+    func loginPrompt(_ reason: LoginPromptReason, onDismiss: @escaping () -> Void) -> LoginPromptViewModel {
+        LoginPromptViewModel(reason: reason, getLogin: getLogin, setLogin: setLogin, analytics: analytics,
+                             crashLogger: crashLogger, onDismiss: onDismiss)
+    }
+
+    /// The player picker: onboarding before the tabs, or the change pushed on Settings.
+    func playerPicker(_ mode: MusicPlayerPickerViewModel.Mode, onChosen: @escaping () -> Void) -> MusicPlayerPickerViewModel {
+        MusicPlayerPickerViewModel(mode: mode, getSettings: getSettings, setSettings: setSettings, players: players,
+                                   analytics: analytics, onChosen: onChosen)
     }
 
     /// Search asks the tab navigator for the clear-recents alert; the alert's Confirm comes back to it.

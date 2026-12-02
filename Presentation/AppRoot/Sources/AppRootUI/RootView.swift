@@ -6,8 +6,8 @@
 #if os(iOS)
 import AppRoot
 import CoreApp
-import Login
-import Onboarding
+import LoginUI
+import OnboardingUI
 import SplashUI
 import SwiftUI
 
@@ -27,8 +27,10 @@ public struct RootView: View {
                 SplashView(viewModel: navigator.splash)
                     .transition(.opacity)
             case .playerPicker:
-                NavigationStack {
-                    MusicPlayerPickerView(mode: .onboarding)
+                if let picker = navigator.playerPicker {
+                    NavigationStack {
+                        MusicPlayerPickerView(viewModel: picker)
+                    }
                 }
             case .tabs:
                 TabsView(tabs: navigator.tabs)
@@ -41,12 +43,12 @@ public struct RootView: View {
             }
         }
         .animation(.default, value: navigator.state.phase)
-        // An item, not a flag: SwiftUI keeps the last reason while the sheet animates out.
+        // An item, not a flag: SwiftUI keeps the prompt's view model while the sheet animates out.
         .sheet(item: Binding(
-            get: { navigator.state.loginPrompt },
+            get: { navigator.loginPrompt },
             set: { if $0 == nil { navigator.send(action: .dismissLoginPrompt) } }  // swiped down
-        )) { reason in
-            LoginPromptView(reason: reason)
+        )) { prompt in
+            LoginPromptView(viewModel: prompt)
                 .presentationDragIndicator(.visible)
         }
     }

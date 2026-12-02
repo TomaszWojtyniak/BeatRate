@@ -1,4 +1,5 @@
 import Analytics
+import Onboarding
 import CoreApp
 import IntrospectionKit
 import Testing
@@ -108,8 +109,25 @@ struct PresentationTests {
         tabs.send(action: .present(.playerPicker))
 
         #expect(tabs.state.sheets == [.settings, .playerPicker])
-        #expect(harness.backend.screens.last == "settings")
+        #expect(harness.backend.screens.suffix(2) == ["settings", "music_player_picker"])
+        #expect(harness.backend.screenViews.last?["mode"] == "change")
         #expect(IntrospectionSession(root: tabs).handle("ls").hasPrefix("PlayerPicker\n"))
+    }
+
+    @Test func `the picker on settings closes once a player is chosen`() async {
+        let harness = Harness(consent: true)
+        let tabs = await tabsInView(harness)
+        tabs.send(action: .present(.settings))
+        tabs.send(action: .present(.playerPicker))
+        let session = IntrospectionSession(root: tabs)
+        #expect(tabs.sheetModel(.playerPicker) is MusicPlayerPickerViewModel)
+
+        #expect(session.handle(#"do Choose {"player":"appleMusic"}"#) == "ok")
+        await eventually { tabs.state.sheets == [.settings] }
+
+        #expect(harness.players.current == .appleMusic)
+        #expect(tabs.sheetModel(.playerPicker) == nil)
+        #expect(session.handle("ls").hasPrefix("Settings\n"))
     }
 
     @Test(arguments: [(AppSheet.editProfile, "edit_profile"), (.favoritesManager, "favorites_manager"),

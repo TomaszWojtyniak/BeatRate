@@ -34,7 +34,8 @@
         "artist": "Daft Punk",
         "coverUrl": null,
         "releaseDate": null,
-        "genre": "Electronic"
+        "genre": "Electronic",
+        "appleMusicUrl": "https://music.apple.com/album/1440935467"
       },
       "1": {
         "id": "1",
@@ -61,7 +62,8 @@
             "artist": "Daft Punk",
             "coverUrl": null,
             "releaseDate": null,
-            "genre": "Electronic"
+            "genre": "Electronic",
+            "appleMusicUrl": "https://music.apple.com/album/1440935467"
           },
           {
             "id": "1",
@@ -79,7 +81,8 @@
           "artist": "Daft Punk",
           "coverUrl": null,
           "releaseDate": null,
-          "genre": "Electronic"
+          "genre": "Electronic",
+          "appleMusicUrl": "https://music.apple.com/album/1440935467"
         }
       }
     },
@@ -96,7 +99,8 @@
             "artist": "Daft Punk",
             "coverUrl": null,
             "releaseDate": null,
-            "genre": "Electronic"
+            "genre": "Electronic",
+            "appleMusicUrl": "https://music.apple.com/album/1440935467"
           },
           {
             "id": "1",

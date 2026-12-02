@@ -3,34 +3,33 @@
 //  Login
 //
 
+#if os(iOS)
 import SwiftUI
-import Analytics
 import AuthenticationServices
 import CoreApp
 import CoreUI
-import OSLog
+import FirebaseService
+import Login
 
 /// Sheet-sized sign-in / sign-up prompt raised when a guest hits a gated feature.
 ///
 /// Sign in with Apple covers both signing in and creating an account, so one button
 /// serves both.
 ///
-/// Dismissal on success is implicit: `performCompleteLogin` yields `true` into the
-/// login-state stream, `AppDataModel` forwards it to `SessionManager.update`, which
-/// clears `isPresentingLoginPrompt` and closes this sheet.
-@MainActor
+/// Dismissal on success is implicit: signing in changes the session, and the root closes
+/// this sheet. The view only turns the Apple sheet's result into an action.
 public struct LoginPromptView: View {
     /// Drops the wordmark below the sheet's top chrome. A one-off offset for this
     /// screen, so it stays local rather than joining the shared `Spacing` scale.
     private let headerTopInset: CGFloat = 100
 
-    private let reason: LoginPromptReason
-    @State private var dataModel = LoginDataModel()
-    @Environment(\.dismiss) private var dismiss
+    let viewModel: LoginPromptViewModel
 
-    public init(reason: LoginPromptReason) {
-        self.reason = reason
+    public init(viewModel: LoginPromptViewModel) {
+        self.viewModel = viewModel
     }
+
+    private var reason: LoginPromptReason { viewModel.state.reason }
 
     // `LocalizedStringResource`, not `String` — `Text(someString)` binds the verbatim
     // initializer and would ship these permanently in English no matter what the
@@ -67,7 +66,7 @@ public struct LoginPromptView: View {
 
             Spacer(minLength: Spacing.xl)
 
-            if dataModel.isLoading {
+            if viewModel.state.isSigningIn {
                 VStack(spacing: Spacing.md) {
                     ProgressView()
                         .scaleEffect(1.5)
@@ -77,7 +76,7 @@ public struct LoginPromptView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
                 .padding(Spacing.md)
-            } else if dataModel.hashedNonce == nil {
+            } else if viewModel.state.hashedNonce == nil {
                 ProgressView()
                     .tint(.white)
                     .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
@@ -86,8 +85,7 @@ public struct LoginPromptView: View {
             }
 
             Button {
-                dataModel.track(.loginMaybeLaterTap)
-                dismiss()
+                viewModel.send(action: .maybeLater)
             } label: {
                 Text(.promptLater)
                     .textStyle(.bodyEmphasis, color: .secondaryTextOnDark)
@@ -96,31 +94,32 @@ public struct LoginPromptView: View {
             .buttonStyle(.plain)
             .padding(.top, Spacing.xs)
         }
-        .errorAlert(isPresented: $dataModel.isShowingErrorAlert,
-                    title: dataModel.errorTitle,
-                    message: dataModel.errorMessage)
+        .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
+                                         set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
+                    title: viewModel.state.failure?.title ?? "",
+                    message: viewModel.state.failure?.message ?? "")
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.backgroundGradient)
         .presentationDetents([.large])
-        .onAppear { dataModel.track(.screenView(.loginPrompt)) }
-        .task { await dataModel.prepareNonce() }
     }
 
     private var signInButton: some View {
         SignInWithAppleButton(onRequest: { request in
-            dataModel.track(.signInAppleTap)
+            viewModel.send(action: .appleSheetOpened)
             request.requestedScopes = [.fullName, .email]
-            request.nonce = dataModel.hashedNonce
+            request.nonce = viewModel.state.hashedNonce
         }, onCompletion: { result in
-            Task {
-                switch result {
-                case .success(let authResult):
-                    await self.dataModel.completeSignIn(authResult: authResult)
-                case .failure(let error):
-                    await self.dataModel.handleAuthorizationFailure(error)
+            switch result {
+            case .success(let authorization):
+                if let credential = AppleSignInCredential(authorization) {
+                    viewModel.send(action: .signIn(credential))
+                } else {
+                    viewModel.send(action: .sheetFailed(.authentication))
                 }
+            case .failure(let error):
+                viewModel.send(action: .sheetFailed(SignInFailure(error)))
             }
         })
         .signInWithAppleButtonStyle(.white)
@@ -129,10 +128,40 @@ public struct LoginPromptView: View {
     }
 }
 
-// Presented in a sheet, matching how `AppView` raises it — the view's
-// presentation modifiers only take effect there.
-#Preview {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        LoginPromptView(reason: .account)
+extension LoginPromptViewModel: Identifiable {}
+
+public extension SignInFailure {
+    /// What the Apple sheet's error means.
+    init(_ error: any Error) {
+        guard let error = error as? ASAuthorizationError else { self = .network; return }
+        switch error.code {
+        case .canceled: self = .canceled
+        case .unknown: self = .appleUnexpected
+        case .notHandled: self = .appleIncomplete
+        case .failed: self = .appleFailed
+        default: self = .appleOther
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .localStorage: String(localized: .errorStorageTitle)
+        case .authentication: String(localized: .errorAuthTitle)
+        case .appleFailed, .network: String(localized: .errorSignInFailedTitle)
+        case .canceled, .appleUnexpected, .appleIncomplete, .appleOther: String(localized: .errorSignInTitle)
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .localStorage: String(localized: .errorStorageMessage)
+        case .authentication: String(localized: .errorAuthMessage)
+        case .appleUnexpected: String(localized: .errorUnexpectedMessage)
+        case .appleIncomplete: String(localized: .errorIncompleteMessage)
+        case .appleFailed: String(localized: .errorAppleMessage)
+        case .canceled, .appleOther: String(localized: .errorUnknownMessage)
+        case .network: String(localized: .errorNetworkMessage)
+        }
     }
 }
+#endif

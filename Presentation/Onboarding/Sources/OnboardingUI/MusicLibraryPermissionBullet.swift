@@ -3,6 +3,7 @@
 //  Onboarding
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 
@@ -21,3 +22,4 @@ struct MusicLibraryPermissionBullet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+#endif

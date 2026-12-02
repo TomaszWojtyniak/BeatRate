@@ -33,10 +33,13 @@ struct ArtistNotFoundError: Error {
 public struct MusicAuthorizationInfo: Sendable {
     public let isAuthorized: Bool
     public let hasSubscription: Bool
+    /// Refused earlier: the system will not ask again, only Settings can grant it.
+    public let isDenied: Bool
 
-    public init(isAuthorized: Bool, hasSubscription: Bool) {
+    public init(isAuthorized: Bool, hasSubscription: Bool, isDenied: Bool = false) {
         self.isAuthorized = isAuthorized
         self.hasSubscription = hasSubscription
+        self.isDenied = isDenied
     }
 }
 
@@ -112,7 +115,8 @@ public actor MusicRepository: MusicRepositoryProtocol {
 
         return await MusicAuthorizationInfo(
             isAuthorized: isAuthorized,
-            hasSubscription: result.hasSubscription
+            hasSubscription: result.hasSubscription,
+            isDenied: result.status == .denied
         )
     }
 

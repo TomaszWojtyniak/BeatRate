@@ -10,6 +10,7 @@ import CoreUI
 import Models
 import CoreApp
 import Onboarding
+import OnboardingUI
 import AuthenticationServices
 import Analytics
 
@@ -53,11 +54,18 @@ public struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationDestination(isPresented: presenter.binding(.playerPicker, over: .settings)) {
-                MusicPlayerPickerView(mode: .change) {
-                    Task { await dataModel.loadUserProfile() }
-                }
+            // By item: SwiftUI keeps the picker it pushed while it slides out after a pick.
+            .navigationDestination(item: Binding(
+                get: {
+                    presenter.binding(.playerPicker, over: .settings).wrappedValue
+                        ? presenter.model(.playerPicker) as? MusicPlayerPickerViewModel : nil
+                },
+                set: { if $0 == nil { presenter.dismiss(.playerPicker) } }
+            )) { picker in
+                MusicPlayerPickerView(viewModel: picker)
             }
+            // A new player may come with a new Spotify session: its notice follows.
+            .onChange(of: dataModel.mainMusicPlayer) { Task { await dataModel.loadUserProfile() } }
             .navigationTitle(String(localized: .settingsNavigationTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
