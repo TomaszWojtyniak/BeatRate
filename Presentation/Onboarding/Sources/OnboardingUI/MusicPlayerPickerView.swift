@@ -3,25 +3,21 @@
 //  Onboarding
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
-import CoreApp
-import Analytics
+import Onboarding
 
 public struct MusicPlayerPickerView: View {
-    @State private var dataModel: MusicPlayerPickerDataModel
-    @Environment(\.dismiss) private var dismiss
+    let viewModel: MusicPlayerPickerViewModel
     @Environment(\.openURL) private var openURL
 
-    private let onComplete: (() -> Void)?
-
-    public init(mode: MusicPlayerPickerMode, onComplete: (() -> Void)? = nil) {
-        self._dataModel = State(initialValue: MusicPlayerPickerDataModel(mode: mode))
-        self.onComplete = onComplete
+    public init(viewModel: MusicPlayerPickerViewModel) {
+        self.viewModel = viewModel
     }
 
-    private var isOnboarding: Bool { dataModel.mode == .onboarding }
+    private var isOnboarding: Bool { viewModel.state.mode == .onboarding }
 
     public var body: some View {
         ZStack {
@@ -37,25 +33,25 @@ public struct MusicPlayerPickerView: View {
                                 OnboardingPlayerCard(
                                     player: player,
                                     isOnboarding: isOnboarding,
-                                    isSelected: dataModel.currentPlayer == player,
-                                    isPending: dataModel.pendingChoice == player,
-                                    isDisabled: dataModel.isProcessing,
-                                    onTap: { handleSelection(of: player) }
+                                    isSelected: viewModel.state.current == player,
+                                    isPending: viewModel.state.pending == player,
+                                    isDisabled: viewModel.state.pending != nil,
+                                    onTap: { viewModel.send(action: .choose(player)) }
                                 )
                             }
                         }
                     }
 
-                    if let message = dataModel.errorMessage {
-                        Text(message)
+                    if let failure = viewModel.state.failure {
+                        Text(failure.message)
                             .textStyle(.caption, color: Color.errorRed)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, Spacing.lg)
                     }
 
-                    if dataModel.showsOpenSettings {
+                    if viewModel.state.offersSettings {
                         Button(String(localized: .pickerOpenSettings)) {
-                            dataModel.track(.openSystemSettingsTap)
+                            viewModel.send(action: .openSettings)
                             guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                             openURL(url)
                         }
@@ -72,25 +68,19 @@ public struct MusicPlayerPickerView: View {
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(isOnboarding ? .dark : nil, for: .navigationBar)
-        .toolbar(dataModel.mode == .change ? .visible : .hidden, for: .navigationBar)
-        .navigationTitle(dataModel.mode == .change ? String(localized: .pickerTitle) : "")
+        .toolbar(isOnboarding ? .hidden : .visible, for: .navigationBar)
+        .navigationTitle(isOnboarding ? "" : String(localized: .pickerTitle))
         .toolbarTitleDisplayMode(.inline)
-        .onAppear { dataModel.track(.screenView(.musicPlayerPicker, ["mode": String(describing: dataModel.mode)])) }
     }
+}
 
-    private func handleSelection(of player: MusicPlayer) {
-        Task {
-            guard await dataModel.choose(player) else { return }
-            onComplete?()
-            if dataModel.dismissesOnCompletion {
-                dismiss()
-            }
+private extension MusicPlayerPickerViewModel.Failure {
+    var message: String {
+        switch self {
+        case .accessDenied(let player): String(localized: .pickerErrorAccessDenied(player: player.displayName))
+        case .connect(let player): String(localized: .pickerErrorConnect(player: player.displayName))
+        case .save: String(localized: .pickerErrorSave)
         }
     }
 }
-
-#Preview {
-    NavigationStack {
-        MusicPlayerPickerView(mode: .onboarding)
-    }
-}
+#endif

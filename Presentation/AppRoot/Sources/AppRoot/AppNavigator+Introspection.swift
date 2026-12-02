@@ -22,7 +22,7 @@ extension AppNavigator: IntrospectionProviding {
             if state.phase == .tabs && state.isAskingAnalyticsConsent { return AnalyticsConsent(navigator: navigator) }
             switch state.phase {
             case .splash: return navigator.splash.introspectionNode
-            case .playerPicker: return Leaf(name: "PlayerPicker", navigator: navigator)
+            case .playerPicker: return navigator.playerPicker?.introspectionNode
             case .tabs: return navigator.tabs.introspectionNode
             }
         }
@@ -50,14 +50,4 @@ extension AppNavigator: IntrospectionProviding {
             ]
         }
     }
-}
-
-/// A screen still built the old way (phases 3–5 move it into Core): seen, not driven.
-/// It has no state of its own, so it shows the app's — login, consent, player — which
-/// is what a journey that ends on it wants to check.
-private struct Leaf: IntrospectionNode {
-    let name: String
-    let navigator: AppNavigator
-    var state: any Encodable { navigator.state }
-    var actions: [IntrospectionAction] { [] }
 }

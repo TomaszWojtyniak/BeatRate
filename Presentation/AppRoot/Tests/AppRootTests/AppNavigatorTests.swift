@@ -71,11 +71,12 @@ struct AppNavigatorTests {
 
         harness.finishSplash()
         await eventually { navigator.state.phase == .playerPicker }
-        #expect(navigator.state.phase == .playerPicker)
+        #expect(navigator.playerPicker?.state.mode == .onboarding)
 
-        harness.players.set(.appleMusic, for: "u1")
+        navigator.playerPicker?.send(action: .choose(.appleMusic))
         await eventually { navigator.state.phase == .tabs }
         #expect(navigator.state.phase == .tabs)
+        #expect(navigator.playerPicker == nil)
     }
 
     @Test func `a login after the splash starts a fresh splash`() async {
@@ -264,7 +265,7 @@ struct AppNavigatorTests {
         harness.finishSplash()
         await eventually { navigator.state.phase == .playerPicker }
         #expect(session.handle("ls").hasPrefix("PlayerPicker\n"))
-        #expect(session.handle("ls").contains(#""isLoggedIn":true"#))
+        #expect(session.handle("ls").contains(#""mode":"onboarding""#))
 
         harness.players.set(.appleMusic, for: "u1")
         await eventually { navigator.state.phase == .tabs }

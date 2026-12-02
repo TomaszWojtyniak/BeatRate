@@ -3,6 +3,7 @@
 //  Onboarding
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 
@@ -74,3 +75,4 @@ public struct MusicLibraryPermissionExplainerView: View {
 #Preview {
     MusicLibraryPermissionExplainerView(onContinue: {})
 }
+#endif

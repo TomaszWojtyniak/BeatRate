@@ -3,6 +3,7 @@
 //  Onboarding
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 
@@ -28,3 +29,4 @@ struct OnboardingPickerBackground: View {
         }
     }
 }
+#endif

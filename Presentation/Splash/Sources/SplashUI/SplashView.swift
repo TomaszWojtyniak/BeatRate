@@ -8,7 +8,7 @@
 #if os(iOS)
 import SwiftUI
 import CoreUI
-import Onboarding
+import OnboardingUI
 import Splash
 
 /// Shows what the splash view model decided; the explainer's CTA is its only action.

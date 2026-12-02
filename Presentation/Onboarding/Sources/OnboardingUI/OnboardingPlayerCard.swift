@@ -3,6 +3,7 @@
 //  Onboarding
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -122,3 +123,4 @@ struct OnboardingPlayerCard: View {
     }
 
 }
+#endif

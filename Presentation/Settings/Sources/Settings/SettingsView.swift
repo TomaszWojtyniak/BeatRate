@@ -10,6 +10,7 @@ import CoreUI
 import Models
 import CoreApp
 import Onboarding
+import OnboardingUI
 import AuthenticationServices
 import Analytics
 
@@ -54,10 +55,12 @@ public struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .navigationDestination(isPresented: presenter.binding(.playerPicker, over: .settings)) {
-                MusicPlayerPickerView(mode: .change) {
-                    Task { await dataModel.loadUserProfile() }
+                if let picker = presenter.model(.playerPicker) as? MusicPlayerPickerViewModel {
+                    MusicPlayerPickerView(viewModel: picker)
                 }
             }
+            // A new player may come with a new Spotify session: its notice follows.
+            .onChange(of: dataModel.mainMusicPlayer) { Task { await dataModel.loadUserProfile() } }
             .navigationTitle(String(localized: .settingsNavigationTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {

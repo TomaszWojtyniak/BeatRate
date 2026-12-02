@@ -40,7 +40,7 @@ let package = Package(
             dependencies: [
                 "Splash",
                 .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
-                .product(name: "Onboarding", package: "Onboarding", condition: .when(platforms: [.iOS]))
+                .product(name: "OnboardingUI", package: "Onboarding", condition: .when(platforms: [.iOS]))
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

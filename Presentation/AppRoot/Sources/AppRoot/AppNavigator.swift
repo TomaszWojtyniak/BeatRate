@@ -6,6 +6,7 @@
 import Analytics
 import AppUseCases
 import Login
+import Onboarding
 import Composition
 import CoreApp
 import Foundation
@@ -57,6 +58,8 @@ public final class AppNavigator: ViewModel {
     public private(set) var tabs: TabNavigator!
     /// The sign-in prompt's screen while it is up.
     public private(set) var loginPrompt: LoginPromptViewModel?
+    /// The onboarding player picker while the user has no player.
+    public private(set) var playerPicker: MusicPlayerPickerViewModel?
     /// ponytail: handles of the long-lived observations (M5); they end with the navigator.
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
 
@@ -178,6 +181,12 @@ public final class AppNavigator: ViewModel {
             Task { phase == .tabs ? tabs.cameIntoView() : tabs.wentOutOfView() }
         }
         state.phase = phase
+        if phase != .playerPicker {
+            playerPicker = nil
+        } else if playerPicker == nil {
+            // The phase follows the player itself, so the pick needs no callback here.
+            playerPicker = screens.playerPicker(.onboarding) {}
+        }
     }
 
     /// A new splash, and who the user is for analytics and crash reports.

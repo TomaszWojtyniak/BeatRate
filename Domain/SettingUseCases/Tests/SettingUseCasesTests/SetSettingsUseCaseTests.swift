@@ -38,7 +38,7 @@ struct SetSettingsUseCaseTests {
         try await signIn()
         music.authorization = MusicAuthorizationInfo(isAuthorized: true, hasSubscription: true)
 
-        #expect(try await useCase.connectAppleMusic())
+        #expect(try await useCase.connectAppleMusic() == .granted)
 
         let saved = try #require(login.savedProfiles.first?.profile)
         #expect(saved.hasAppleMusicSubscription == true)
@@ -47,16 +47,19 @@ struct SetSettingsUseCaseTests {
         #expect(saved.mainMusicPlayer == "spotify")
     }
 
-    @Test func `refused apple music access saves nothing`() async throws {
+    @Test(arguments: [(false, AppleMusicAccess.refused), (true, .denied)])
+    func `refused apple music access saves nothing and says whether only settings can grant it`(
+        isDenied: Bool, access: AppleMusicAccess
+    ) async throws {
         try await signIn()
-        music.authorization = MusicAuthorizationInfo(isAuthorized: false, hasSubscription: false)
+        music.authorization = MusicAuthorizationInfo(isAuthorized: false, hasSubscription: false, isDenied: isDenied)
 
-        #expect(try await !useCase.connectAppleMusic())
+        #expect(try await useCase.connectAppleMusic() == access)
         #expect(login.savedProfiles.isEmpty)
     }
 
     @Test func `apple music cannot be connected without a signed in user`() async throws {
-        #expect(try await !useCase.connectAppleMusic())
+        #expect(try await useCase.connectAppleMusic() == .refused)
         #expect(login.savedProfiles.isEmpty)
     }
 

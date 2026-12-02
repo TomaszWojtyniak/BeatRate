@@ -7,7 +7,7 @@
 import AppRoot
 import CoreApp
 import LoginUI
-import Onboarding
+import OnboardingUI
 import SplashUI
 import SwiftUI
 
@@ -27,8 +27,10 @@ public struct RootView: View {
                 SplashView(viewModel: navigator.splash)
                     .transition(.opacity)
             case .playerPicker:
-                NavigationStack {
-                    MusicPlayerPickerView(mode: .onboarding)
+                if let picker = navigator.playerPicker {
+                    NavigationStack {
+                        MusicPlayerPickerView(viewModel: picker)
+                    }
                 }
             case .tabs:
                 TabsView(tabs: navigator.tabs)

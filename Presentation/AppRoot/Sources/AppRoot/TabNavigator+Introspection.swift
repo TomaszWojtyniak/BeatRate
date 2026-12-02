@@ -22,20 +22,25 @@ extension TabNavigator: IntrospectionProviding {
         var child: (any IntrospectionNode)? {
             let state = navigator.state
             if let alert = state.alert { return Alert(navigator: navigator, alert: alert) }
-            if let sheet = state.sheets.last { return Sheet(navigator: navigator, sheet: sheet) }
+            if let sheet = state.sheets.last {
+                let model = (navigator.sheetModel(sheet) as? any IntrospectionProviding)?.introspectionNode
+                return Sheet(navigator: navigator, sheet: sheet, model: model)
+            }
             if !state.hasMusicAccess && state.selected != .account { return MusicAccessUnavailable(navigator: navigator) }
             return navigator.stack(for: state.selected).introspectionNode
         }
     }
 
-    /// A sheet drawn by a legacy screen; lends dismiss, so dismiss exists only while it is up.
+    /// The sheet on top: its view model's node when it has one, else its name. Lends dismiss
+    /// (the swipe-down), so dismiss exists only while a sheet is up.
     private struct Sheet: IntrospectionNode {
         let navigator: TabNavigator
         let sheet: AppSheet
-        var name: String { sheet.rawValue.prefix(1).uppercased() + sheet.rawValue.dropFirst() }
-        var state: any Encodable { [String: String]() }
+        let model: (any IntrospectionNode)?
+        var name: String { model?.name ?? sheet.rawValue.prefix(1).uppercased() + sheet.rawValue.dropFirst() }
+        var state: any Encodable { model?.state ?? [String: String]() }
         var actions: [IntrospectionAction] {
-            [IntrospectionAction("dismiss") { navigator.send(action: .dismissTopSheet) }]
+            (model?.actions ?? []) + [IntrospectionAction("dismiss") { navigator.send(action: .dismissTopSheet) }]
         }
     }
 

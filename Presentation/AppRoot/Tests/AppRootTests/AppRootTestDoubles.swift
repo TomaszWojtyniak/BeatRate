@@ -8,6 +8,7 @@ import HomeUseCases
 import ArtistUseCase
 import SearchUse
 import LoginUseCases
+import SettingUseCases
 import Foundation
 import Models
 import MusicKitService
@@ -112,6 +113,7 @@ final class Harness {
     let artists = StubArtistUseCase()
     let search = StubSearchUseCases()
     let login = StubLoginUseCases()
+    lazy var settings = StubSettingsUseCases(players: players)
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -143,7 +145,7 @@ final class Harness {
     var screens: Screens {
         Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
-                session: session, players: players,
+                getSettings: settings, setSettings: settings, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -298,4 +300,20 @@ final class StubLoginUseCases: GetLoginUseCaseProtocol, SetLoginUseCaseProtocol 
     func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
     func performCompleteLogin(credential: AppleSignInCredential) async throws -> String { "u1" }
     func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
+}
+
+/// Every player connects, and saving one makes it the current player of "u1".
+final class StubSettingsUseCases: GetSettingsUseCaseProtocol, SetSettingsUseCaseProtocol {
+    private let players: MusicPlayerManager
+
+    init(players: MusicPlayerManager) {
+        self.players = players
+    }
+
+    func connectAppleMusic() async throws -> AppleMusicAccess { .granted }
+    func connectSpotify() async throws -> Bool { true }
+    func setMainMusicPlayer(_ player: MusicPlayer) async throws { players.set(player, for: "u1") }
+    func loadAppleMusicStatus() async throws -> Bool { true }
+    func loadSpotifyStatus() async throws -> Bool { false }
+    func getMainMusicPlayer() async throws -> MusicPlayer? { players.current }
 }

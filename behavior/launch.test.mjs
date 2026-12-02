@@ -54,7 +54,7 @@ test('a lost login row is rebuilt from the keychain and the firebase session', a
 test('a signed-in user without a player is sent to the picker', async (t) => {
   const s = session(t, 'device.signedIn', 'player.none', 'catalog.discovery');
 
-  await s.precondition('PlayerPicker', ({ state }) => assert.equal(state.isLoggedIn, true));
+  await s.precondition('PlayerPicker', ({ state }) => assert.equal(state.mode, 'onboarding'));
 });
 
 test('a returning guest who answered before is not asked again', async (t) => {
