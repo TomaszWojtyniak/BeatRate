@@ -162,12 +162,22 @@ public final class TabNavigator: ViewModel {
             guard Self.canPresent(sheet, over: state.sheets.last) else { return }
             state.sheets.append(sheet)
             if let screen = sheet.screenView { analytics.log(screen) }
-            let close: () -> Void = { [weak self] in self?.send(action: .dismiss(sheet)) }
-            if sheet == .playerPicker {
-                sheetModels[sheet] = screens.playerPicker(.change, onChosen: close)
-            } else if case .account(let account) = account.state.root {
-                sheetModels[sheet] = screens.accountSheet(sheet, of: account, close: close)
+            // A model closes only itself: a save finishing after a swipe-down must not close the
+            // same kind of sheet opened again since.
+            weak var own: AnyObject?
+            let close: () -> Void = { [weak self] in
+                guard let self, let own, sheetModels[sheet] === own else { return }
+                send(action: .dismiss(sheet))
             }
+            let model: AnyObject? = if sheet == .playerPicker {
+                screens.playerPicker(.change, onChosen: close)
+            } else if case .account(let account) = account.state.root {
+                screens.accountSheet(sheet, of: account, close: close)
+            } else {
+                nil
+            }
+            own = model
+            sheetModels[sheet] = model
         case .viewAction(.dismiss(let sheet)):
             guard let index = state.sheets.firstIndex(of: sheet) else { return }
             for closed in state.sheets[index...] { sheetModels[closed] = nil }

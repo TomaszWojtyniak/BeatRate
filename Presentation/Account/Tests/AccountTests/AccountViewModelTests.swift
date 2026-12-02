@@ -267,6 +267,18 @@ struct AccountViewModelTests {
         #expect(backend.logged(.favoritesManageTap(source: "empty_slot")))
     }
 
+    // Edit profile opens even when the first load failed: a manager started from no favorites
+    // would overwrite the four on the server.
+    @Test func `favorites cannot be managed before the account has loaded`() async {
+        account.userId = nil
+        let viewModel = await loaded()
+
+        viewModel.send(action: .manageFavorites(source: "edit_profile"))
+        await viewModel.settled()
+
+        #expect(requests.sheets.isEmpty)
+    }
+
     @Test(arguments: [(AccountViewModel.Action.editProfile, AppSheet.editProfile), (.openSettings, .settings)])
     func `the profile and settings buttons open their sheets`(action: AccountViewModel.Action, sheet: AppSheet) async {
         let viewModel = await loaded()

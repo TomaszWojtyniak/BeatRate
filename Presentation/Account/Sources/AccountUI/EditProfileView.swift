@@ -14,6 +14,8 @@ import CoreUI
 struct EditProfileView: View {
     let viewModel: EditProfileViewModel
     let favoritesCount: Int
+    /// False until the account has loaded its favorites.
+    let canEditFavorites: Bool
     @Environment(\.presenter) private var presenter
     /// Typed here and sent on Save (decision 4B).
     @State private var firstName: String
@@ -22,9 +24,10 @@ struct EditProfileView: View {
 
     private enum Field { case first, last }
 
-    init(viewModel: EditProfileViewModel, favoritesCount: Int) {
+    init(viewModel: EditProfileViewModel, favoritesCount: Int, canEditFavorites: Bool) {
         self.viewModel = viewModel
         self.favoritesCount = favoritesCount
+        self.canEditFavorites = canEditFavorites
         _firstName = State(initialValue: viewModel.state.firstName)
         _lastName = State(initialValue: viewModel.state.lastName)
     }
@@ -70,7 +73,7 @@ struct EditProfileView: View {
                                 .textStyle(.iconRowAccessory, foreground: .tertiary)
                         }
                     }
-                    .disabled(isSaving)
+                    .disabled(isSaving || !canEditFavorites)
                 }
             }
             .navigationTitle(String(localized: .editProfileTitle))

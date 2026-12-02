@@ -114,7 +114,8 @@ public struct AccountView: View {
         .sheet(isPresented: presenter.binding(.editProfile)) {
             if let edit = presenter.model(.editProfile) as? EditProfileViewModel {
                 // The count follows the account: favorites saved from the manager on top show at once.
-                EditProfileView(viewModel: edit, favoritesCount: state.favorites.count)
+                EditProfileView(viewModel: edit, favoritesCount: state.favorites.count,
+                                canEditFavorites: state.hasLoaded)
                     .environment(\.presenter, presenter)
             }
         }

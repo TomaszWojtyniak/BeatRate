@@ -1,3 +1,4 @@
+import Account
 import Analytics
 import CoreApp
 import IntrospectionKit
@@ -484,6 +485,31 @@ struct TabNavigatorTests {
         await eventually { tabs.state.sheets.isEmpty }
 
         #expect(tabs.state.sheets.isEmpty)
+    }
+
+    @Test func `a save finishing after its sheet closed lands and leaves a reopened sheet open`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        let tabs = harness.tabNavigator()
+        guard case .account(let account) = tabs.account.state.root else { Issue.record("no account"); return }
+        account.focused()
+        await eventually { account.state.hasLoaded }
+
+        tabs.send(action: .present(.editProfile))
+        let closed = tabs.sheetModel(.editProfile) as? EditProfileViewModel
+        closed?.send(action: .save(firstName: "Bo", lastName: "Li"))
+        tabs.send(action: .dismiss(.editProfile))
+        tabs.send(action: .present(.editProfile))
+        tabs.send(action: .present(.favoritesManager))
+        let manager = tabs.sheetModel(.favoritesManager) as? FavoritesManagerViewModel
+        manager?.send(action: .save)
+        tabs.send(action: .dismiss(.favoritesManager))
+        tabs.send(action: .present(.favoritesManager))
+        await eventually { account.state.profile?.firstName == "Bo" && closed?.state.isSaving == false }
+        await eventually { harness.account.savedFavoriteIds == [[]] }
+
+        #expect(tabs.state.sheets == [.editProfile, .favoritesManager])
+        #expect(tabs.sheetModel(.editProfile) !== closed)
     }
 
     @Test func `an account made at sign-in opens its album and its sheets`() async {

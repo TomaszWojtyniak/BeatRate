@@ -171,6 +171,9 @@ public final class AccountViewModel: ViewModel {
             let albums = state.albums(of: kind)
             guard !albums.isEmpty else { return }
             pending = Task { [openSection] in openSection(AccountSection(kind: kind, albums: albums)) }
+        case .viewAction(.manageFavorites) where !state.hasLoaded:
+            // Not loaded: a manager started from no favorites would overwrite the server's.
+            return
         case .viewAction(.manageFavorites(let source)):
             analytics.log(.favoritesManageTap(source: source))
             open(.favoritesManager)
