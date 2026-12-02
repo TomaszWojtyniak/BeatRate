@@ -1,45 +1,42 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "ArtistDetails",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "ArtistDetails",
-            targets: ["ArtistDetails"]
-        ),
+        // The artist screen as a view model: builds and tests on macOS, drives the CLI.
+        .library(name: "ArtistDetails", targets: ["ArtistDetails"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "ArtistDetailsUI", targets: ["ArtistDetailsUI"]),
     ],
     dependencies: [
-        .package(path: "../../Domain/Composition"),
-        .package(path: "../../Core/Models"),
-        .package(path: "../../Core/CoreUI"),
         .package(path: "../../Core/Analytics"),
-        .package(path: "../../Domain/ArtistUseCase")
+        .package(path: "../../Core/CoreUI"),
+        .package(path: "../../Core/IntrospectionKit"),
+        .package(path: "../../Core/Models"),
+        .package(path: "../../Domain/ArtistUseCase"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "ArtistDetails",
+            dependencies: ["Analytics", "IntrospectionKit", "Models", "ArtistUseCase"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "ArtistDetailsUI",
             dependencies: [
-                "Composition",
-                "Models",
-                "CoreUI",
-                "Analytics",
-                "ArtistUseCase"
+                "ArtistDetails",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "ArtistDetailsTests",
-            dependencies: ["ArtistDetails"]
+            dependencies: ["ArtistDetails", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

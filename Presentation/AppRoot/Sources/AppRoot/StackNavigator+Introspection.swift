@@ -21,6 +21,8 @@ extension StackNavigator: IntrospectionProviding {
             case .legacy(let screen): LegacyNode(screen: screen, stack: navigator)
             case .home(let home): home.introspectionNode
             case .sectionGrid(let grid): grid.introspectionNode
+            case .album(let album): album.introspectionNode
+            case .artist(let artist): artist.introspectionNode
             }
         }
     }
@@ -37,29 +39,17 @@ private struct LegacyNode: IntrospectionNode {
         case .search: "Search"
         case .account: "Account"
         case .accountGuest: "AccountGuest"
-        case .album, .albumById: "AlbumDetails"
-        case .artist, .artistOfAlbum: "ArtistDetails"
         }
     }
 
-    var state: any Encodable {
-        switch screen.kind {
-        case .search, .account, .accountGuest: [String: String]()
-        case .album(let album): ["albumId": album.id]
-        case .albumById(let id), .artistOfAlbum(let id): ["albumId": id]
-        case .artist(let id): ["artistId": id]
-        }
-    }
+    /// Their state lives in their old data models until phase 5.
+    var state: any Encodable { [String: String]() }
 
     var actions: [IntrospectionAction] {
         switch screen.kind {
         case .search:
             [IntrospectionAction("OpenAlbum", input: AlbumIdInput.self) { stack.send(action: .open(.albumById($0.id))) }]
-        case .album(let album):
-            [IntrospectionAction("OpenArtist") { stack.send(action: .open(.artistOfAlbum(albumId: album.id))) }]
-        case .albumById(let id):
-            [IntrospectionAction("OpenArtist") { stack.send(action: .open(.artistOfAlbum(albumId: id))) }]
-        case .account, .accountGuest, .artist, .artistOfAlbum:
+        case .account, .accountGuest:
             []
         }
     }

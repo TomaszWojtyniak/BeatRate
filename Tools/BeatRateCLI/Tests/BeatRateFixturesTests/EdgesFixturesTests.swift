@@ -65,6 +65,15 @@ struct EdgesFixturesTests {
         #expect(album?.artist == "Daft Punk")
     }
 
+    @Test func `an artist is found by id and through one of their albums`() async throws {
+        let artist = #"{"id":"5468295","name":"Daft Punk","imageUrl":null,"genres":[],"appleMusicUrl":null,"albums":[\#(Sample.discoveryAlbum)]}"#
+        let edges = try await Edges.fixtures(try fixtures(
+            #"{"music":{"artists":{"5468295":\#(artist)},"albumArtists":{"1440935467":"5468295"}}}"#))
+
+        #expect(try await edges.musicKit.fetchArtistData(byId: "5468295")?.name == "Daft Punk")
+        #expect(try await edges.musicKit.fetchArtistData(forAlbumId: "1440935467")?.albums?.first?.title == "Discovery")
+    }
+
     @Test func `album data is refused while music access is not authorized`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"music":{"authorization":"denied","albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))
@@ -77,6 +86,17 @@ struct EdgesFixturesTests {
 
         let node = try await edges.database.read("albums/1/title")
         #expect(node.raw as? String == "Discovery")
+    }
+
+    @Test func `the write delay holds back only writes`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{"dbWriteDelayMs":50}"#))
+        let clock = ContinuousClock()
+
+        let start = clock.now
+        _ = try await edges.database.read("sections")
+        #expect(clock.now - start < .milliseconds(50))
+        try await edges.database.write(DatabaseValue("x"), to: "albums/1")
+        #expect(clock.now - start >= .milliseconds(50))
     }
 
     @Test func `failing db paths throw and the delay holds each call back`() async throws {

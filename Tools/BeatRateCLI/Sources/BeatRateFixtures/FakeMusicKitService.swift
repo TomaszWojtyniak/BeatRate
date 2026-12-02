@@ -9,19 +9,24 @@ nonisolated public enum FakeMusicKitError: Error, Equatable {
 }
 
 /// MusicKit from the `music` fixture section: the access status before and after the
-/// system prompt, and the albums the catalog knows. A catalog call without a fixture
-/// is a network violation.
+/// system prompt, and the albums and artists the catalog knows (`albumArtists` maps an
+/// album to its artist). A catalog call without a fixture is a network violation.
 public actor FakeMusicKitService: MusicKitServiceProtocol {
     private var status: MusicAccessStatus
     private let answer: MusicAccessStatus
     private let hasSubscription: Bool
     private let albums: [String: AppleMusicAlbumData]
+    private let artists: [String: AppleMusicArtistData]
+    private let albumArtists: [String: String]
 
-    init(status: MusicAccessStatus, answer: MusicAccessStatus, hasSubscription: Bool, albums: [String: AppleMusicAlbumData]) {
+    init(status: MusicAccessStatus, answer: MusicAccessStatus, hasSubscription: Bool, albums: [String: AppleMusicAlbumData],
+         artists: [String: AppleMusicArtistData] = [:], albumArtists: [String: String] = [:]) {
         self.status = status
         self.answer = answer
         self.hasSubscription = hasSubscription
         self.albums = albums
+        self.artists = artists
+        self.albumArtists = albumArtists
     }
 
     public func requestMusicAuthorization() async -> MusicAuthorizationResult {
@@ -38,9 +43,14 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
         return album
     }
 
-    public func fetchArtistData(byId artistId: String) async throws -> AppleMusicArtistData? { throw missing("artist \(artistId)") }
+    public func fetchArtistData(byId artistId: String) async throws -> AppleMusicArtistData? {
+        guard let artist = artists[artistId] else { throw missing("artist \(artistId)") }
+        return artist
+    }
+
     public func fetchArtistData(forAlbumId albumId: String) async throws -> AppleMusicArtistData? {
-        throw missing("artist of album \(albumId)")
+        guard let id = albumArtists[albumId], let artist = artists[id] else { throw missing("artist of album \(albumId)") }
+        return artist
     }
     public func searchAlbums(searchTerm: String) async throws -> [AppleMusicAlbumData] { throw missing("album search \(searchTerm)") }
     public func search(searchTerm: String) async throws -> MusicSearchResults { throw missing("search \(searchTerm)") }

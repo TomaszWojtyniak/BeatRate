@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 15/06/2026.
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -35,3 +36,4 @@ struct ArtistHeaderView: View {
         .padding()
         .background(Color.backgroundColor)
 }
+#endif

@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 31/07/2025.
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -77,3 +78,4 @@ struct AlbumDetailsMainSectionView: View {
         .padding()
         .background(Color.backgroundColor)
 }
+#endif

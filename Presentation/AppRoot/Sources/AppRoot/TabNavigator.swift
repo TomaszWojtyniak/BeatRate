@@ -4,8 +4,10 @@
 //
 
 import Analytics
+import AlbumDetails
 import AppUseCases
 import CoreApp
+import Models
 import Observation
 
 /// The tabs at the bottom of the screen.
@@ -48,6 +50,7 @@ public final class TabNavigator: ViewModel {
         case wentOutOfView
         case musicAccessChecked(Bool)
         case sessionChanged(isLoggedIn: Bool)
+        case playerChanged(MusicPlayer?)
         case showAlert(AppAlert)
     }
 
@@ -59,6 +62,7 @@ public final class TabNavigator: ViewModel {
     /// ponytail: handles of the effects and the session observation (M5).
     @ObservationIgnored var pending: Task<Void, Never>?
     @ObservationIgnored private var observation: Task<Void, Never>?
+    @ObservationIgnored private var playerObservation: Task<Void, Never>?
     /// ponytail: what Confirm runs, registered by the legacy screen that raised the alert.
     /// Gone once that screen is a view model that answers the alert itself.
     @ObservationIgnored private var alertAction: (() -> Void)?
@@ -81,10 +85,18 @@ public final class TabNavigator: ViewModel {
                 self?.send(message: .sessionChanged(isLoggedIn: isLoggedIn))
             }
         }
+        // The player is restored after a sign-in (splash or picker) and can change in Settings.
+        let players = screens.players
+        playerObservation = Task { [weak self] in
+            for await player in Observations({ players.current }) {
+                self?.send(message: .playerChanged(player))
+            }
+        }
     }
 
     isolated deinit {
         observation?.cancel()
+        playerObservation?.cancel()
     }
 
     public func send(action: Action) { send(message: .viewAction(action)) }
@@ -151,6 +163,11 @@ public final class TabNavigator: ViewModel {
         case .viewAction(.cancelAlert):
             state.alert = nil
             alertAction = nil
+        case .playerChanged(let player):
+            let albums = openAlbums
+            if !albums.isEmpty {
+                Task { for album in albums { album.playerChanged(player) } }
+            }
         case .cameIntoView:
             state.isInView = true
             checkMusicAccess()
@@ -167,6 +184,11 @@ public final class TabNavigator: ViewModel {
                 pending = Task { stack.focus() }
             }
         case .sessionChanged(let isLoggedIn):
+            // Album screens on any tab follow the session: play button, rating prompt (decision 12A).
+            let albums = openAlbums
+            if !albums.isEmpty {
+                Task { for album in albums { album.sessionChanged(isLoggedIn: isLoggedIn) } }
+            }
             let root = Self.accountRoot(isLoggedIn: isLoggedIn)
             guard account.state.root.kind != root.kind else { return }
             // Every sheet and alert hangs off the account screen that is going away;
@@ -179,6 +201,13 @@ public final class TabNavigator: ViewModel {
                 let account = account!
                 pending = Task { account.focus() }
             }
+        }
+    }
+
+    /// The album screens on every tab, the ones under the top too.
+    private var openAlbums: [AlbumDetailsViewModel] {
+        [home, search, account].flatMap { $0!.routes }.compactMap { route in
+            if case .album(let album) = route { album } else { nil }
         }
     }
 

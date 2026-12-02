@@ -5,6 +5,8 @@
 //  Created by Tomasz Wojtyniak on 31/07/2025.
 //
 
+#if os(iOS)
+import AlbumDetails
 import SwiftUI
 import Models
 import CoreUI
@@ -124,3 +126,4 @@ struct StarRatingView: View {
 #Preview {
     StarRatingView(rating: .constant(7.8))
 }
+#endif

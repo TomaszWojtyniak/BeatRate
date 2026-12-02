@@ -5,9 +5,9 @@
 
 #if os(iOS)
 import Account
-import AlbumDetails
+import AlbumDetailsUI
 import AppRoot
-import ArtistDetails
+import ArtistDetailsUI
 import CoreUI
 import Foundation
 import HomeUI
@@ -48,6 +48,8 @@ struct StackView: View {
     @ViewBuilder private func screen(_ route: Route) -> some View {
         switch route {
         case .home(let home): HomeView(viewModel: home)
+        case .album(let album): AlbumDetailsView(viewModel: album)
+        case .artist(let artist): ArtistDetailsView(viewModel: artist)
         case .sectionGrid(let grid):
             SectionAlbumsGridView(name: grid.state.title.text, albums: grid.state.albums) {
                 grid.send(action: .openAlbum(id: $0.id))
@@ -64,16 +66,6 @@ struct StackView: View {
             AccountView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .account)) })
         case .accountGuest:
             AccountGuestView()
-        case .album(let album):
-            AlbumDetailsView(album: album, onOpenArtist: { open(.artistOfAlbum(albumId: $0)) })
-        case .albumById(let id):
-            AlbumDetailsContainer(albumId: id, onOpenArtist: { open(.artistOfAlbum(albumId: $0)) })
-        case .artist(let id):
-            ArtistDetailsView(artistId: id, onOpenAlbum: { open(.album($0)) },
-                              onOpenSection: { open(.sectionGrid($0, source: .artistDetails)) })
-        case .artistOfAlbum(let albumId):
-            ArtistDetailsView(albumId: albumId, onOpenAlbum: { open(.album($0)) },
-                              onOpenSection: { open(.sectionGrid($0, source: .artistDetails)) })
         }
     }
 
@@ -86,6 +78,7 @@ private extension SectionGridViewModel.State.Title {
     var text: String {
         switch self {
         case .named(let name): name
+        case .artist(let kind): String(localized: kind.title)
         }
     }
 }

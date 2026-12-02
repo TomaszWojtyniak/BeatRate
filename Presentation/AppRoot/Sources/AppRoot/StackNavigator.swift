@@ -54,6 +54,9 @@ public final class StackNavigator: ViewModel {
         self.init(screens: screens, onFocus: onFocus) { _ in root }
     }
 
+    /// Every screen on this stack, the first one first.
+    var routes: [Route] { [state.root] + state.path }
+
     /// The screen on top: the last pushed one, or the first screen.
     public var top: Route { state.path.last ?? state.root }
 

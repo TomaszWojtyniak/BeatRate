@@ -2,6 +2,7 @@ import Analytics
 import ArtistUseCase
 import Foundation
 import Models
+@testable import ArtistDetails
 
 struct StubError: Error {}
 
@@ -50,5 +51,22 @@ final class StubArtistDetailsUseCase: GetArtistDetailsUseCaseProtocol {
     func fetchArtist(forAlbumId albumId: String) async throws -> AppleMusicArtistData {
         lookups.append("album:\(albumId)")
         return try artist.get()
+    }
+}
+
+/// What the artist screen asked to open, in order.
+final class ArtistOpened {
+    var albums: [AlbumModel] = []
+    var sections: [ArtistSection] = []
+}
+
+extension ArtistDetailsViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
     }
 }

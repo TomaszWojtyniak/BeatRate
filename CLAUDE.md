@@ -100,7 +100,8 @@ xcrun simctl create "iPhone 17" \
 ### Logic tests on macOS — `./test`
 
 The logic — `Core/Models`, `Core/CoreApp`, `Core/Analytics`, `Core/IntrospectionKit`,
-`Data/*`, `Domain/*`, the migrated screens (`Presentation/Splash`, `Presentation/AppRoot`)
+`Data/*`, `Domain/*`, the migrated screens (`Presentation/Splash`, `Home`, `AlbumDetails`,
+`ArtistDetails`, `AppRoot`)
 and `Tools/BeatRateCLI` — builds and tests on macOS with `swift test`, no simulator.
 `./test` runs all of those packages, the architecture guard (no SDK or UI import in
 logic), then builds `beatrate-cli` and runs the behavior journeys (`node --test
@@ -148,8 +149,9 @@ App/
 
 Presentation/             # SwiftUI Views + Observable Data Models
 ├── Login/                # Authentication flow
-├── Home/                 # Main feed with album sections
-├── AlbumDetails/         # Album rating and details
+├── Home/                 # Main feed with album sections (Reflex)
+├── AlbumDetails/         # Album rating and details (Reflex)
+├── ArtistDetails/        # Artist and discography (Reflex)
 ├── Search/               # Music search
 ├── Account/              # User account
 ├── Settings/             # App settings

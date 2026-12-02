@@ -3,6 +3,8 @@
 //  AlbumDetails
 //
 
+#if os(iOS)
+import AlbumDetails
 import SwiftUI
 import Models
 import CoreUI
@@ -158,3 +160,4 @@ private struct TrackRow: View {
     }
     .meshBackground()
 }
+#endif

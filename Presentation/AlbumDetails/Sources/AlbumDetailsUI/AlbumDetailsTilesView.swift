@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 31/07/2025.
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 import Models
@@ -50,3 +51,4 @@ struct AlbumDetailsTilesView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.backgroundColor)
 }
+#endif

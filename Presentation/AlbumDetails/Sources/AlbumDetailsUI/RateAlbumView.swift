@@ -5,15 +5,23 @@
 //  Created by Tomasz Wojtyniak on 02/08/2025.
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 
 struct RateAlbumView: View {
 
-    @Binding var myRating: Double
-    var onRatingFinalized: ((Double) -> Void)?
+    /// What Core holds: the stored rating, or the one being saved.
+    let rating: Double
+    /// A guest's stars go to Core too, which asks them to sign in: no "Saved" for them.
+    let canSave: Bool
+    let onRate: (Double) -> Void
 
+    /// The stars under a finger that has not let go yet (decision 14).
+    @State private var preview: Double?
     @State private var showSavedFlash: Bool = false
+
+    private var myRating: Double { preview ?? rating }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -42,7 +50,7 @@ struct RateAlbumView: View {
                 }
             }
 
-            StarRatingView(rating: $myRating, onRatingFinalized: finalize)
+            StarRatingView(rating: Binding(get: { myRating }, set: { preview = $0 }), onRatingFinalized: finalize)
                 .padding(.vertical, Spacing.xxs)
 
             if showSavedFlash {
@@ -59,11 +67,13 @@ struct RateAlbumView: View {
         .roundedMaterialBackground()
     }
 
-    /// Pushes the finalized value up (0 means remove) and flashes a confirmation.
-    /// Optimistic: the flash fires before the write resolves. A failed write rolls
-    /// the stars back in `AlbumDetailsDataModel.saveAlbumRating`.
+    /// Sends the final value to Core (0 means remove) and flashes a confirmation.
+    /// Optimistic: the flash fires before the write resolves; a failed write rolls the
+    /// stars back in `AlbumDetailsViewModel`.
     private func finalize(_ value: Double) {
-        onRatingFinalized?(value)
+        onRate(value)
+        preview = nil
+        guard canSave else { return }
         withAnimation(AppAnimation.quick) {
             showSavedFlash = true
         }
@@ -78,9 +88,10 @@ struct RateAlbumView: View {
 
 #Preview {
     VStack {
-        RateAlbumView(myRating: .constant(8.5))
+        RateAlbumView(rating: 8.5, canSave: true) { _ in }
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.backgroundColor)
 }
+#endif
