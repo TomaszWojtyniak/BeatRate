@@ -88,6 +88,8 @@ public final class SearchViewModel: ViewModel {
         case .recentsLoaded(let albums):
             state.recents = albums
         case .viewAction(.query(let query)):
+            // SwiftUI may write the same text back; the old view only reacted to a change.
+            guard query != state.query else { return }
             state.query = query
             searching?.cancel()
             guard !query.isEmpty else {
@@ -101,6 +103,8 @@ public final class SearchViewModel: ViewModel {
                 try? await Task.sleep(for: debounce)
                 guard !Task.isCancelled else { return }
                 let results = try? await search.search(searchTerm: query)
+                // Cancelled while on the wire: a newer query owns the screen, even one with the same text.
+                guard !Task.isCancelled else { return }
                 send(message: .results(query: query, results))
             }
             pending = searching
@@ -114,6 +118,7 @@ public final class SearchViewModel: ViewModel {
                 analytics.log(.search(albumCount: state.albums.count, artistCount: state.artists.count))
             }
         case .viewAction(.scope(let scope)):
+            guard scope != state.scope else { return }
             state.scope = scope
             analytics.log(.searchScopeChanged(scope: scope.rawValue))
         case .viewAction(.openAlbum(let id, let source)):
@@ -130,6 +135,8 @@ public final class SearchViewModel: ViewModel {
             analytics.log(.artistTap(artistId: id))
             pending = Task { [openArtist] in openArtist(id) }
         case .viewAction(.askToClearRecents):
+            // Nothing to clear: no alert, which nothing on screen would draw.
+            guard !state.recents.isEmpty else { return }
             pending = Task { [askToClearRecents] in askToClearRecents() }
         case .clearConfirmed:
             analytics.log(.recentClearConfirm)

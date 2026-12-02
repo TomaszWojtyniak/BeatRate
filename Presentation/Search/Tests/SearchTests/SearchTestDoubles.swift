@@ -43,11 +43,19 @@ func makeAnalytics() -> (AnalyticsManager, StubAnalyticsBackend) {
 final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCaseProtocol, SaveRecentAlbumUseCaseProtocol, ClearRecentAlbumsUseCaseProtocol {
     var results: [String: MusicSearchResults] = [:]
     var failingTerms: Set<String> = []
+    /// How long each call takes, in call order. Like a network request, a call runs to its end
+    /// and only then throws if it was cancelled meanwhile.
+    var delays: [Duration] = []
     var recents: [AppleMusicAlbumData] = []
     private(set) var searchedTerms: [String] = []
 
     func search(searchTerm: String) async throws -> MusicSearchResults {
         searchedTerms.append(searchTerm)
+        if searchedTerms.count <= delays.count {
+            let delay = delays[searchedTerms.count - 1]
+            await Task.detached { try? await Task.sleep(for: delay) }.value   // a cancel does not stop the wire
+            try Task.checkCancellation()
+        }
         if failingTerms.contains(searchTerm) { throw StubError() }
         return results[searchTerm] ?? .empty
     }

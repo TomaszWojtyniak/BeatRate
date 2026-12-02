@@ -40,15 +40,44 @@ struct SearchViewModelTests {
     // MARK: Searching
 
     @Test func `a query waits before searching`() async {
-        let viewModel = viewModel(debounce: .milliseconds(200))
+        let viewModel = viewModel(debounce: .seconds(10))
 
         viewModel.send(action: .query("drake"))
-        #expect(viewModel.state.isSearching)
-        try? await Task.sleep(for: .milliseconds(50))
+        await Task.yield()
 
+        #expect(viewModel.state.isSearching)
         #expect(useCases.searchedTerms.isEmpty)
+    }
+
+    // Typing "a", "ab", back to "a": the first search is cancelled and must not report an
+    // empty answer for the "a" now on screen.
+    @Test func `a cancelled search never reports an empty answer`() async {
+        useCases.results["a"] = MusicSearchResults(albums: [Self.album("a1")], artists: [])
+        useCases.delays = [.milliseconds(100), .milliseconds(10), .milliseconds(300)]
+        let viewModel = viewModel()
+
+        viewModel.send(action: .query("a"))
+        try? await Task.sleep(for: .milliseconds(20))
+        viewModel.send(action: .query("ab"))
+        try? await Task.sleep(for: .milliseconds(20))
+        viewModel.send(action: .query("a"))
+        try? await Task.sleep(for: .milliseconds(120))
+
+        #expect(viewModel.state.isSearching)
         await viewModel.settled()
+        #expect(viewModel.state.albums.map(\.id) == ["a1"])
+    }
+
+    @Test func `the same query or scope again changes nothing`() async {
+        let viewModel = await searched()
+
+        viewModel.send(action: .query("drake"))
+        viewModel.send(action: .scope(.albums))
+        await viewModel.settled()
+
         #expect(useCases.searchedTerms == ["drake"])
+        #expect(!viewModel.state.isSearching)
+        #expect(!backend.events.contains { $0.name == "search_scope_changed" })
     }
 
     @Test func `typing again cancels the search in flight`() async {
@@ -185,6 +214,15 @@ struct SearchViewModelTests {
 
         #expect(requests.alerts == 1)
         #expect(viewModel.state.recents.count == 1)
+    }
+
+    @Test func `asking to clear no recents raises no alert`() async {
+        let viewModel = viewModel()
+
+        viewModel.send(action: .askToClearRecents)
+        await viewModel.settled()
+
+        #expect(requests.alerts == 0)
     }
 
     @Test func `clearing recents logs the confirmation and empties them`() async {
