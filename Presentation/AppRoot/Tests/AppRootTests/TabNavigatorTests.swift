@@ -120,15 +120,19 @@ struct TabNavigatorTests {
     }
 
     @Test func `the node walks the selected tab's stack and lends selectTab and goBack`() async {
-        let tabs = Harness().tabNavigator()
+        let harness = Harness()
+        let tabs = harness.tabNavigator()
         let session = IntrospectionSession(root: tabs)
+        tabs.cameIntoView()
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
 
         #expect(session.handle("ls").hasPrefix("Home\n"))
-        #expect(session.handle("ls").hasSuffix("actions OpenAlbum {id}, goBack, selectTab {tab}"))
+        #expect(session.handle("ls").hasSuffix("goBack, selectTab {tab}"))
 
-        #expect(session.handle(#"do OpenAlbum {"id":"1440935467"}"#) == "ok")
+        #expect(session.handle(#"do OpenAlbum {"id":"1"}"#) == "ok")
+        await eventually { session.handle("ls").hasPrefix("AlbumDetails\n") }
         #expect(session.handle("ls").hasPrefix("AlbumDetails\n"))
-        #expect(session.handle("ls").contains(#"{"albumId":"1440935467"}"#))
+        #expect(session.handle("ls").contains(#"{"albumId":"1"}"#))
 
         #expect(session.handle("do OpenArtist") == "ok")
         #expect(session.handle("ls").hasPrefix("ArtistDetails\n"))
@@ -168,14 +172,109 @@ struct TabNavigatorTests {
     @Test func `pushed screens show what they hold`() {
         let tabs = Harness().tabNavigator()
         let section = HomeSection(name: "New", albums: [])
-        tabs.home.push(.legacy(LegacyScreen(.sectionGrid(section, source: .home))))
+        tabs.home.send(action: .open(.sectionGrid(section, source: .home)))
         let session = IntrospectionSession(root: tabs)
 
         #expect(session.handle("ls").hasPrefix("SectionGrid\n"))
-        #expect(session.handle("ls").contains(#"{"section":"New"}"#))
+        #expect(session.handle("ls").contains(#""title":{"named":{"name":"New"}}"#))
 
         tabs.home.push(.legacy(LegacyScreen(.artist(id: "a1"))))
         #expect(session.handle("ls").contains(#"{"artistId":"a1"}"#))
+    }
+
+    @Test func `home loads once the tabs come into view`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        await tabs.settled()
+        #expect(harness.home.fetchCount == 0)
+
+        tabs.cameIntoView()
+        await eventually { harness.home.fetchCount == 1 }
+
+        guard case .home(let home) = tabs.home.state.root else { Issue.record("home is not a view model"); return }
+        await eventually { home.state.phase == .ready }
+        #expect(home.state.phase == .ready)
+        #expect(harness.home.fetchCount == 1)
+    }
+
+    @Test func `going back to home loads the feed again`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        _ = session.handle(#"do OpenAlbum {"id":"1"}"#)
+        await eventually { tabs.home.state.path.count == 1 }
+        tabs.home.send(action: .goBack)
+        await eventually { harness.home.fetchCount == 2 }
+
+        #expect(harness.home.fetchCount == 2)
+    }
+
+    @Test func `home behind the no-access screen does not load until access returns`() async {
+        let harness = Harness(consent: true)
+        harness.app.musicAccess = false
+        let tabs = harness.tabNavigator()
+        await eventually { !tabs.state.hasMusicAccess }
+        tabs.cameIntoView()
+        await tabs.settled()
+        #expect(harness.home.fetchCount == 0)
+
+        harness.app.musicAccess = true
+        tabs.send(action: .sceneBecameActive)
+        await eventually { harness.home.fetchCount == 1 }
+
+        #expect(harness.home.fetchCount == 1)
+    }
+
+    @Test func `ls shows Home with its own actions`() async {
+        let harness = Harness(consent: true)
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        await eventually { harness.home.fetchCount == 1 }
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        let listing = session.handle("ls")
+        #expect(listing.hasPrefix("Home\n"))
+        #expect(listing.hasSuffix("actions OpenAlbum {id}, SeeAll {section}, Refresh, Retry, goBack, selectTab {tab}"))
+    }
+
+    @Test(arguments: [
+        (LegacyScreen.Kind.search, "search"),
+        (.account, "account"),
+        (.accountGuest, "account_guest"),
+    ])
+    func `first screens log their own screen view`(kind: LegacyScreen.Kind, screen: String) {
+        let parameters = Route.legacy(LegacyScreen(kind)).screenView.parameters as? [String: String]
+        #expect(parameters?["screen_name"] == screen)
+    }
+
+    @Test func `see all on home opens the section's grid`() async {
+        let harness = Harness()
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        #expect(session.handle(#"do SeeAll {"section":"New Releases"}"#) == "ok")
+        await eventually { tabs.home.state.path.count == 1 }
+
+        guard case .sectionGrid(let grid) = tabs.home.top else { Issue.record("no grid on top"); return }
+        #expect(grid.state.analyticsName == "New Releases")
+        #expect(grid.state.source == .home)
+    }
+
+    @Test func `search opens an album by id and the album its artist`() {
+        let tabs = Harness().tabNavigator()
+        let session = IntrospectionSession(root: tabs)
+        tabs.send(action: .selectTab(.search))
+
+        #expect(session.handle(#"do OpenAlbum {"id":"9"}"#) == "ok")
+        #expect(tabs.search.top.kind == .albumById("9"))
+        #expect(session.handle("do OpenArtist") == "ok")
+        #expect(tabs.search.top.kind == .artistOfAlbum(albumId: "9"))
     }
 
     @Test func `an unknown tab is refused with the list of tabs`() {
@@ -209,7 +308,7 @@ struct TabNavigatorTests {
         }
 
         tabs.cameIntoView()
-        await eventually { harness.backend.screens.count == 1 }
+        await eventually { harness.backend.screens.count == 1 && session.handle("ls").contains(#""phase":"ready""#) }
         await step(#"do OpenAlbum {"id":"1"}"#, screens: 2)
         await step("do goBack", screens: 3)
         await step(#"do selectTab {"tab":"search"}"#, screens: 4)
@@ -233,15 +332,11 @@ struct TabNavigatorTests {
         #expect(harness.backend.screens.suffix(2) == ["search", "album_details"])
     }
 
-    private static func kind(_ name: String) -> LegacyScreen.Kind {
+    private static func destination(_ name: String) -> Destination {
         let section = HomeSection(name: "Nowości", analyticsName: "New Releases", albums: [])
         let album = AlbumModel(id: "7", appleMusicAlbumData: AppleMusicAlbumData(
             id: "7", title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
         return switch name {
-        case "home": .home
-        case "search": .search
-        case "account": .account
-        case "accountGuest": .accountGuest
         case "sectionGrid": .sectionGrid(section, source: .account)
         case "album": .album(album)
         case "albumById": .albumById("9")
@@ -251,10 +346,6 @@ struct TabNavigatorTests {
     }
 
     @Test(arguments: [
-        ("home", ["screen_name": "home"]),
-        ("search", ["screen_name": "search"]),
-        ("account", ["screen_name": "account"]),
-        ("accountGuest", ["screen_name": "account_guest"]),
         ("sectionGrid", ["screen_name": "section_grid", "section": "New Releases", "source": "account"]),
         ("album", ["screen_name": "album_details", "album_id": "7"]),
         ("albumById", ["screen_name": "album_details", "album_id": "9"]),
@@ -267,7 +358,8 @@ struct TabNavigatorTests {
         tabs.cameIntoView()
         await eventually { harness.backend.screens == ["home"] }
 
-        tabs.home.send(action: .open(Self.kind(kind)))
+        await eventually { harness.home.fetchCount == 1 }
+        tabs.home.send(action: .open(Self.destination(kind)))
         await eventually { harness.backend.screenViews.count == 2 }
 
         let logged = harness.backend.screenViews.last?.filter { $0.key != "screen_class" }

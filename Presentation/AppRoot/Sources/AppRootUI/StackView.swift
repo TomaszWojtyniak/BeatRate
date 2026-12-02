@@ -10,7 +10,7 @@ import AppRoot
 import ArtistDetails
 import CoreUI
 import Foundation
-import Home
+import HomeUI
 import Search
 import SwiftUI
 
@@ -46,19 +46,24 @@ struct StackView: View {
     }
 
     @ViewBuilder private func screen(_ route: Route) -> some View {
-        switch route.kind {
-        case .home:
-            HomeView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .home)) })
+        switch route {
+        case .home(let home): HomeView(viewModel: home)
+        case .sectionGrid(let grid):
+            SectionAlbumsGridView(name: grid.state.title.text, albums: grid.state.albums) {
+                grid.send(action: .openAlbum(id: $0.id))
+            }
+        case .legacy(let screen): legacy(screen.kind)
+        }
+    }
+
+    @ViewBuilder private func legacy(_ kind: LegacyScreen.Kind) -> some View {
+        switch kind {
         case .search:
             SearchView(onOpenAlbum: { open(.albumById($0)) }, onOpenArtist: { open(.artist(id: $0)) })
         case .account:
             AccountView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .account)) })
         case .accountGuest:
             AccountGuestView()
-        case .sectionGrid(let section, _):
-            SectionAlbumsGridView(name: section.sectionName, albums: section.albums) {
-                navigator.send(action: .openAlbumFromGrid($0, section: section))
-            }
         case .album(let album):
             AlbumDetailsView(album: album, onOpenArtist: { open(.artistOfAlbum(albumId: $0)) })
         case .albumById(let id):
@@ -72,8 +77,16 @@ struct StackView: View {
         }
     }
 
-    private func open(_ kind: LegacyScreen.Kind) {
-        navigator.send(action: .open(kind))
+    private func open(_ destination: Destination) {
+        navigator.send(action: .open(destination))
+    }
+}
+
+private extension SectionGridViewModel.State.Title {
+    var text: String {
+        switch self {
+        case .named(let name): name
+        }
     }
 }
 
