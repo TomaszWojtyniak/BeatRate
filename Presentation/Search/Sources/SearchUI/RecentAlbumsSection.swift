@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 09/11/2025.
 //
 
+#if os(iOS)
 import SwiftUI
 import Models
 import CoreUI
@@ -14,7 +15,7 @@ struct RecentAlbumsSection: View {
     let onAlbumTap: (AppleMusicAlbumData) -> Void
     let onClear: (() -> Void)?
 
-    /// The confirmation is Core state: this section asks for it and draws it.
+    /// The confirmation is Core state: the view model asks for it, this section draws it.
     @Environment(\.presenter) private var presenter
 
     var body: some View {
@@ -36,7 +37,7 @@ struct RecentAlbumsSection: View {
 
                     if onClear != nil {
                         Button {
-                            presenter.showAlert(.clearRecents) { onClear?() }
+                            onClear?()
                         } label: {
                             Text(.searchRecentClear)
                                 .textStyle(.captionEmphasis, color: .accentPrimary)
@@ -87,3 +88,4 @@ struct RecentAlbumsSection: View {
         onClear: { }
     )
 }
+#endif

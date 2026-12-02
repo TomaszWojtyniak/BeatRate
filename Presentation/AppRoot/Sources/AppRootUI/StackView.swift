@@ -11,7 +11,7 @@ import ArtistDetailsUI
 import CoreUI
 import Foundation
 import HomeUI
-import Search
+import SearchUI
 import SwiftUI
 
 /// Navigation state lives in Core. SwiftUI mirrors it and reports swipe-backs; screens never
@@ -48,6 +48,7 @@ struct StackView: View {
     @ViewBuilder private func screen(_ route: Route) -> some View {
         switch route {
         case .home(let home): HomeView(viewModel: home)
+        case .search(let search): SearchView(viewModel: search)
         case .album(let album): AlbumDetailsView(viewModel: album)
         case .artist(let artist): ArtistDetailsView(viewModel: artist)
         case .sectionGrid(let grid):
@@ -60,8 +61,6 @@ struct StackView: View {
 
     @ViewBuilder private func legacy(_ kind: LegacyScreen.Kind) -> some View {
         switch kind {
-        case .search:
-            SearchView(onOpenAlbum: { open(.albumById($0)) }, onOpenArtist: { open(.artist(id: $0)) })
         case .account:
             AccountView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .account)) })
         case .accountGuest:

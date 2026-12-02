@@ -11,7 +11,7 @@ struct StackNavigatorTests {
     private let harness = Harness(consent: true)
 
     private func stack(_ focus: Focus) -> StackNavigator {
-        StackNavigator(root: .legacy(LegacyScreen(.search)), screens: harness.screens) { focus.routes.append($0) }
+        StackNavigator(root: .legacy(LegacyScreen(.accountGuest)), screens: harness.screens) { focus.routes.append($0) }
     }
 
     private static let album = Route.legacy(LegacyScreen(.account))

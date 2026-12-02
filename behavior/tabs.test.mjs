@@ -54,6 +54,7 @@ test('each tab keeps its own stack', async (t) => {
 
   await s.do({ action: 'OpenAlbum', payload: { id: '1440935467' }, expectation: named('AlbumDetails') });
   await s.do({ action: 'selectTab', payload: { tab: 'search' }, expectation: named('Search') });
+  await s.do({ action: 'Query', payload: { text: 'daft' }, expectation: ({ state }) => assert.equal(state.albums.length, 2) });
   await s.do({ action: 'OpenAlbum', payload: { id: '1' }, expectation: ({ state }) => assert.equal(state.albumId, '1') });
   await s.do({
     action: 'selectTab',

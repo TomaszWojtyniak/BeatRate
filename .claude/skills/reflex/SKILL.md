@@ -44,7 +44,8 @@ printf 'ls\n' | nc -w 1 127.0.0.1 7777
 - `SectionGrid` (`OpenAlbum {id}`): `title` (`{"named":{"name":…}}` or `{"artist":{"kind":…}}`), `analyticsName`, `source`, `albums`.
 - `AlbumDetails` (`Rate {rating}`, `OpenArtist`, `ToggleTracklist {expanded}`, `Play`, `Retry`): `albumId`, `phase`, `myRating`, `savedRating`, `hasLoadedRating`, `saves`, `isLoggedIn`, `player`, `playUrl`. A guest's `Rate` opens `LoginPrompt` with `reason: "rating"`.
 - `ArtistDetails` (`OpenAlbum {id}`, `SeeAll {section}` with `latestRelease`/`albums`/`singles`, `Retry`): `source` (`{"artistId":…}` or `{"albumId":…}`), `phase`, `artist`, `sections`.
-- Not yet migrated (phase 5), legacy leaves without state: `Search` (lends `OpenAlbum {id}`), `Account`, `AccountGuest`.
+- `Search` (`Query {text}`, `Scope {scope}`, `OpenAlbum {id}`, `OpenArtist {id}`, `ClearRecents`): `query`, `scope`, `isSearching`, `albums`, `artists`, `recents`. Results arrive 500 ms after the last `Query`; `OpenAlbum` opens from the results, or from the recents while the query is empty; `ClearRecents` raises the `ClearRecents` alert, whose `Confirm` clears.
+- Not yet migrated (phase 5), legacy leaves without state: `Account`, `AccountGuest`.
 
 Navigation is Core state: a push is a `Route` on a `StackNavigator`, a sheet or alert an `AppSheet` / `AppAlert` (CoreApp) on the `TabNavigator`. Screen views are logged when a route comes on top or a sheet is presented, not from `onAppear`.
 
@@ -62,6 +63,7 @@ JSON files in `behavior/fixtures/`, merged in order: later files win leaf by lea
 | `music.authorization`, `music.answer` | Apple Music access before / after the system prompt: `notDetermined`, `denied`, `restricted`, `authorized` (default) |
 | `music.subscription`, `music.albums.<id>` | subscription flag; catalog albums (`title`/`artist` must match `db`) |
 | `music.artists.<id>`, `music.albumArtists.<albumId>` | catalog artists; which artist an album belongs to (for `OpenArtist` on an album) |
+| `music.search.<term>` | what a search for exactly that term finds: `{"albums": [...], "artists": [...]}` |
 | `device.firebaseUid`, `device.keychain.appleUserID`, `device.appleIDState` | Firebase session, Keychain Apple ID, `authorized`/`revoked`/`notFound`/`transferred` |
 | `device.loggedInUserId`, `device.defaults` | the SwiftData login row; UserDefaults (`analyticsConsent`, `mainMusicPlayer.<uid>`) |
 | `timing.retryDelayMs` | the splash's retry delay (default 0) |

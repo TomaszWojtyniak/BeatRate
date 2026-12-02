@@ -20,6 +20,7 @@ extension StackNavigator: IntrospectionProviding {
             switch navigator.top {
             case .legacy(let screen): LegacyNode(screen: screen, stack: navigator)
             case .home(let home): home.introspectionNode
+            case .search(let search): search.introspectionNode
             case .sectionGrid(let grid): grid.introspectionNode
             case .album(let album): album.introspectionNode
             case .artist(let artist): artist.introspectionNode
@@ -36,7 +37,6 @@ private struct LegacyNode: IntrospectionNode {
 
     var name: String {
         switch screen.kind {
-        case .search: "Search"
         case .account: "Account"
         case .accountGuest: "AccountGuest"
         }
@@ -45,17 +45,5 @@ private struct LegacyNode: IntrospectionNode {
     /// Their state lives in their old data models until phase 5.
     var state: any Encodable { [String: String]() }
 
-    var actions: [IntrospectionAction] {
-        switch screen.kind {
-        case .search:
-            [IntrospectionAction("OpenAlbum", input: AlbumIdInput.self) { stack.send(action: .open(.albumById($0.id))) }]
-        case .account, .accountGuest:
-            []
-        }
-    }
-}
-
-nonisolated struct AlbumIdInput: IntrospectionInput {
-    let id: String
-    static let fields = ["id"]
+    var actions: [IntrospectionAction] { [] }
 }

@@ -308,8 +308,7 @@ struct TabNavigatorTests {
     }
 
     @Test(arguments: [
-        (LegacyScreen.Kind.search, "search"),
-        (.account, "account"),
+        (LegacyScreen.Kind.account, "account"),
         (.accountGuest, "account_guest"),
     ])
     func `first screens log their own screen view`(kind: LegacyScreen.Kind, screen: String) {
@@ -336,8 +335,11 @@ struct TabNavigatorTests {
         let tabs = Harness().tabNavigator()
         let session = IntrospectionSession(root: tabs)
         tabs.send(action: .selectTab(.search))
+        #expect(session.handle(#"do Query {"text":"nine"}"#) == "ok")
+        await eventually { session.handle("ls").contains(#""isSearching":false"#) && session.handle("ls").contains(#""id":"9""#) }
 
         #expect(session.handle(#"do OpenAlbum {"id":"9"}"#) == "ok")
+        await eventually { if case .album = tabs.search.top { true } else { false } }
         guard case .album(let album) = tabs.search.top else { Issue.record("no album on top"); return }
         #expect(album.state.albumId == "9")
         await eventually { album.state.phase == .ready }
@@ -345,6 +347,70 @@ struct TabNavigatorTests {
         await eventually { if case .artist = tabs.search.top { true } else { false } }
         guard case .artist(let artist) = tabs.search.top else { Issue.record("no artist on top"); return }
         #expect(artist.state.source == .albumId("9"))
+    }
+
+    @Test func `search opens an artist it found`() async {
+        let tabs = Harness().tabNavigator()
+        let session = IntrospectionSession(root: tabs)
+        tabs.send(action: .selectTab(.search))
+        #expect(session.handle(#"do Query {"text":"drake"}"#) == "ok")
+        await eventually { session.handle("ls").contains(#""isSearching":false"#) && session.handle("ls").contains(#""name":"Artist""#) }
+
+        #expect(session.handle(#"do OpenArtist {"id":"ar"}"#) == "ok")
+        await eventually { if case .artist = tabs.search.top { true } else { false } }
+
+        guard case .artist(let artist) = tabs.search.top else { Issue.record("no artist on top"); return }
+        #expect(artist.state.source == .artistId("ar"))
+    }
+
+    @Test func `search loads its recents on its first focus`() async {
+        let harness = Harness(consent: true)
+        harness.search.recents = [StubAlbumUseCases.album("r1").appleMusicAlbumData]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+
+        tabs.send(action: .selectTab(.search))
+        guard case .search(let search) = tabs.search.state.root else { Issue.record("search is not a view model"); return }
+        await eventually { search.state.recents.count == 1 }
+
+        #expect(search.state.recents.map(\.id) == ["r1"])
+    }
+
+    @Test func `confirming clear recents reaches search`() async {
+        let harness = Harness(consent: true)
+        harness.search.recents = [StubAlbumUseCases.album("r1").appleMusicAlbumData]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.search))
+        let session = IntrospectionSession(root: tabs)
+        guard case .search(let search) = tabs.search.state.root else { Issue.record("search is not a view model"); return }
+        await eventually { search.state.recents.count == 1 }
+
+        #expect(session.handle("do ClearRecents") == "ok")
+        await eventually { tabs.state.alert == .clearRecents }
+        #expect(session.handle("ls").hasPrefix("ClearRecents\n"))
+        #expect(session.handle("do Confirm") == "ok")
+        await eventually { search.state.recents.isEmpty }
+
+        #expect(harness.search.recents.isEmpty)
+    }
+
+    @Test func `cancelling clear recents keeps them`() async {
+        let harness = Harness(consent: true)
+        harness.search.recents = [StubAlbumUseCases.album("r1").appleMusicAlbumData]
+        let tabs = harness.tabNavigator()
+        tabs.cameIntoView()
+        tabs.send(action: .selectTab(.search))
+        guard case .search(let search) = tabs.search.state.root else { Issue.record("search is not a view model"); return }
+        await eventually { search.state.recents.count == 1 }
+
+        search.send(action: .askToClearRecents)
+        await eventually { tabs.state.alert == .clearRecents }
+        tabs.send(action: .cancelAlert)
+        await tabs.settled()
+
+        #expect(tabs.state.alert == nil)
+        #expect(search.state.recents.count == 1)
     }
 
     @Test func `an unknown tab is refused with the list of tabs`() {

@@ -74,6 +74,15 @@ struct EdgesFixturesTests {
         #expect(try await edges.musicKit.fetchArtistData(forAlbumId: "1440935467")?.albums?.first?.title == "Discovery")
     }
 
+    @Test func `a search answers from the music section by its term`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(
+            #"{"music":{"search":{"daft":{"albums":[\#(Sample.discoveryAlbum)],"artists":[]}}}}"#))
+
+        let results = try await edges.musicKit.search(searchTerm: "daft")
+        #expect(results.albums.map(\.title) == ["Discovery"])
+        #expect(results.artists.isEmpty)
+    }
+
     @Test func `album data is refused while music access is not authorized`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"music":{"authorization":"denied","albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))

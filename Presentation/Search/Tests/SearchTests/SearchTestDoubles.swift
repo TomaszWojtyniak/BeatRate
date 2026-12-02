@@ -2,6 +2,7 @@ import Analytics
 import Foundation
 import Models
 import SearchUse
+@testable import Search
 
 struct StubError: Error {}
 
@@ -54,4 +55,22 @@ final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCase
     func fetchRecentAlbums() async -> [AppleMusicAlbumData] { recents }
     func save(album: AppleMusicAlbumData) async { recents.insert(album, at: 0) }
     func clearAll() async { recents = [] }
+}
+
+/// What the search screen asked for, in order.
+final class SearchRequests {
+    var albums: [String] = []
+    var artists: [String] = []
+    var alerts = 0
+}
+
+extension SearchViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
 }
