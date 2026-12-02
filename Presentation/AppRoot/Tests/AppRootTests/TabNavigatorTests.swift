@@ -18,7 +18,7 @@ struct TabNavigatorTests {
 
     @Test func `tapping the selected tab again pops its stack to the first screen`() async {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.artist(id: "1"))))
+        tabs.home.push(.legacy(LegacyScreen(.account)))
 
         tabs.send(action: .selectTab(.home))
 
@@ -41,7 +41,7 @@ struct TabNavigatorTests {
         let harness = Harness()
         let tabs = harness.tabNavigator()
         #expect(tabs.account.state.root.kind == .accountGuest)
-        tabs.account.push(.legacy(LegacyScreen(.artist(id: "1"))))
+        tabs.account.push(.legacy(LegacyScreen(.account)))
 
         harness.session.update(isLoggedIn: true)
         await eventually { tabs.account.state.root.kind == .account }
@@ -151,7 +151,7 @@ struct TabNavigatorTests {
 
     @Test func `the tab bar and the stack show their own state`() {
         let tabs = Harness().tabNavigator()
-        tabs.home.push(.legacy(LegacyScreen(.artist(id: "1"))))
+        tabs.home.push(.legacy(LegacyScreen(.account)))
 
         #expect(tabs.introspectionNode.name == "TabBar")
         #expect(tabs.introspectionNode.state as? TabNavigator.State == tabs.state)
@@ -168,8 +168,9 @@ struct TabNavigatorTests {
 
         #expect(session.handle("ls").contains(#""albumId":"7""#))
         #expect(session.handle("do OpenArtist") == "ok")
-        await eventually { tabs.home.top.kind == .artistOfAlbum(albumId: "7") }
-        #expect(tabs.home.top.kind == .artistOfAlbum(albumId: "7"))
+        await eventually { if case .artist = tabs.home.top { true } else { false } }
+        guard case .artist(let artist) = tabs.home.top else { Issue.record("no artist on top"); return }
+        #expect(artist.state.source == .albumId("7"))
     }
 
     @Test func `signing out reaches the albums on every stack`() async {
@@ -198,8 +199,35 @@ struct TabNavigatorTests {
         #expect(session.handle("ls").hasPrefix("SectionGrid\n"))
         #expect(session.handle("ls").contains(#""title":{"named":{"name":"New"}}"#))
 
-        tabs.home.push(.legacy(LegacyScreen(.artist(id: "a1"))))
-        #expect(session.handle("ls").contains(#"{"artistId":"a1"}"#))
+        tabs.home.send(action: .open(.artist(id: "a1")))
+        #expect(session.handle("ls").contains(#""source":{"artistId":"a1"}"#))
+    }
+
+    @Test func `an album on an artist opens it`() async {
+        let tabs = Harness().tabNavigator()
+        tabs.home.send(action: .open(.artist(id: "a1")))
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        #expect(session.handle(#"do OpenAlbum {"id":"1"}"#) == "ok")
+        await eventually { session.handle("ls").hasPrefix("AlbumDetails\n") }
+
+        #expect(session.handle("ls").contains(#""albumId":"1""#))
+    }
+
+    @Test func `see all on an artist opens a grid named by its kind`() async {
+        let tabs = Harness().tabNavigator()
+        tabs.home.send(action: .open(.artist(id: "a1")))
+        let session = IntrospectionSession(root: tabs)
+        await eventually { session.handle("ls").contains(#""phase":"ready""#) }
+
+        #expect(session.handle(#"do SeeAll {"section":"albums"}"#) == "ok")
+        await eventually { session.handle("ls").hasPrefix("SectionGrid\n") }
+
+        let listing = session.handle("ls")
+        #expect(listing.contains(#""title":{"artist":{"kind":"albums"}}"#))
+        #expect(listing.contains(#""source":"artist_details""#))
+        #expect(listing.contains(#""analyticsName":"Albums""#))
     }
 
     @Test func `home loads once the tabs come into view`() async {
@@ -296,8 +324,9 @@ struct TabNavigatorTests {
         #expect(album.state.albumId == "9")
         await eventually { album.state.phase == .ready }
         #expect(session.handle("do OpenArtist") == "ok")
-        await eventually { tabs.search.top.kind == .artistOfAlbum(albumId: "9") }
-        #expect(tabs.search.top.kind == .artistOfAlbum(albumId: "9"))
+        await eventually { if case .artist = tabs.search.top { true } else { false } }
+        guard case .artist(let artist) = tabs.search.top else { Issue.record("no artist on top"); return }
+        #expect(artist.state.source == .albumId("9"))
     }
 
     @Test func `an unknown tab is refused with the list of tabs`() {

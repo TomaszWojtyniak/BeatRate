@@ -5,6 +5,7 @@ import Composition
 import CoreApp
 import FirebaseService
 import HomeUseCases
+import ArtistUseCase
 import Foundation
 import Models
 import MusicKitService
@@ -106,6 +107,7 @@ final class Harness {
     let app = StubAppUseCase()
     let home = StubHomeUseCases()
     let albums = StubAlbumUseCases()
+    let artists = StubArtistUseCase()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -135,7 +137,7 @@ final class Harness {
     }
 
     var screens: Screens {
-        Screens(getHome: home, setHome: home, details: albums, albumById: albums, session: session, players: players,
+        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -260,4 +262,13 @@ final class StubAlbumUseCases: GetAlbumDetailsUseCaseProtocol, GetAlbumByIdUseCa
             id: id, title: "T", artist: "A", coverUrl: nil, releaseDate: nil, genre: nil,
             appleMusicUrl: URL(string: "https://music.apple.com/album/\(id)")), firebaseAlbumData: nil)
     }
+}
+
+/// Every artist has one album, "1".
+final class StubArtistUseCase: GetArtistDetailsUseCaseProtocol {
+    func fetchArtist(byId artistId: String) async throws -> AppleMusicArtistData { Self.artist }
+    func fetchArtist(forAlbumId albumId: String) async throws -> AppleMusicArtistData { Self.artist }
+
+    static let artist = AppleMusicArtistData(id: "ar", name: "Artist", imageUrl: nil, genres: [], appleMusicUrl: nil,
+                                             albums: [StubAlbumUseCases.album("1").appleMusicAlbumData])
 }

@@ -12,7 +12,7 @@ public struct Fixtures {
     /// Every key a fixture may set; `/*` takes any subtree.
     static let allowed: Set<String> = [
         "db/*", "dbFailures/reads", "dbFailures/writes", "dbDelayMs", "dbWriteDelayMs",
-        "music/authorization", "music/answer", "music/subscription", "music/albums/*",
+        "music/authorization", "music/answer", "music/subscription", "music/albums/*", "music/artists/*", "music/albumArtists/*",
         "device/firebaseUid", "device/keychain/appleUserID", "device/appleIDState", "device/loggedInUserId", "device/defaults/*",
         "timing/retryDelayMs",
     ]

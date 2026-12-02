@@ -4,6 +4,7 @@
 //
 
 import Analytics
+import ArtistDetails
 import Models
 import Observation
 
@@ -15,6 +16,8 @@ public final class SectionGridViewModel: ViewModel {
         public enum Title: Encodable, Equatable {
             /// A section's own name, already in the user's language.
             case named(name: String)
+            /// A group of an artist's discography.
+            case artist(kind: ArtistSection.Kind)
         }
 
         public var title: Title

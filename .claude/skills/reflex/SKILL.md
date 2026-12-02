@@ -55,6 +55,7 @@ JSON files in `behavior/fixtures/`, merged in order: later files win leaf by lea
 | `dbFailures.reads` / `.writes`, `dbDelayMs`, `dbWriteDelayMs` | failing paths (exact), delay of every RTDB call, delay of writes only |
 | `music.authorization`, `music.answer` | Apple Music access before / after the system prompt: `notDetermined`, `denied`, `restricted`, `authorized` (default) |
 | `music.subscription`, `music.albums.<id>` | subscription flag; catalog albums (`title`/`artist` must match `db`) |
+| `music.artists.<id>`, `music.albumArtists.<albumId>` | catalog artists; which artist an album belongs to (for `OpenArtist` on an album) |
 | `device.firebaseUid`, `device.keychain.appleUserID`, `device.appleIDState` | Firebase session, Keychain Apple ID, `authorized`/`revoked`/`notFound`/`transferred` |
 | `device.loggedInUserId`, `device.defaults` | the SwiftData login row; UserDefaults (`analyticsConsent`, `mainMusicPlayer.<uid>`) |
 | `timing.retryDelayMs` | the splash's retry delay (default 0) |

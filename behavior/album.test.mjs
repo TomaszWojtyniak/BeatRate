@@ -103,3 +103,36 @@ test('a guest rating is asked to sign in', async (t) => {
     },
   });
 });
+
+test('an album opens its artist and an album from the artist', async (t) => {
+  const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
+  await openAlbum(s);
+
+  await s.do({
+    action: 'OpenArtist',
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'ArtistDetails');
+      assert.equal(state.phase, 'ready');
+      assert.equal(state.artist.name, 'Daft Punk');
+      assert.deepEqual(state.sections.map((section) => section.kind), ['latestRelease', 'albums']);
+    },
+  });
+  await s.do({
+    action: 'OpenAlbum',
+    payload: { id: '1' },
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'AlbumDetails');
+      assert.equal(state.albumId, '1');
+    },
+  });
+  await s.do({ action: 'goBack', expectation: ({ name }) => assert.equal(name, 'ArtistDetails') });
+  await s.do({
+    action: 'SeeAll',
+    payload: { section: 'albums' },
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'SectionGrid');
+      assert.deepEqual(state.title, { artist: { kind: 'albums' } });
+      assert.equal(state.source, 'artist_details');
+    },
+  });
+});

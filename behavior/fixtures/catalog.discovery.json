@@ -44,6 +44,48 @@
         "releaseDate": null,
         "genre": "Electronic"
       }
+    },
+    "artists": {
+      "5468295": {
+        "id": "5468295",
+        "name": "Daft Punk",
+        "imageUrl": null,
+        "genres": [
+          "Electronic"
+        ],
+        "appleMusicUrl": null,
+        "albums": [
+          {
+            "id": "1440935467",
+            "title": "Discovery",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic"
+          },
+          {
+            "id": "1",
+            "title": "Homework",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic"
+          }
+        ],
+        "singles": null,
+        "latestRelease": {
+          "id": "1440935467",
+          "title": "Discovery",
+          "artist": "Daft Punk",
+          "coverUrl": null,
+          "releaseDate": null,
+          "genre": "Electronic"
+        }
+      }
+    },
+    "albumArtists": {
+      "1440935467": "5468295",
+      "1": "5468295"
     }
   }
 }
