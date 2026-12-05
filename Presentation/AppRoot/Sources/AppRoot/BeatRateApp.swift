@@ -14,7 +14,6 @@ public final class BeatRateApp: IntrospectionProviding {
 
     public init(edges: Edges) {
         graph = Graph(edges: edges)   // installs the crash backend first, then builds every object once
-        Graph.current = graph         // ponytail: only for legacy DataModels; phase 6 removes it
         navigator = AppNavigator(graph: graph)
     }
 

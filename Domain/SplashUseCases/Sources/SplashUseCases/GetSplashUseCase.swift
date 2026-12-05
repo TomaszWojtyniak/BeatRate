@@ -175,7 +175,7 @@ public actor GetSplashUseCase: GetSplashUseCaseProtocol {
     /// Authoritative login state, read straight from local storage.
     ///
     /// Splash needs this rather than the mirrored `SessionManager.isLoggedIn`,
-    /// because splash's own `.task` races `AppDataModel.checkInitialLoginStatus()`
+    /// because the splash starts while `AppNavigator` is still reading the initial login status
     /// on cold launch and would otherwise see a stale `false` for a signed-in user.
     public func isUserLoggedIn() async -> Bool {
         if await swiftDataManager.isUserLoggedIn() { return true }

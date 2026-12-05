@@ -318,10 +318,9 @@ struct AppNavigatorTests {
         #expect(navigator.state.analyticsConsent == true)
     }
 
-    @Test func `the root builds one graph, hands it to legacy screens and shows the navigator`() {
+    @Test func `the root builds one graph and shows the navigator`() {
         let app = BeatRateApp(edges: .stub())
 
-        #expect(Graph.current === app.graph)
         #expect(app.introspectionNode.name == "App")
         #expect(app.introspectionNode.state as? AppNavigator.State == app.navigator.state)
         #expect(app.navigator.state.phase == .splash)

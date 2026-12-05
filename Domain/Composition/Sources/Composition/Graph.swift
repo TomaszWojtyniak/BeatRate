@@ -22,10 +22,6 @@ import SwiftDataManager
 /// Builds the app's objects once: one instance of every service, repository and
 /// use case per process, so every screen shares the same caches and session.
 public final class Graph {
-    /// ponytail: transitional. Read only by legacy DataModels, TabBarView and
-    /// AppDelegate; phase 6 removes it once every screen gets its dependencies via init.
-    public static var current: Graph!
-
     public let analytics: AnalyticsManager
     public let session: SessionManager
     public let players: MusicPlayerManager
