@@ -64,8 +64,9 @@ public final class StackNavigator: ViewModel {
 
     func push(_ route: Route) { send(message: .push(route)) }
 
-    /// Signed in or out: the account tab starts over on its other first screen.
-    func replaceRoot(_ route: Route) { send(message: .replaceRoot(route)) }
+    /// Signed in or out: the account tab starts over on its other first screen, built with
+    /// how it opens others on this stack.
+    func replaceRoot(_ root: (_ open: @escaping (Destination) -> Void) -> Route) { send(message: .replaceRoot(root(opener.open))) }
 
     /// Tells the parent which screen is on top, as when the tab comes into view.
     func focus() {

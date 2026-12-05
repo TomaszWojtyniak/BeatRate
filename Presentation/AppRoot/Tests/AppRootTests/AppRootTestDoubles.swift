@@ -9,6 +9,7 @@ import ArtistUseCase
 import SearchUse
 import LoginUseCases
 import SettingUseCases
+import AccountUseCases
 import Foundation
 import Models
 import MusicKitService
@@ -114,6 +115,7 @@ final class Harness {
     let search = StubSearchUseCases()
     let login = StubLoginUseCases()
     lazy var settings = StubSettingsUseCases(players: players)
+    let account = StubAccountUseCases()
     let session = SessionManager()
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
@@ -145,7 +147,8 @@ final class Harness {
     var screens: Screens {
         Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
-                getSettings: settings, setSettings: settings, session: session, players: players,
+                getSettings: settings, setSettings: settings,
+                getAccount: account, setAccount: account, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -316,4 +319,36 @@ final class StubSettingsUseCases: GetSettingsUseCaseProtocol, SetSettingsUseCase
     func loadAppleMusicStatus() async throws -> Bool { true }
     func loadSpotifyStatus() async throws -> Bool { false }
     func getMainMusicPlayer() async throws -> MusicPlayer? { players.current }
+}
+
+extension Route {
+    /// The screen this route logs, for comparing roots in tests.
+    var screenName: String? { screenView.parameters["screen_name"] as? String }
+}
+
+/// A signed-in "u1" with no ratings, favorites or history.
+final class StubAccountUseCases: GetAccountUseCaseProtocol, SetAccountUseCaseProtocol {
+    var rated: [AlbumModel] = []
+    private(set) var sectionLoads = 0
+    private(set) var ratedLoads = 0
+    private(set) var recentsLoads = 0
+
+    func getCurrentUserId() async throws -> String? { "u1" }
+    func getUserRatedAlbums() async throws -> [AlbumModel] {
+        ratedLoads += 1
+        return rated
+    }
+    func getRecentlyListenedAlbums(for player: MusicPlayer) async throws -> [AlbumModel] {
+        recentsLoads += 1
+        return []
+    }
+    func getAlbumSections(recentlyListenedFor player: MusicPlayer?) async throws -> (rated: [AlbumModel]?, recentlyListened: [AlbumModel]?) {
+        sectionLoads += 1
+        return (rated, [])
+    }
+    var favorites: [AlbumModel] = []
+    private(set) var savedFavoriteIds: [[String]] = []
+
+    func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
+    func setFavoriteAlbums(albumIds: [String]) async throws { savedFavoriteIds.append(albumIds) }
 }

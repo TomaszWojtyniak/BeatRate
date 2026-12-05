@@ -3,6 +3,7 @@
 //  AppRoot
 //
 
+import Account
 import Analytics
 import AlbumDetails
 import AppUseCases
@@ -86,7 +87,9 @@ public final class TabNavigator: ViewModel {
         search = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
             screens.search(open: open) { self?.ask($0) }
         }
-        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens) { [weak self] in self?.focused($0) }
+        account = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
+            screens.account(isLoggedIn: session.isLoggedIn, open: open) { self?.send(action: .present($0)) }
+        }
         checkMusicAccess()
         observation = Task { [weak self] in
             for await isLoggedIn in Observations({ session.isLoggedIn }) {
@@ -159,9 +162,22 @@ public final class TabNavigator: ViewModel {
             guard Self.canPresent(sheet, over: state.sheets.last) else { return }
             state.sheets.append(sheet)
             if let screen = sheet.screenView { analytics.log(screen) }
-            if sheet == .playerPicker {
-                sheetModels[sheet] = screens.playerPicker(.change) { [weak self] in self?.send(action: .dismiss(.playerPicker)) }
+            // A model closes only itself: a save finishing after a swipe-down must not close the
+            // same kind of sheet opened again since.
+            weak var own: AnyObject?
+            let close: () -> Void = { [weak self] in
+                guard let self, let own, sheetModels[sheet] === own else { return }
+                send(action: .dismiss(sheet))
             }
+            let model: AnyObject? = if sheet == .playerPicker {
+                screens.playerPicker(.change, onChosen: close)
+            } else if case .account(let account) = account.state.root {
+                screens.accountSheet(sheet, of: account, close: close)
+            } else {
+                nil
+            }
+            own = model
+            sheetModels[sheet] = model
         case .viewAction(.dismiss(let sheet)):
             guard let index = state.sheets.firstIndex(of: sheet) else { return }
             for closed in state.sheets[index...] { sheetModels[closed] = nil }
@@ -196,6 +212,10 @@ public final class TabNavigator: ViewModel {
             if !albums.isEmpty {
                 Task { for album in albums { album.playerChanged(player) } }
             }
+            // The recently listened on the account follow the player too (parity 16).
+            if case .account(let account) = account.state.root {
+                Task { account.playerChanged(player) }
+            }
         case .cameIntoView:
             state.isInView = true
             checkMusicAccess()
@@ -217,15 +237,17 @@ public final class TabNavigator: ViewModel {
             if !albums.isEmpty {
                 Task { for album in albums { album.sessionChanged(isLoggedIn: isLoggedIn) } }
             }
-            let root = Self.accountRoot(isLoggedIn: isLoggedIn)
-            guard account.state.root.kind != root.kind else { return }
+            guard Self.isSignedInRoot(account.state.root) != isLoggedIn else { return }
             // Every sheet and alert hangs off the account screen that is going away;
             // the one that replaces it must not show them again.
             state.sheets = []
             sheetModels = [:]
             state.alert = nil
             alertAction = nil
-            account.replaceRoot(root)
+            let screens = screens
+            account.replaceRoot { [weak self] open in
+                screens.account(isLoggedIn: isLoggedIn, open: open) { self?.send(action: .present($0)) }
+            }
             if state.selected == .account {
                 let account = account!
                 pending = Task { account.focus() }
@@ -255,13 +277,16 @@ public final class TabNavigator: ViewModel {
         if case .search(let search) = route {
             search.focused()
         }
-        if route.kind == .accountGuest {
+        if case .account(let account) = route {
+            account.focused()
+        }
+        if case .accountGuest = route {
             session.autoPromptForAccountIfNeeded()
         }
     }
 
-    private static func accountRoot(isLoggedIn: Bool) -> Route {
-        .legacy(LegacyScreen(isLoggedIn ? .account : .accountGuest))
+    private static func isSignedInRoot(_ route: Route) -> Bool {
+        if case .account = route { true } else { false }
     }
 
     /// Where each sheet can open: from the tab, or over the one its screen lives in.

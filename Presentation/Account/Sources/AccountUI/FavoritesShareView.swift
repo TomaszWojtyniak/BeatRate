@@ -5,7 +5,9 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import Models
 import CoreUI
 
@@ -14,11 +16,9 @@ import CoreUI
 /// system share sheet (which itself includes "Save Image" to Photos).
 struct FavoritesShareView: View {
 
-    let name: String
-    let albums: [AlbumModel]
-    var onShareImage: () -> Void = {}
-
-    @Environment(\.dismiss) private var dismiss
+    let viewModel: FavoritesShareViewModel
+    private var name: String { viewModel.state.name }
+    private var albums: [AlbumModel] { viewModel.state.albums }
     @State private var resolved: [ResolvedFavorite] = []
     @State private var renderedImage: UIImage?
 
@@ -42,7 +42,7 @@ struct FavoritesShareView: View {
         HStack {
             Spacer()
             Button {
-                dismiss()
+                viewModel.send(action: .close)
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .textStyle(.iconPlaceholder, foreground: Color.secondaryTextOnDark)
@@ -87,7 +87,7 @@ struct FavoritesShareView: View {
                 .appShadow(.accentGlow)
             }
             // ShareLink has no action closure; observe the tap without stealing it.
-            .simultaneousGesture(TapGesture().onEnded { onShareImage() })
+            .simultaneousGesture(TapGesture().onEnded { viewModel.send(action: .shareImage) })
         } else {
             ProgressView()
                 .progressViewStyle(CircularProgressViewStyle(tint: .primaryTextOnDark))
@@ -133,3 +133,4 @@ struct FavoritesShareView: View {
         return renderer.uiImage
     }
 }
+#endif

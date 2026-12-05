@@ -5,7 +5,9 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import Models
 import CoreUI
 
@@ -16,7 +18,7 @@ import CoreUI
 /// `.roundedMaterialBackground()`, matching the Ratings section.
 struct FavoritesSectionView: View {
 
-    private static let slotCount = AccountDataModel.maxFavorites
+    private static let slotCount = AccountViewModel.maxFavorites
 
     let albums: [AlbumModel]
     let canShare: Bool
@@ -101,3 +103,4 @@ struct FavoritesSectionView: View {
         .accessibilityLabel(String(localized: .favoritesAdd))
     }
 }
+#endif

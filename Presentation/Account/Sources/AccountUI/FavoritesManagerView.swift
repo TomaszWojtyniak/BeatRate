@@ -5,30 +5,26 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import Models
 import CoreUI
 import Analytics
 
 /// Sheet for curating favorites: search albums to add, reorder and remove up to
-/// four. Edits happen on a working copy; Done commits via `onSave`, Cancel
+/// four. Edits happen on the view model's working copy; Done hands it to the account, Cancel
 /// discards. When the search field is empty the favorites editor is shown;
 /// typing switches to tappable search results.
 struct FavoritesManagerView: View {
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var model: FavoritesManagerModel
-    private let onSave: ([AlbumModel]) async -> Void
-
-    init(initial: [AlbumModel], onSave: @escaping ([AlbumModel]) async -> Void) {
-        _model = State(initialValue: FavoritesManagerModel(initial: initial))
-        self.onSave = onSave
-    }
+    let viewModel: FavoritesManagerViewModel
+    private var model: FavoritesManagerViewModel.State { viewModel.state }
 
     var body: some View {
         NavigationStack {
             Group {
-                if model.searchText.isEmpty {
+                if model.query.isEmpty {
                     favoritesEditor
                 } else {
                     searchResults
@@ -36,19 +32,14 @@ struct FavoritesManagerView: View {
             }
             .navigationTitle(String(localized: .favoritesTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $model.searchText, prompt: String(localized: .favoritesManagerSearchPrompt))
-            .onChange(of: model.searchText) { model.search() }
+            .searchable(text: Binding(get: { model.query }, set: { viewModel.send(action: .query($0)) }),
+                        prompt: String(localized: .favoritesManagerSearchPrompt))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: .accountCancel)) { dismiss() }
+                    Button(String(localized: .accountCancel)) { viewModel.send(action: .cancel) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .accountDone)) {
-                        let final = model.working
-                        model.track(.favoritesSaved(count: final.count))
-                        Task { await onSave(final) }
-                        dismiss()
-                    }
+                    Button(String(localized: .accountDone)) { viewModel.send(action: .save) }
                 }
             }
         }
@@ -60,17 +51,21 @@ struct FavoritesManagerView: View {
         List {
             Section {
                 if model.working.isEmpty {
-                    Text(.favoritesManagerEmpty(max: AccountDataModel.maxFavorites))
+                    Text(.favoritesManagerEmpty(max: AccountViewModel.maxFavorites))
                         .textStyle(.caption)
                 } else {
                     ForEach(model.working) { album in
                         FavoriteAlbumRow(album: album.appleMusicAlbumData)
                     }
-                    .onMove { model.move(fromOffsets: $0, toOffset: $1) }
-                    .onDelete { model.remove(atOffsets: $0) }
+                    .onMove { source, destination in
+                        source.first.map { viewModel.send(action: .move(from: $0, to: destination)) }
+                    }
+                    .onDelete { offsets in
+                        offsets.reversed().forEach { viewModel.send(action: .remove(at: $0)) }
+                    }
                 }
             } header: {
-                Text(verbatim: "\(model.working.count)/\(AccountDataModel.maxFavorites)")
+                Text(verbatim: "\(model.working.count)/\(AccountViewModel.maxFavorites)")
             }
         }
         // Always-on edit mode surfaces both reorder handles and delete controls —
@@ -92,7 +87,7 @@ struct FavoritesManagerView: View {
 
             ForEach(model.results) { data in
                 Button {
-                    model.add(data)
+                    viewModel.send(action: .add(id: data.id))
                 } label: {
                     HStack(spacing: Spacing.sm) {
                         FavoriteAlbumRow(album: data)
@@ -149,3 +144,4 @@ private struct FavoriteAlbumRow: View {
         .contentShape(Rectangle())
     }
 }
+#endif

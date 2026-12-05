@@ -5,6 +5,7 @@
 //  Created by Claude on 22/07/2026.
 //
 
+#if os(iOS)
 import SwiftUI
 import CoreUI
 
@@ -151,3 +152,4 @@ struct FavoritesShareCard: View {
         }
     )
 }
+#endif

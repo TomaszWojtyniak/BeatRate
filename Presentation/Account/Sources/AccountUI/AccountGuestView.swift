@@ -3,15 +3,19 @@
 //  Account
 //
 
+#if os(iOS)
 import SwiftUI
+import Account
 import CoreUI
 import Analytics
 import Settings
 
 public struct AccountGuestView: View {
-    @State private var dataModel = AccountGuestDataModel()
+    let viewModel: AccountGuestViewModel
 
-    public init() {}
+    public init(viewModel: AccountGuestViewModel) {
+        self.viewModel = viewModel
+    }
     @Environment(\.presenter) private var presenter
 
     private let benefits: [(icon: String, title: String, detail: String)] = [
@@ -56,7 +60,7 @@ public struct AccountGuestView: View {
             .roundedMaterialBackground()
 
             Button {
-                dataModel.requestLogin()
+                viewModel.send(action: .signIn)
             } label: {
                 Text(.guestSignIn)
                     .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
@@ -77,7 +81,7 @@ public struct AccountGuestView: View {
         .toolbar {
             ToolbarItem {
                 Button(String(localized: .accountSettings), systemImage: "gear") {
-                    presenter.present(.settings)
+                    viewModel.send(action: .openSettings)
                 }
             }
         }
@@ -106,8 +110,4 @@ public struct AccountGuestView: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        AccountGuestView()
-    }
-}
+#endif

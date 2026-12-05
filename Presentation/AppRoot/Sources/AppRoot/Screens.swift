@@ -3,6 +3,8 @@
 //  AppRoot
 //
 
+import Account
+import AccountUseCases
 import AlbumDetails
 import Analytics
 import ArtistDetails
@@ -35,6 +37,8 @@ public struct Screens {
     let setLogin: any SetLoginUseCaseProtocol
     let getSettings: any GetSettingsUseCaseProtocol
     let setSettings: any SetSettingsUseCaseProtocol
+    let getAccount: any GetAccountUseCaseProtocol
+    let setAccount: any SetAccountUseCaseProtocol
     let session: SessionManager
     let players: MusicPlayerManager
     let analytics: AnalyticsManager
@@ -46,7 +50,8 @@ public struct Screens {
          recents: any GetRecentAlbumsUseCaseProtocol, saveRecent: any SaveRecentAlbumUseCaseProtocol,
          clearRecents: any ClearRecentAlbumsUseCaseProtocol, searchDebounce: Duration = .milliseconds(500),
          getLogin: any GetLoginUseCaseProtocol, setLogin: any SetLoginUseCaseProtocol,
-         getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
+         getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol,
+         getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
         self.getHome = getHome
         self.setHome = setHome
         self.details = details
@@ -61,6 +66,8 @@ public struct Screens {
         self.setLogin = setLogin
         self.getSettings = getSettings
         self.setSettings = setSettings
+        self.getAccount = getAccount
+        self.setAccount = setAccount
         self.session = session
         self.players = players
         self.analytics = analytics
@@ -72,7 +79,8 @@ public struct Screens {
                   albumById: graph.getAlbumById, getArtist: graph.getArtistDetails, search: graph.getSearch,
                   recents: graph.getRecentAlbums, saveRecent: graph.saveRecentAlbum, clearRecents: graph.clearRecentAlbums,
                   getLogin: graph.getLogin, setLogin: graph.setLogin,
-                  getSettings: graph.getSettings, setSettings: graph.setSettings, session: graph.session, players: graph.players,
+                  getSettings: graph.getSettings, setSettings: graph.setSettings,
+                  getAccount: graph.getAccount, setAccount: graph.setAccount, session: graph.session, players: graph.players,
                   analytics: graph.analytics, crashLogger: .shared)
     }
 
@@ -85,6 +93,34 @@ public struct Screens {
     func loginPrompt(_ reason: LoginPromptReason, onDismiss: @escaping () -> Void) -> LoginPromptViewModel {
         LoginPromptViewModel(reason: reason, getLogin: getLogin, setLogin: setLogin, analytics: analytics,
                              crashLogger: crashLogger, onDismiss: onDismiss)
+    }
+
+    /// The account tab's first screen: the account, or the guest's invitation to sign in.
+    func account(isLoggedIn: Bool, open: @escaping (Destination) -> Void,
+                 present: @escaping (AppSheet) -> Void) -> Route {
+        guard isLoggedIn else { return .accountGuest(AccountGuestViewModel(session: session, analytics: analytics, present: present)) }
+        return .account(AccountViewModel(getAccount: getAccount, setAccount: setAccount, getLogin: getLogin, setLogin: setLogin,
+                                         players: players, analytics: analytics, openAlbum: { open(.album($0)) },
+                                         openSection: { open(.accountSection($0)) }, present: present))
+    }
+
+    /// The account's sheets: they start from the account's state and hand their result back to it.
+    func accountSheet(_ sheet: AppSheet, of account: AccountViewModel, close: @escaping () -> Void) -> AnyObject? {
+        switch sheet {
+        case .favoritesManager:
+            FavoritesManagerViewModel(initial: account.state.favorites, search: search, analytics: analytics,
+                                      debounce: searchDebounce, onSave: { account.saveFavorites($0) }, close: close)
+        case .editProfile:
+            EditProfileViewModel(profile: account.state.profile,
+                                 save: { await account.saveProfile(firstName: $0, lastName: $1) },
+                                 editFavorites: { account.send(action: .manageFavorites(source: "edit_profile")) },
+                                 close: close)
+        case .favoritesShare:
+            FavoritesShareViewModel(profile: account.state.profile, albums: account.state.favorites,
+                                    analytics: analytics, close: close)
+        case .settings, .playerPicker, .deleteAccount:
+            nil
+        }
     }
 
     /// The player picker: onboarding before the tabs, or the change pushed on Settings.
@@ -107,6 +143,10 @@ public struct Screens {
         case .albumById(let id): self.album(.albumId(id), open: open)
         case .artist(let id): artist(.artistId(id), open: open)
         case .artistOfAlbum(let albumId): artist(.albumId(albumId), open: open)
+        case .accountSection(let section):
+            .sectionGrid(SectionGridViewModel(title: .account(kind: section.kind),
+                                              analyticsName: section.kind.analyticsName,
+                                              albums: section.albums, source: .account, analytics: analytics, open: open))
         case .artistSection(let section):
             .sectionGrid(SectionGridViewModel(title: .artist(kind: section.kind), analyticsName: section.kind.analyticsName,
                                               albums: section.albums, source: .artistDetails, analytics: analytics,

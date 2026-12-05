@@ -4,7 +4,7 @@
 //
 
 #if os(iOS)
-import Account
+import AccountUI
 import AlbumDetailsUI
 import AppRoot
 import ArtistDetailsUI
@@ -55,28 +55,18 @@ struct StackView: View {
             SectionAlbumsGridView(name: grid.state.title.text, albums: grid.state.albums) {
                 grid.send(action: .openAlbum(id: $0.id))
             }
-        case .legacy(let screen): legacy(screen.kind)
+        case .account(let account): AccountView(viewModel: account)
+        case .accountGuest(let guest): AccountGuestView(viewModel: guest)
         }
     }
 
-    @ViewBuilder private func legacy(_ kind: LegacyScreen.Kind) -> some View {
-        switch kind {
-        case .account:
-            AccountView(onOpenAlbum: { open(.album($0)) }, onOpenSection: { open(.sectionGrid($0, source: .account)) })
-        case .accountGuest:
-            AccountGuestView()
-        }
-    }
-
-    private func open(_ destination: Destination) {
-        navigator.send(action: .open(destination))
-    }
 }
 
 private extension SectionGridViewModel.State.Title {
     var text: String {
         switch self {
         case .named(let name): name
+        case .account(let kind): String(localized: kind.title)
         case .artist(let kind): String(localized: kind.title)
         }
     }

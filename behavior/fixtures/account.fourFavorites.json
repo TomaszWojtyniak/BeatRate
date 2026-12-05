@@ -1,0 +1,9 @@
+{
+  "db": { "users": { "u1": { "favorites": ["1440935467", "1", "2", "3"] } } },
+  "music": {
+    "albums": {
+      "2": { "id": "2", "title": "Human After All", "artist": "Daft Punk", "coverUrl": null, "releaseDate": null, "genre": "Electronic" },
+      "3": { "id": "3", "title": "Random Access Memories", "artist": "Daft Punk", "coverUrl": null, "releaseDate": null, "genre": "Electronic" }
+    }
+  }
+}

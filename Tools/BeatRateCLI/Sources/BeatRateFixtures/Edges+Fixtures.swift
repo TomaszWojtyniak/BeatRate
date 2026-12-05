@@ -55,7 +55,10 @@ public extension Edges {
                 albums: try albums(try fixtures.object("music/albums") ?? [:]),
                 artists: try artists(try fixtures.object("music/artists") ?? [:]),
                 albumArtists: try fixtures.object("music/albumArtists")?.compactMapValues { $0 as? String } ?? [:],
-                searches: try searches(try fixtures.object("music/search") ?? [:])
+                searches: try searches(try fixtures.object("music/search") ?? [:]),
+                recentlyPlayed: try fixtures.value(at: "music/recentlyPlayed").map {
+                    try JSONDecoder().decode([AppleMusicAlbumData].self, from: JSONSerialization.data(withJSONObject: $0))
+                }
             ),
             spotifyTransport: FakeSpotifyTransport(),
             spotifyPresenter: { nil },

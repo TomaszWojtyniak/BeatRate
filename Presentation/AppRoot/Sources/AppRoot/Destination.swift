@@ -3,6 +3,7 @@
 //  AppRoot
 //
 
+import Account
 import Analytics
 import ArtistDetails
 import Models
@@ -14,6 +15,8 @@ nonisolated public enum Destination: Equatable, Sendable {
     case artist(id: String)
     case artistOfAlbum(albumId: String)
     case sectionGrid(HomeSection, source: AnalyticsScreen)
+    /// "See all" on one of the account's sections.
+    case accountSection(AccountSection)
     /// "See all" on one group of an artist's discography.
     case artistSection(ArtistSection)
 }
