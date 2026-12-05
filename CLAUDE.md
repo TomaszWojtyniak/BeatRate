@@ -100,16 +100,15 @@ xcrun simctl create "iPhone 17" \
 ### Logic tests on macOS — `./test`
 
 The logic — `Core/Models`, `Core/CoreApp`, `Core/Analytics`, `Core/IntrospectionKit`,
-`Data/*`, `Domain/*`, the migrated screens (`Presentation/Splash`, `Home`, `AlbumDetails`,
-`ArtistDetails`, `AppRoot`)
-and `Tools/BeatRateCLI` — builds and tests on macOS with `swift test`, no simulator.
+`Data/*`, `Domain/*`, the logic target of every screen package (`Presentation/Splash`,
+`Onboarding`, `Login`, `Home`, `Search`, `AlbumDetails`, `ArtistDetails`, `Account`,
+`Settings`, `AppRoot`) and `Tools/BeatRateCLI` — builds and tests on macOS with `swift test`, no simulator.
 `./test` runs all of those packages, the architecture guard (no SDK or UI import in
 logic), then builds `beatrate-cli` and runs the behavior journeys (`node --test
 'behavior/*.test.mjs'`). Pass package paths to run just those packages, e.g.
 `./test Domain/HomeUseCases`; the guard and the journeys always run. The packages share
 one scratch path, `.build/logic`, because each package's own `.build` would hold its own
-copy of the Firebase SDK. Legacy `Presentation/*` screens, `Core/CoreUI`, the `…UI` and
-the `…Live` targets are tested with the Xcode test plan on the simulator.
+copy of the Firebase SDK. `Core/CoreUI`, the `…UI` and the `…Live` targets are tested with the Xcode test plan on the simulator.
 
 ```bash
 ./test
@@ -147,14 +146,15 @@ App/
 ├── Development/          # Dev environment config + GoogleService-Info.plist
 └── Production/           # Prod environment config + GoogleService-Info.plist
 
-Presentation/             # SwiftUI Views + Observable Data Models
-├── Login/                # Authentication flow
+Presentation/             # Reflex view models (logic target) + SwiftUI views (…UI target)
+├── Login/                # Sign-in prompt (Reflex)
+├── Onboarding/           # Music explainer and player picker (Reflex)
 ├── Home/                 # Main feed with album sections (Reflex)
 ├── AlbumDetails/         # Album rating and details (Reflex)
 ├── ArtistDetails/        # Artist and discography (Reflex)
-├── Search/               # Music search
-├── Account/              # User account
-├── Settings/             # App settings
+├── Search/               # Music search (Reflex)
+├── Account/              # Account, favorites, profile, share card (Reflex)
+├── Settings/             # Settings and account deletion (Reflex)
 ├── Splash/               # Initial loading (Reflex)
 └── AppRoot/              # Root and navigation in Core: tabs, stacks, sheets, alerts (Reflex)
 
@@ -185,7 +185,7 @@ Core/
 
 **Actor-Based Concurrency**: All repositories and services are actors for thread-safe data access. Use `await` when calling repository/service methods.
 
-**Dependency Injection**: `Graph(edges:)` in `Domain/Composition` builds every service, repository and use case exactly once. The root, `BeatRateApp(edges:)` in `Presentation/AppRoot`, builds it and sets `Graph.current`; the iOS app passes `Edges.live()` (from `BeatRateMain.init`, before `didFinishLaunching`), the CLI `Edges.fixtures(_:)`. The only singleton left is `CrashLogger.shared`. Legacy DataModels take their default dependencies from `Graph.current`; new code receives them through `init`.
+**Dependency Injection**: `Graph(edges:)` in `Domain/Composition` builds every service, repository and use case exactly once. The root, `BeatRateApp(edges:)` in `Presentation/AppRoot`, builds it and sets `Graph.current`; the iOS app passes `Edges.live()` (from `BeatRateMain.init`, before `didFinishLaunching`), the CLI `Edges.fixtures(_:)`. The only singleton left is `CrashLogger.shared`. View models receive their dependencies through `init`, built by `Screens` in AppRoot; `Graph.current` is still set but nothing reads it (phase 6 removes it).
 
 **SDK code lives in `…Live` targets**: Firebase, MusicKit and UIKit are imported only by the `…Live` targets (`AnalyticsFirebase`, `FirebaseServiceLive`, `MusicKitServiceLive`, `SpotifyServiceLive`, `CompositionLive`) and by `App/`. Every file in a `…Live` target sits inside `#if os(iOS)` and its SDK dependencies carry `condition: .when(platforms: [.iOS])`, because `swift test` builds every target of a package. `./test` fails on an SDK or UI import in logic.
 
@@ -198,8 +198,8 @@ All modules are Swift Packages with defined dependencies in `Package.swift` file
 
 ### Data Flow
 
-1. SwiftUI View → Observable Data Model (e.g., `HomeDataModel`)
-2. Data Model → Use Case (e.g., `GetHomeUseCase`)
+1. SwiftUI View → Reflex view model (e.g., `HomeViewModel`), through `send(action:)`
+2. View model effect → Use Case (e.g., `GetHomeUseCase`)
 3. Use Case → Repository (e.g., `HomeRepository`)
 4. Repository → Services (Firebase, MusicKit, SwiftData)
 5. Services return data back up the chain
@@ -225,7 +225,7 @@ MusicKit requires user authorization. The `MusicRepository` handles:
 - Album searches and lookups
 - Catalog data retrieval
 
-`Graph` builds the one `MusicRepository` (an actor); legacy DataModels reach it through use cases from `Graph.current`.
+`Graph` builds the one `MusicRepository` (an actor); view models reach it through the use cases they are given.
 
 ## Firebase Services
 

@@ -36,6 +36,7 @@ let package = Package(
                 "Account",
                 .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
                 .product(name: "Settings", package: "Settings", condition: .when(platforms: [.iOS])),
+                .product(name: "SettingsUI", package: "Settings", condition: .when(platforms: [.iOS])),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

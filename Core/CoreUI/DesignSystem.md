@@ -508,6 +508,8 @@ Local `@State` is allowed only for (spec, decision 14):
 - the 1.4 s "Saved" flash;
 - cover colours from `ArtworkColors`;
 - rendering the share card and its `ShareLink`;
+- the first and last name being typed in Edit profile — `Save {firstName, lastName}` sends
+  them whole, and `canSave` is decided in logic (phase 5, decision 4);
 - `openURL`.
 
 Anything else a view wants to remember goes into `State`, or needs a new decision.

@@ -4,6 +4,7 @@
 //
 
 import CoreApp
+import FirebaseService
 import IntrospectionKit
 
 extension LoginPromptViewModel: IntrospectionProviding {
@@ -16,7 +17,7 @@ extension LoginPromptViewModel: IntrospectionProviding {
         var actions: [IntrospectionAction] {
             [
                 // The Apple sheet cannot open without a screen: the CLI signs in with the test credential.
-                IntrospectionAction("SignIn") { viewModel.send(action: .signIn(LoginPromptViewModel.testCredential)) },
+                IntrospectionAction("SignIn") { viewModel.send(action: .signIn(AppleSignInCredential.cliTest)) },
                 IntrospectionAction("AppleSheetOpened") { viewModel.send(action: .appleSheetOpened) },
                 IntrospectionAction("SheetFailed", input: FailureInput.self) { viewModel.send(action: .sheetFailed($0.failure)) },
                 IntrospectionAction("DismissFailure") { viewModel.send(action: .dismissFailure) },

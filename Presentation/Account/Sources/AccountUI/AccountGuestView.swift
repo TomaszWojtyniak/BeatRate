@@ -9,6 +9,7 @@ import Account
 import CoreUI
 import Analytics
 import Settings
+import SettingsUI
 
 public struct AccountGuestView: View {
     let viewModel: AccountGuestViewModel
@@ -86,7 +87,9 @@ public struct AccountGuestView: View {
             }
         }
         .sheet(isPresented: presenter.binding(.settings)) {
-            SettingsView()
+            if let settings = presenter.model(.settings) as? SettingsViewModel {
+                SettingsView(viewModel: settings)
+            }
         }
     }
 

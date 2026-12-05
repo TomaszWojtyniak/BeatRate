@@ -42,10 +42,6 @@ public final class LoginPromptViewModel: ViewModel {
         case signInFailed(SignInFailure)
     }
 
-    /// What `do SignIn` sends from `./cli`, whose fake auth accepts it (phase 5, decision 1).
-    /// A real Firebase rejects it, so in the Debug app it only shows a failure.
-    public static let testCredential = AppleSignInCredential(user: "cli-user", identityToken: Data("cli-test-token".utf8),
-                                                             authorizationCode: nil, email: nil, fullName: nil)
 
     public internal(set) var state: State
     /// ponytail: the handle of the latest effect (M5), so tests can wait for it.

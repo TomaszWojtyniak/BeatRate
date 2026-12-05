@@ -8,6 +8,7 @@
 #if os(iOS)
 import SwiftUI
 import Settings
+import SettingsUI
 import Models
 import CoreUI
 import CoreApp
@@ -99,7 +100,9 @@ public struct AccountView: View {
             }
         }
         .sheet(isPresented: presenter.binding(.settings)) {
-            SettingsView()
+            if let settings = presenter.model(.settings) as? SettingsViewModel {
+                SettingsView(viewModel: settings)
+            }
         }
         .sheet(isPresented: presenter.binding(.favoritesManager)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {

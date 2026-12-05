@@ -16,6 +16,8 @@ import HomeUseCases
 import Login
 import Onboarding
 import SettingUseCases
+import SplashUseCases
+import Settings
 import LoginUseCases
 import Search
 import SearchUse
@@ -37,6 +39,7 @@ public struct Screens {
     let setLogin: any SetLoginUseCaseProtocol
     let getSettings: any GetSettingsUseCaseProtocol
     let setSettings: any SetSettingsUseCaseProtocol
+    let getSplash: any GetSplashUseCaseProtocol
     let getAccount: any GetAccountUseCaseProtocol
     let setAccount: any SetAccountUseCaseProtocol
     let session: SessionManager
@@ -51,6 +54,7 @@ public struct Screens {
          clearRecents: any ClearRecentAlbumsUseCaseProtocol, searchDebounce: Duration = .milliseconds(500),
          getLogin: any GetLoginUseCaseProtocol, setLogin: any SetLoginUseCaseProtocol,
          getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol,
+         getSplash: any GetSplashUseCaseProtocol,
          getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
         self.getHome = getHome
         self.setHome = setHome
@@ -66,6 +70,7 @@ public struct Screens {
         self.setLogin = setLogin
         self.getSettings = getSettings
         self.setSettings = setSettings
+        self.getSplash = getSplash
         self.getAccount = getAccount
         self.setAccount = setAccount
         self.session = session
@@ -79,7 +84,7 @@ public struct Screens {
                   albumById: graph.getAlbumById, getArtist: graph.getArtistDetails, search: graph.getSearch,
                   recents: graph.getRecentAlbums, saveRecent: graph.saveRecentAlbum, clearRecents: graph.clearRecentAlbums,
                   getLogin: graph.getLogin, setLogin: graph.setLogin,
-                  getSettings: graph.getSettings, setSettings: graph.setSettings,
+                  getSettings: graph.getSettings, setSettings: graph.setSettings, getSplash: graph.getSplash,
                   getAccount: graph.getAccount, setAccount: graph.setAccount, session: graph.session, players: graph.players,
                   analytics: graph.analytics, crashLogger: .shared)
     }
@@ -121,6 +126,18 @@ public struct Screens {
         case .settings, .playerPicker, .deleteAccount:
             nil
         }
+    }
+
+    /// Settings, for a guest or a signed-in user; its logout alert's Confirm comes back to it.
+    func settings(present: @escaping (AppSheet) -> Void, ask: @escaping (AppAlert) -> Void,
+                  close: @escaping () -> Void) -> SettingsViewModel {
+        SettingsViewModel(isLoggedIn: session.isLoggedIn, player: players.current, getSplash: getSplash,
+                          getSettings: getSettings, analytics: analytics, present: present, ask: ask, close: close)
+    }
+
+    /// The deletion sheet over settings; a deleted account signs out, which closes every sheet.
+    func deleteAccount(close: @escaping () -> Void, onDeleted: @escaping () -> Void) -> DeleteAccountViewModel {
+        DeleteAccountViewModel(getSplash: getSplash, analytics: analytics, close: close, onDeleted: onDeleted)
     }
 
     /// The player picker: onboarding before the tabs, or the change pushed on Settings.

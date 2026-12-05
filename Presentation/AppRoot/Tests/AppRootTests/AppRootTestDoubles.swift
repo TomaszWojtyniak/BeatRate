@@ -85,8 +85,17 @@ final class StubAppUseCase: GetAppUseCaseProtocol {
     func push(_ isLoggedIn: Bool) { continuation.yield(isLoggedIn) }
 }
 
-/// A splash that never gets past its first step, so a test finishes it by hand.
+/// A splash that never gets past its first step, so a test finishes it by hand. Logging out
+/// and deleting the account sign the session out on purpose, as the real use case does.
 final class StalledSplash: GetSplashUseCaseProtocol {
+    private let session: SessionManager
+    private(set) var logouts = 0
+    private(set) var deletions = 0
+
+    init(session: SessionManager) {
+        self.session = session
+    }
+
     func isUserLoggedIn() async -> Bool {
         try? await Task.sleep(for: .seconds(3600))
         return false
@@ -101,9 +110,20 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     func cacheSections(_ sections: [HomeSection]) async throws {}
     func isCacheValid() async -> Bool { false }
     func areCredentialsValid() async -> Bool { true }
-    func logout() async throws {}
+    func logout() async throws {
+        logouts += 1
+        signOut()
+    }
     func getCurrentNonce() async -> String { "" }
-    func deleteAccount(credential: AppleSignInCredential) async throws {}
+    func deleteAccount(credential: AppleSignInCredential) async throws {
+        deletions += 1
+        signOut()
+    }
+
+    private func signOut() {
+        session.userDidLogout()
+        session.update(isLoggedIn: false)
+    }
 }
 
 /// Everything an `AppNavigator` talks to, as doubles, and the splashes it has made.
@@ -117,6 +137,7 @@ final class Harness {
     lazy var settings = StubSettingsUseCases(players: players)
     let account = StubAccountUseCases()
     let session = SessionManager()
+    lazy var splash = StalledSplash(session: session)
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
     let crash = StubCrashBackend()
@@ -132,7 +153,7 @@ final class Harness {
     func navigator() -> AppNavigator {
         AppNavigator(getApp: app, session: session, players: players, screens: screens, analytics: analytics,
                      crashLogger: CrashLogger(backend: crash)) { onFinish in
-            let splash = SplashViewModel(getSplash: StalledSplash(), players: self.players, analytics: self.analytics,
+            let splash = SplashViewModel(getSplash: self.splash, players: self.players, analytics: self.analytics,
                                          retryDelay: .zero, onFinish: onFinish)
             self.splashes.append(splash)
             self.finishers.append(onFinish)
@@ -147,7 +168,7 @@ final class Harness {
     var screens: Screens {
         Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
-                getSettings: settings, setSettings: settings,
+                getSettings: settings, setSettings: settings, getSplash: splash,
                 getAccount: account, setAccount: account, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
