@@ -136,3 +136,18 @@ test('an album opens its artist and an album from the artist', async (t) => {
     },
   });
 });
+
+test('the tracklist and the play button are logged for the album', async (t) => {
+  const s = session(t, ...signedIn);
+  await openAlbum(s);
+  await s.precondition('AlbumDetails', ({ state }) => {
+    assert.equal(state.player, 'appleMusic');
+    assert.ok(state.playUrl);
+  });
+
+  await s.do({ action: 'ToggleTracklist', payload: { expanded: true } });
+  await s.do({ action: 'Play' });
+
+  assert.equal(await s.eventCount('tracklist_toggle'), 1);
+  assert.equal(await s.eventCount('open_in_player_tap'), 1);
+});

@@ -71,3 +71,15 @@ test('an artist found by search opens', async (t) => {
     },
   });
 });
+
+test('the scope switches between albums and artists', async (t) => {
+  const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
+  await s.precondition('Home');
+  await s.do({ action: 'selectTab', payload: { tab: 'search' }, expectation: ({ name, state }) => {
+    assert.equal(name, 'Search');
+    assert.equal(state.scope, 'albums');
+  } });
+
+  await s.do({ action: 'Scope', payload: { scope: 'artists' }, expectation: ({ state }) => assert.equal(state.scope, 'artists') });
+  await s.do({ action: 'Scope', payload: { scope: 'albums' }, expectation: ({ state }) => assert.equal(state.scope, 'albums') });
+});
