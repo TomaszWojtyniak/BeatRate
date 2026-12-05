@@ -108,7 +108,7 @@ logic), then builds `beatrate-cli` and runs the behavior journeys (`node --test
 'behavior/*.test.mjs'`). Pass package paths to run just those packages, e.g.
 `./test Domain/HomeUseCases`; the guard and the journeys always run. The packages share
 one scratch path, `.build/logic`, because each package's own `.build` would hold its own
-copy of the Firebase SDK. `Core/CoreUI`, the `…UI` and the `…Live` targets are tested with the Xcode test plan on the simulator.
+copy of the Firebase SDK. Xcode Cloud's **PR Unit Tests** workflow runs `./test` too, after the simulator tests (`ci_scripts/ci_post_xcodebuild.sh`), so it gates every PR into `development`. `Core/CoreUI`, the `…UI` and the `…Live` targets are tested with the Xcode test plan on the simulator.
 
 ```bash
 ./test
