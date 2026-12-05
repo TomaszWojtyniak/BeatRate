@@ -135,14 +135,15 @@ struct EdgesFixturesTests {
     }
 
     @Test func `the write delay holds back only writes`() async throws {
-        let edges = try await Edges.fixtures(try fixtures(#"{"dbWriteDelayMs":50}"#))
+        // A delay far above a read's cost: a shared CI machine took over 50 ms for the read alone.
+        let edges = try await Edges.fixtures(try fixtures(#"{"dbWriteDelayMs":500}"#))
         let clock = ContinuousClock()
 
         let start = clock.now
         _ = try await edges.database.read("sections")
-        #expect(clock.now - start < .milliseconds(50))
+        #expect(clock.now - start < .milliseconds(500))
         try await edges.database.write(DatabaseValue("x"), to: "albums/1")
-        #expect(clock.now - start >= .milliseconds(50))
+        #expect(clock.now - start >= .milliseconds(500))
     }
 
     @Test func `failing db paths throw and the delay holds each call back`() async throws {
