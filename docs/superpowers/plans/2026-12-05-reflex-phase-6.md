@@ -184,16 +184,20 @@ Stan przed fazą, zmierzony 2026-12-05 na `feature/reflex-phase-5` @ d82f6d9:
 
 | Miara | Wyjściowo (spec) | Cel | Przed fazą 6 | Po fazie 6 |
 | --- | --: | --: | --: | --: |
-| `@Test` w Swift | 584 | ≥ 584 | 777 | |
-| Podróże zachowania | 0 | ≥ 22 | 42 | |
-| DataModele | 13 | 0 | 0 | |
-| `static let shared` | 16 | 1 | 1 (`CrashLogger`) | |
-| `.shared` aplikacji poza testami | 92 | ≈ 0 poza `CrashLogger.shared` | 4, wszystkie `CrashLogger.shared` | |
-| `import SwiftUI` w logice | 22 | 0 | 0 | |
-| `.task` + `.onAppear` w widokach | 33 | ≤ 3 | 2 (`AlbumCoverImage`, serwer Debug) | |
-| Prezentacja sterowana `@State` | 20 | 0 | 0 (wszystko przez `presenter.binding` i trasy) | |
-| Czas jednej podróży | — | < 1 s | do zmierzenia | |
-| Strażnik Release (`IntrospectionServer`) | — | w `./test` | brak, tylko `#if DEBUG` w kodzie | |
+| `@Test` w Swift | 584 | ≥ 584 | 777 | 779 (+ argumenty: RunAllTests 878) |
+| Podróże zachowania | 0 | ≥ 22 | 42 | 42 |
+| DataModele | 13 | 0 | 0 | 0 |
+| `static let shared` | 16 | 1 | 1 (`CrashLogger`) | 1 (`CrashLogger`) |
+| `.shared` aplikacji poza testami | 92 | ≈ 0 poza `CrashLogger.shared` | 4, wszystkie `CrashLogger.shared` | 2, oba `CrashLogger.shared` |
+| `import SwiftUI` w logice | 22 | 0 | 0 | 0 |
+| `.task` + `.onAppear` w widokach | 33 | ≤ 3 | 2 (`AlbumCoverImage`, serwer Debug) | 4: wcześniejszy pomiar pominął dwa. `AlbumCoverImage`, kolory okładki w `AlbumDetailsView`, render karty w `FavoritesShareView`, serwer Debug. Żaden nie ładuje stanu ekranu |
+| Prezentacja sterowana `@State` | 20 | 0 | 0 (wszystko przez `presenter.binding` i trasy) | 0 (`ErrorAlert` w CoreUI bierze binding od wołającego) |
+| Czas jednej podróży | — | < 1 s | do zmierzenia | mediana 54 ms; 41 z 42 < 1 s, najdłuższa 1,26 s (ocena zapisana przy wyjściu z albumu). Cały `./test` 172 s |
+| Strażnik Release (`IntrospectionServer`) | — | w `./test` | brak, tylko `#if DEBUG` w kodzie | w `./test`: źródłowy (decyzja 4A), upadł na pliku próbnym (`#else` i poza `#if`) |
+
+**G6, 2026-12-05.** `./test` zielony (735 testów Swift w pakietach logiki + 42 podróże), `RunAllTests` 878/878, oba schematy budują się przez MCP. QA na żywo w symulatorze: `nc` pokazuje `Home`, `OpenAlbum`/`Rate` (gość → `LoginPrompt` z powodem `rating`)/`goBack`/`selectTab account` (auto-prompt raz, drugi raz `AccountGuest`) podążają za komendami; `navigation-race.mjs 1567285157 120` → 0/120 zgubionych ekranów. Gesty palcem (krok 3 scenariusza) robi użytkownik na urządzeniu.
+
+Nazwane odstępstwa: strażnik Release jest źródłowy, nie `strings` na binarce (decyzja 4A); `saveProfile` bez użytkownika raportuje przez statyczny `CrashLogger` bez testu (singletonu nie podmieniamy w testach); pozostałe drobne z ledgerów faz 0–5 zostają (decyzja 3A).
 
 ## Pytania (decyzje fazy 6)
 
