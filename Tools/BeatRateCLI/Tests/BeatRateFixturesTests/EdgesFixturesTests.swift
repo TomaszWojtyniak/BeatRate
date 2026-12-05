@@ -95,6 +95,18 @@ struct EdgesFixturesTests {
         #expect(await edges.firebaseAuth.currentUserId() == "u1")
     }
 
+    @Test func `the cli test token re-authenticates and deletes the signed in user`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(Sample.signedIn))
+
+        await #expect(throws: FakeAuthError.notScripted) {
+            try await edges.firebaseAuth.reauthenticate(idToken: "real", rawNonce: "n", fullName: nil)
+        }
+        try await edges.firebaseAuth.reauthenticate(idToken: "cli-test-token", rawNonce: "n", fullName: nil)
+        try await edges.firebaseAuth.deleteCurrentUser()
+
+        #expect(await edges.firebaseAuth.currentUserId() == nil)
+    }
+
     @Test func `recently played albums come from the music section in order`() async throws {
         let edges = try await Edges.fixtures(try fixtures(#"{"music":{"recentlyPlayed":[\#(Sample.discoveryAlbum)]}}"#))
 

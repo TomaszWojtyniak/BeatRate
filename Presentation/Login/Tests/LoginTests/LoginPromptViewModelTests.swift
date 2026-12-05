@@ -153,7 +153,7 @@ struct LoginPromptViewModelTests {
         #expect(session.handle("do DismissFailure") == "ok")
         #expect(session.handle("do SignIn") == "ok")
         await viewModel.settled()
-        #expect(useCases.loggedInUsers == [LoginPromptViewModel.testCredential.user])
+        #expect(useCases.loggedInUsers == [AppleSignInCredential.cliTest.user])
         #expect(session.handle("do MaybeLater") == "ok")
         await viewModel.settled()
         #expect(dismissals.count == 1)

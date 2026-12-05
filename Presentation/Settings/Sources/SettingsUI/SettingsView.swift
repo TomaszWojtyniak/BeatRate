@@ -5,37 +5,42 @@
 //  Created by Tomasz Wojtyniak on 23/05/2025.
 //
 
+#if os(iOS)
 import SwiftUI
-import CoreUI
-import Models
+import AuthenticationServices
 import CoreApp
+import CoreUI
+import FirebaseService
+import Models
 import Onboarding
 import OnboardingUI
-import AuthenticationServices
-import Analytics
+import Settings
 
-@MainActor
 public struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    /// Its sheet, push and alert are Core state: this screen asks for them and draws them.
+    let viewModel: SettingsViewModel
     @Environment(\.presenter) private var presenter
-    @State private var dataModel = SettingsDataModel()
 
-    // The site picks Polish or English from the device language.
     private static let privacyPolicyUrl = URL(string: "https://www.beatrateapp.com/privacy")!
     private static let termsUrl = URL(string: "https://www.beatrateapp.com/terms")!
 
-    public init() {}
+    public init(viewModel: SettingsViewModel) {
+        self.viewModel = viewModel
+    }
+
+    private var state: SettingsViewModel.State { viewModel.state }
 
     public var body: some View {
         NavigationStack {
             List {
-                if dataModel.isLoggedIn {
+                if state.isLoggedIn {
                     accountSections
                 }
 
                 Section {
-                    Toggle(String(localized: .settingsPrivacyAnalytics), isOn: $dataModel.isAnalyticsEnabled)
+                    Toggle(String(localized: .settingsPrivacyAnalytics), isOn: Binding(
+                        get: { state.analyticsEnabled },
+                        set: { viewModel.send(action: .setAnalytics($0)) }
+                    ))
                 } header: {
                     Text(.settingsPrivacyTitle)
                 } footer: {
@@ -48,8 +53,8 @@ public struct SettingsView: View {
                 } header: {
                     Text(.settingsLegalTitle)
                 }
-                
-                if dataModel.isLoggedIn {
+
+                if state.isLoggedIn {
                     accountButtons
                 }
             }
@@ -64,18 +69,12 @@ public struct SettingsView: View {
             )) { picker in
                 MusicPlayerPickerView(viewModel: picker)
             }
-            // A new player may come with a new Spotify session: its notice follows.
-            .onChange(of: dataModel.mainMusicPlayer) { Task { await dataModel.loadUserProfile() } }
             .navigationTitle(String(localized: .settingsNavigationTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .settingsDone)) { dismiss() }
+                    Button(String(localized: .settingsDone)) { viewModel.send(action: .close) }
                 }
-            }
-            .task {
-                guard dataModel.isLoggedIn else { return }
-                await dataModel.loadUserProfile()
             }
         }
         .presentationDetents([.medium, .large])
@@ -86,20 +85,17 @@ public struct SettingsView: View {
                 .tint(.red)
         }
         .sheet(isPresented: presenter.binding(.deleteAccount, over: .settings)) {
-            DeleteAccountSheet(dataModel: dataModel) { dismiss() }
+            if let deletion = presenter.model(.deleteAccount) as? DeleteAccountViewModel {
+                DeleteAccountSheet(viewModel: deletion)
+            }
         }
     }
 
-    /// Player, logout and deletion only make sense with an account; guests
-    /// reach Settings just for the privacy toggle.
     @ViewBuilder
     private var accountSections: some View {
-        // Picking a player connects it, so there is nothing left for a
-        // separate "Accounts" section to do — a provider is only ever
-        // used while it is the main player.
         Section {
             Button {
-                presenter.present(.playerPicker)
+                viewModel.send(action: .changePlayer)
             } label: {
                 HStack(spacing: Spacing.sm) {
                     Text(.settingsPlayerLabel)
@@ -107,7 +103,7 @@ public struct SettingsView: View {
 
                     Spacer(minLength: Spacing.xs)
 
-                    Text(dataModel.mainMusicPlayer?.displayName ?? String(localized: .settingsPlayerNotSet))
+                    Text(state.player?.displayName ?? String(localized: .settingsPlayerNotSet))
                         .foregroundStyle(.secondary)
 
                     Image(systemName: "chevron.right")
@@ -117,59 +113,39 @@ public struct SettingsView: View {
         } header: {
             Text(.settingsPlayerTitle)
         } footer: {
-            if let notice = dataModel.spotifyNotice {
-                Text(notice)
+            if state.spotifyExpired {
+                Text(.settingsPlayerSpotifyExpired)
             }
         }
     }
-    
+
     @ViewBuilder
     private var accountButtons: some View {
         Section {
             Button(role: .destructive) {
-                dataModel.track(.logoutTap)
-                presenter.showAlert(.logoutConfirm) {
-                    Task {
-                        do {
-                            try await dataModel.logout()
-                            presenter.dismiss(.settings)
-                        } catch {
-                            // Error is logged in data model
-                        }
-                    }
-                }
+                viewModel.send(action: .logout)
             } label: {
                 Text(.settingsLogout)
             }
-            .disabled(dataModel.isLoggingOut)
+            .disabled(state.isLoggingOut)
         }
 
         Section {
             Button(role: .destructive) {
-                presenter.present(.deleteAccount)
+                viewModel.send(action: .deleteAccount)
             } label: {
                 Text(.settingsDeleteAccount)
             }
-            .disabled(dataModel.isDeletingAccount)
         } footer: {
             Text(.settingsDeleteAccountFooter)
         }
     }
 }
 
-/// Account deletion is gated behind a fresh Sign in with Apple: it proves recent
-/// login for the delete and yields the authorization code needed to revoke the
-/// Apple token. On success the whole Settings sheet is dismissed via `onDeleted`.
 private struct DeleteAccountSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let dataModel: SettingsDataModel
-    let onDeleted: () -> Void
+    let viewModel: DeleteAccountViewModel
 
-    @State private var errorMessage: String?
-    /// Hashed ahead of the tap. `onRequest` is synchronous — assigning the nonce
-    /// inside a `Task` there races the request being handed to the system, and a
-    /// request that goes out without it fails reauthentication.
-    @State private var hashedNonce: String?
+    private var state: DeleteAccountViewModel.State { viewModel.state }
 
     var body: some View {
         VStack(spacing: Spacing.lg) {
@@ -185,66 +161,57 @@ private struct DeleteAccountSheet: View {
                 .textStyle(.body, color: .secondaryText)
                 .multilineTextAlignment(.center)
 
-            if let errorMessage {
-                Text(errorMessage)
+            if let failure = state.failure {
+                Text(failure.message)
                     .textStyle(.caption, color: Color.errorRed)
                     .multilineTextAlignment(.center)
             }
 
             Spacer()
 
-            if dataModel.isDeletingAccount || hashedNonce == nil {
+            if state.isDeleting || state.hashedNonce == nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
             } else {
                 SignInWithAppleButton(.continue, onRequest: { request in
-                    dataModel.track(.deleteAccountConfirm)
+                    viewModel.send(action: .appleSheetOpened)
                     request.requestedScopes = [.fullName, .email]
-                    request.nonce = hashedNonce
-                }, onCompletion: handleAuthorization)
+                    request.nonce = state.hashedNonce
+                }, onCompletion: { result in
+                    switch result {
+                    case .success(let authorization):
+                        if let credential = AppleSignInCredential(authorization) {
+                            viewModel.send(action: .reauthenticated(credential))
+                        } else {
+                            viewModel.send(action: .reauthFailed(.authentication))
+                        }
+                    case .failure(let error):
+                        let canceled = (error as? ASAuthorizationError)?.code == .canceled
+                        viewModel.send(action: .reauthFailed(canceled ? .canceled : .appleFailed))
+                    }
+                })
                 .signInWithAppleButtonStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.signInButton, style: .continuous))
             }
 
-            Button(String(localized: .settingsCancel)) { dismiss() }
-                .disabled(dataModel.isDeletingAccount)
+            Button(String(localized: .settingsCancel)) { viewModel.send(action: .cancel) }
+                .disabled(state.isDeleting)
                 .padding(.bottom, Spacing.xs)
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.lg)
         .presentationDetents([.large])
-        .interactiveDismissDisabled(dataModel.isDeletingAccount)
-        .task {
-            hashedNonce = dataModel.sha256(await dataModel.getCurrentNonce())
-        }
-    }
-
-    private func handleAuthorization(_ result: Result<ASAuthorization, Error>) {
-        errorMessage = nil
-        Task {
-            switch result {
-            case .success(let authResult):
-                do {
-                    try await dataModel.deleteAccount(authResult: authResult)
-                    // Dismissing Settings takes this sheet with it; dismissing
-                    // both in the same tick is the flaky nested-sheet pattern.
-                    onDeleted()
-                } catch {
-                    // The wipe runs before the auth user is deleted, so a failure
-                    // here can leave an emptied-but-live account. Retrying finishes
-                    // the job (the second wipe is a no-op), so say so.
-                    errorMessage = String(localized: .settingsDeleteAccountError)
-                }
-            case .failure(let error):
-                errorMessage = dataModel.verifyErrorMessage(for: error)
-            }
-        }
+        .interactiveDismissDisabled(state.isDeleting)
     }
 }
 
-#Preview {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        SettingsView()
+private extension DeleteAccountViewModel.Failure {
+    var message: String {
+        switch self {
+        case .verification: String(localized: .settingsDeleteAccountVerifyError)
+        case .deletion: String(localized: .settingsDeleteAccountError)
+        }
     }
 }
+#endif

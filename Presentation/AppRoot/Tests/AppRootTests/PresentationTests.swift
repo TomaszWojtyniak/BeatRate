@@ -2,6 +2,7 @@ import Analytics
 import Onboarding
 import CoreApp
 import IntrospectionKit
+import Settings
 import Testing
 @testable import AppRoot
 
@@ -25,7 +26,8 @@ struct PresentationTests {
         #expect(tabs.state.sheets == [.settings])
         #expect(harness.backend.screens.last == "settings")
         #expect(session.handle("ls").hasPrefix("Settings\n"))
-        #expect(session.handle("ls").hasSuffix("actions dismiss, selectTab {tab}"))
+        #expect(session.handle("ls").hasSuffix(
+            "actions SetAnalytics {enabled}, ChangePlayer, Logout, DeleteAccount, Close, dismiss, selectTab {tab}"))
     }
 
     @Test func `dismissing a sheet returns focus to the screen under it`() async {
@@ -59,9 +61,9 @@ struct PresentationTests {
         harness.session.update(isLoggedIn: true)
         await eventually { tabs.account.state.root.screenName == "account" }
         tabs.send(action: .present(.settings))
+        (tabs.sheetModel(.settings) as? SettingsViewModel)?.send(action: .logout)
+        await eventually { tabs.state.alert == .logoutConfirm }
         tabs.send(action: .present(.deleteAccount))
-        var confirmed = false
-        tabs.showAlert(.logoutConfirm) { confirmed = true }
 
         harness.session.update(isLoggedIn: false)
         await eventually { tabs.account.state.root.screenName == "account_guest" }
@@ -70,7 +72,58 @@ struct PresentationTests {
 
         #expect(tabs.state.sheets.isEmpty)
         #expect(tabs.state.alert == nil)
-        #expect(!confirmed)
+        #expect(harness.splash.logouts == 0)
+    }
+
+    @Test func `logging out from settings closes it and shows the guest without the prompt`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = await tabsInView(harness)
+        tabs.send(action: .selectTab(.account))
+        let session = IntrospectionSession(root: tabs)
+        tabs.send(action: .present(.settings))
+        #expect(session.handle("ls").hasPrefix("Settings\n"))
+
+        #expect(session.handle("do Logout") == "ok")
+        await eventually { tabs.state.alert == .logoutConfirm }
+        #expect(session.handle("do Confirm") == "ok")
+        await eventually { tabs.account.state.root.screenName == "account_guest" }
+        await tabs.settled()
+
+        #expect(harness.splash.logouts == 1)
+        #expect(tabs.state.sheets.isEmpty)
+        #expect(harness.session.isPresentingLoginPrompt == false)
+    }
+
+    @Test func `a confirmed account deletion closes settings and shows the guest`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = await tabsInView(harness)
+        tabs.send(action: .selectTab(.account))
+        let session = IntrospectionSession(root: tabs)
+        tabs.send(action: .present(.settings))
+
+        #expect(session.handle("do DeleteAccount") == "ok")
+        await eventually { session.handle("ls").hasPrefix("DeleteAccount\n") }
+        #expect(session.handle("do Reauthenticated") == "ok")
+        await eventually { tabs.account.state.root.screenName == "account_guest" }
+
+        #expect(harness.splash.deletions == 1)
+        #expect(tabs.state.sheets.isEmpty)
+        #expect(harness.session.isPresentingLoginPrompt == false)
+    }
+
+    @Test func `a new player reaches the open settings`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = await tabsInView(harness)
+        tabs.send(action: .present(.settings))
+        let settings = tabs.sheetModel(.settings) as? SettingsViewModel
+
+        harness.players.set(.spotify, for: "u1")
+        await eventually { settings?.state.player == .spotify }
+
+        #expect(settings?.state.player == .spotify)
     }
 
     @Test func `closing a sheet closes the ones opened over it`() async {
@@ -163,48 +216,33 @@ struct PresentationTests {
         #expect(harness.backend.screens.suffix(2) == ["favorites_share", "home"])
     }
 
-    @Test func `confirming an alert runs what the screen registered, cancelling does not`() async {
-        let tabs = await tabsInView(Harness())
+    @Test func `confirming the logout alert reaches settings, cancelling does not`() async {
+        let harness = Harness()
+        harness.session.update(isLoggedIn: true)
+        let tabs = await tabsInView(harness)
         let session = IntrospectionSession(root: tabs)
-        var confirmed = 0
+        tabs.send(action: .present(.settings))
+        let settings = tabs.sheetModel(.settings) as? SettingsViewModel
 
-        tabs.showAlert(.logoutConfirm) { confirmed += 1 }
+        settings?.send(action: .logout)
+        await eventually { tabs.state.alert == .logoutConfirm }
         #expect(session.handle("ls").hasPrefix("LogoutConfirm\n"))
         #expect(session.handle("ls").hasSuffix("actions Confirm, Cancel, selectTab {tab}"))
         #expect(session.handle("do Cancel") == "ok")
         await tabs.settled()
-        #expect(confirmed == 0)
+        #expect(harness.splash.logouts == 0)
         #expect(tabs.state.alert == nil)
 
-        tabs.showAlert(.logoutConfirm) { confirmed += 1 }
+        settings?.send(action: .logout)
+        settings?.send(action: .logout)
+        await eventually { tabs.state.alert == .logoutConfirm }
         #expect(session.handle("do Confirm") == "ok")
-        await tabs.settled()
-
-        #expect(confirmed == 1)
-        #expect(tabs.state.alert == nil)
-    }
-
-    @Test func `a second alert while one is up is ignored, and answering none does nothing`() async {
-        let tabs = await tabsInView(Harness())
-        var ran: [String] = []
-        tabs.showAlert(.logoutConfirm) { ran.append("logout") }
-        tabs.showAlert(.clearRecents) { ran.append("clear") }
-
-        #expect(tabs.state.alert == .logoutConfirm)
-        tabs.send(action: .confirmAlert)
-        await tabs.settled()
         tabs.send(action: .confirmAlert)
         tabs.send(action: .cancelAlert)
+        await eventually { harness.splash.logouts == 1 }
         await tabs.settled()
 
-        #expect(ran == ["logout"])
-    }
-
-    @Test func `an alert shows over a sheet`() async {
-        let tabs = await tabsInView(Harness())
-        tabs.send(action: .present(.settings))
-        tabs.showAlert(.logoutConfirm) {}
-
-        #expect(IntrospectionSession(root: tabs).handle("ls").hasPrefix("LogoutConfirm\n"))
+        #expect(harness.splash.logouts == 1)
+        #expect(tabs.state.alert == nil)
     }
 }

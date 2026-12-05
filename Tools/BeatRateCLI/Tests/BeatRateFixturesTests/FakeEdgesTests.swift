@@ -24,13 +24,17 @@ struct FakeEdgesTests {
         #expect(await auth.currentUserId() == nil)
     }
 
-    @Test func `sign-in flows refuse until fixtures script them`() async {
+    @Test func `sign-in flows refuse anything but the cli token, and deletion needs a user`() async {
         let auth = FakeFirebaseAuth(userId: "u1")
+        let guest = FakeFirebaseAuth(userId: nil)
 
         await #expect(throws: FakeAuthError.notScripted) { _ = try await auth.signIn(idToken: "t", rawNonce: "n", fullName: nil) }
         await #expect(throws: FakeAuthError.notScripted) { try await auth.reauthenticate(idToken: "t", rawNonce: "n", fullName: nil) }
+        await #expect(throws: FakeAuthError.notScripted) {
+            try await guest.reauthenticate(idToken: "cli-test-token", rawNonce: "n", fullName: nil)
+        }
         await #expect(throws: FakeAuthError.notScripted) { try await auth.revokeToken(authorizationCode: "c") }
-        await #expect(throws: FakeAuthError.notScripted) { try await auth.deleteCurrentUser() }
+        await #expect(throws: FakeAuthError.notScripted) { try await guest.deleteCurrentUser() }
     }
 
     @Test func `analytics keeps the names of logged events and ignores the rest`() {
