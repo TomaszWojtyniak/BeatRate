@@ -256,7 +256,7 @@ Zatwierdzone 2026-12-02, wszystkie rekomendacje: 1A (akcje `SignIn` i `Reauthent
 | --- | --- | --- |
 | DataModele | zero (`grep`) | 0 — `grep -rn "DataModel" Presentation/*/Sources` pusty; `Graph.current` zostaje do fazy 6 (spec) |
 | Lista parity 1–22 | każdy punkt ma nazwany test | 22/22, tabela niżej |
-| QA palcem przepływów systemowych | Sign in with Apple, prompt MusicKit, OAuth Spotify, `ShareLink` — na iPhonie | przed PR-em fazy, na iPhonie; na symulatorze: Settings gościa otwiera się i zamyka przez Core |
+| QA palcem przepływów systemowych | Sign in with Apple, prompt MusicKit, OAuth Spotify, `ShareLink` — na iPhonie | zaliczone na iPhonie 2026-12-05 (Debug z `feature/reflex-phase-5` @ fc6c5aa): Sign in with Apple, prompt MusicKit, OAuth Spotify, arkusze Account i `ShareLink`, wylogowanie, anulowane usuwanie konta |
 | Wyścig nawigacji na żywo | 0/120 | 0/120 (Debug, symulator iPhone 17 Pro, album 1567285157) |
 | Testy | `./test`, plan testów Development; `@Test` nie mniej niż przed fazą | `./test` zielony, podróże 42; `@Test` 721 → 777; plan Development przez MCP 882/882 (iPhone 17 Pro; symulatora iPhone Duo już nie ma) |
 
