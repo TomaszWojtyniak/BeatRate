@@ -18,18 +18,15 @@ public enum LoginPromptReason: String, Sendable, Encodable, Identifiable {
     public var id: Self { self }
 }
 
-/// App-wide, synchronously-readable session state.
-///
-/// Views need to answer "is this a guest?" while rendering, but the login flag
-/// lives in SwiftData behind an `async` call. This holds the last known value so
-/// `AccountNavigationStack`, `AlbumDetailsView` and friends can branch without a
-/// `Task`.
+/// App-wide, synchronously-readable facts about the session: whether the user is
+/// signed in, and whether the Account tab may still raise its one sign-in prompt.
+/// Showing the prompt belongs to `AppNavigator`; this type knows nothing of sheets.
 ///
 /// - Important: This deliberately does **not** subscribe to
 ///   `SwiftDataManager.observeLoginState()`. That method hands out a single
 ///   shared `AsyncStream`, so a second consumer would steal events from
-///   `AppDataModel`. `AppDataModel` stays the only consumer and pushes changes
-///   here via ``update(isLoggedIn:)``.
+///   `AppNavigator`, which stays the only consumer and pushes changes here via
+///   ``update(isLoggedIn:)``.
 @Observable
 @MainActor
 public final class SessionManager {
@@ -38,31 +35,21 @@ public final class SessionManager {
     /// fresh install.
     public private(set) var isLoggedIn: Bool = false
 
-    /// Drives the login sheet presented from `AppView`.
-    public var isPresentingLoginPrompt: Bool = false
-
-    public private(set) var loginPromptReason: LoginPromptReason = .account
-
-    /// Whether the Account tab has already auto-raised the prompt this app session.
-    /// Lives here rather than in the view so it survives the view being rebuilt.
+    /// Whether the Account tab's auto-prompt was used up this app session, or
+    /// waived by a deliberate logout.
     private var hasAutoPromptedAccount = false
 
     public init() {}
 
-    /// Mirrors the authoritative login state. Called only from `AppDataModel`.
+    /// Mirrors the authoritative login state. Called only from `AppNavigator`.
     ///
     /// A pure mirror: it deliberately infers nothing about *why* the state changed.
     /// Suppressing the Account auto-prompt used to be derived from the true→false
     /// transition here, but on a cold launch with revoked Apple credentials this
-    /// races — `checkInitialLoginStatus()` and the splash's `forceLogout()` run
-    /// concurrently, and whichever landed first decided whether the user ever got
-    /// prompted to sign back in. Intent now arrives explicitly via ``userDidLogout()``.
+    /// raced the splash's `forceLogout()`. Intent arrives explicitly via ``userDidLogout()``.
     public func update(isLoggedIn: Bool) {
         guard self.isLoggedIn != isLoggedIn else { return }
         self.isLoggedIn = isLoggedIn
-        if isLoggedIn {
-            isPresentingLoginPrompt = false
-        }
         Logger.app.debug("Session state: \(isLoggedIn ? "logged in" : "guest")")
     }
 
@@ -73,18 +60,11 @@ public final class SessionManager {
         hasAutoPromptedAccount = true
     }
 
-    /// Raises the prompt the first time a guest opens the Account tab, then stays
-    /// quiet — re-raising it on every visit would make the tab feel broken.
-    public func autoPromptForAccountIfNeeded() {
-        guard !isLoggedIn, !hasAutoPromptedAccount else { return }
+    /// `true` the first time a guest opens the Account tab this session, then never
+    /// again: re-raising the prompt on every visit would make the tab feel broken.
+    public func claimAccountAutoPrompt() -> Bool {
+        guard !isLoggedIn, !hasAutoPromptedAccount else { return false }
         hasAutoPromptedAccount = true
-        requestLogin(reason: .account)
-    }
-
-    /// Raises the login/sign-up sheet. No-op when already signed in.
-    public func requestLogin(reason: LoginPromptReason) {
-        guard !isLoggedIn else { return }
-        loginPromptReason = reason
-        isPresentingLoginPrompt = true
+        return true
     }
 }

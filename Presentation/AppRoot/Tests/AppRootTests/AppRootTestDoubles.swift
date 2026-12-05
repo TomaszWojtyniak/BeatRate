@@ -91,6 +91,8 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     private let session: SessionManager
     private(set) var logouts = 0
     private(set) var deletions = 0
+    /// Off to see what a deletion closes by itself, without the session change clearing every sheet.
+    var deletionSignsOut = true
 
     init(session: SessionManager) {
         self.session = session
@@ -117,7 +119,7 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     func getCurrentNonce() async -> String { "" }
     func deleteAccount(credential: AppleSignInCredential) async throws {
         deletions += 1
-        signOut()
+        if deletionSignsOut { signOut() }
     }
 
     private func signOut() {
@@ -143,6 +145,8 @@ final class Harness {
     let crash = StubCrashBackend()
     let analytics: AnalyticsManager
     private(set) var splashes: [SplashViewModel] = []
+    /// What the tab screens asked to sign in for; a navigator replaces this with its own.
+    private(set) var loginRequests: [LoginPromptReason] = []
     private var finishers: [() -> Void] = []
 
     init(consent: Bool? = nil) {
@@ -170,7 +174,7 @@ final class Harness {
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
                 getSettings: settings, setSettings: settings, getSplash: splash,
                 getAccount: account, setAccount: account, session: session, players: players,
-                analytics: analytics, crashLogger: CrashLogger(backend: crash))
+                analytics: analytics, crashLogger: CrashLogger(backend: crash)) { [weak self] in self?.loginRequests.append($0) }
     }
 
     /// Ends the latest splash the way it ends itself.

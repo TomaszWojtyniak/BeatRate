@@ -204,7 +204,10 @@ public final class AccountViewModel: ViewModel {
             let current = state.profile
             pending = Task { [getAccount, setLogin] in
                 do {
-                    guard let userId = try await getAccount.getCurrentUserId() else { return }
+                    guard let userId = try await getAccount.getCurrentUserId() else {
+                        CrashLogger.report("SaveProfile", "No user ID found", to: .account)
+                        return
+                    }
                     let first = firstName.isEmpty ? nil : firstName
                     let last = lastName.isEmpty ? nil : lastName
                     // Names only: Settings changes the player and Spotify flags without telling this

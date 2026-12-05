@@ -211,25 +211,59 @@ struct AppNavigatorTests {
         #expect(harness.backend.userIDs == ["u1"])
     }
 
-    @Test func `the login prompt follows the session and dismiss closes it`() async {
+    @Test func `consent changed in settings shows on the app node`() async {
+        let harness = Harness(consent: true)
+        let navigator = harness.navigator()
+
+        harness.analytics.setConsent(false)
+        await eventually { navigator.state.analyticsConsent == false }
+
+        #expect(navigator.state.analyticsConsent == false)
+    }
+
+    @Test func `a requested login shows the prompt with its reason`() async {
         let harness = Harness()
         let navigator = harness.navigator()
 
-        harness.session.requestLogin(reason: .rating)
+        navigator.requestLogin(.rating)
         await eventually { navigator.state.loginPrompt == .rating }
         #expect(navigator.state.loginPrompt == .rating)
 
         navigator.send(action: .dismissLoginPrompt)
 
         #expect(navigator.state.loginPrompt == nil)
-        #expect(!harness.session.isPresentingLoginPrompt)
+    }
+
+    @Test func `a signed-in user's login request is ignored`() async {
+        let harness = Harness()
+        harness.app.isLoggedIn = true
+        let navigator = harness.navigator()
+        await eventually { navigator.state.isLoggedIn }
+
+        navigator.requestLogin(.rating)
+
+        #expect(navigator.state.loginPrompt == nil)
+        #expect(navigator.loginPrompt == nil)
+    }
+
+    @Test func `signing in closes the login prompt`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+        navigator.requestLogin(.account)
+        await eventually { navigator.loginPrompt != nil }
+
+        harness.app.push(true)
+        await eventually { navigator.state.isLoggedIn }
+
+        #expect(navigator.state.loginPrompt == nil)
+        #expect(navigator.loginPrompt == nil)
     }
 
     @Test func `the prompt has its own view model while it is up`() async {
         let harness = Harness()
         let navigator = harness.navigator()
 
-        harness.session.requestLogin(reason: .rating)
+        navigator.requestLogin(.rating)
         await eventually { navigator.loginPrompt?.state.hashedNonce != nil }
 
         #expect(navigator.loginPrompt?.state.reason == .rating)
@@ -244,14 +278,13 @@ struct AppNavigatorTests {
     @Test func `maybe later closes the prompt through the navigator`() async {
         let harness = Harness()
         let navigator = harness.navigator()
-        harness.session.requestLogin(reason: .account)
+        navigator.requestLogin(.account)
         await eventually { navigator.loginPrompt != nil }
 
         navigator.loginPrompt?.send(action: .maybeLater)
         await eventually { navigator.state.loginPrompt == nil }
 
         #expect(navigator.loginPrompt == nil)
-        #expect(!harness.session.isPresentingLoginPrompt)
     }
 
     @Test func `the node shows the prompt over consent and consent over the tabs`() async {
@@ -272,8 +305,9 @@ struct AppNavigatorTests {
         #expect(session.handle("ls").hasPrefix("AnalyticsConsent\n"))
         #expect(session.handle("ls").hasSuffix("actions AllowAnalytics, DenyAnalytics"))
 
-        harness.session.update(isLoggedIn: false)
-        harness.session.requestLogin(reason: .account)
+        harness.app.push(false)
+        await eventually { !navigator.state.isLoggedIn }
+        navigator.requestLogin(.account)
         await eventually { navigator.state.loginPrompt != nil }
         #expect(session.handle("ls").hasPrefix("LoginPrompt\n"))
         #expect(session.handle("ls").contains(#""reason":"account""#))
@@ -294,10 +328,9 @@ struct AppNavigatorTests {
         #expect(navigator.state.analyticsConsent == true)
     }
 
-    @Test func `the root builds one graph, hands it to legacy screens and shows the navigator`() {
+    @Test func `the root builds one graph and shows the navigator`() {
         let app = BeatRateApp(edges: .stub())
 
-        #expect(Graph.current === app.graph)
         #expect(app.introspectionNode.name == "App")
         #expect(app.introspectionNode.state as? AppNavigator.State == app.navigator.state)
         #expect(app.navigator.state.phase == .splash)

@@ -185,7 +185,7 @@ Core/
 
 **Actor-Based Concurrency**: All repositories and services are actors for thread-safe data access. Use `await` when calling repository/service methods.
 
-**Dependency Injection**: `Graph(edges:)` in `Domain/Composition` builds every service, repository and use case exactly once. The root, `BeatRateApp(edges:)` in `Presentation/AppRoot`, builds it and sets `Graph.current`; the iOS app passes `Edges.live()` (from `BeatRateMain.init`, before `didFinishLaunching`), the CLI `Edges.fixtures(_:)`. The only singleton left is `CrashLogger.shared`. View models receive their dependencies through `init`, built by `Screens` in AppRoot; `Graph.current` is still set but nothing reads it (phase 6 removes it).
+**Dependency Injection**: `Graph(edges:)` in `Domain/Composition` builds every service, repository and use case exactly once. The root, `BeatRateApp(edges:)` in `Presentation/AppRoot`, builds it; the iOS app passes `Edges.live()` (from `BeatRateMain.init`, before `didFinishLaunching`), the CLI `Edges.fixtures(_:)`. The only singleton left is `CrashLogger.shared`. View models receive their dependencies through `init`, built by `Screens` in AppRoot. `SessionManager` holds facts only (the login state, the once-per-session account prompt); the sign-in prompt itself belongs to `AppNavigator`, and screens ask for it through `Screens.requestLogin`.
 
 **SDK code lives in `…Live` targets**: Firebase, MusicKit and UIKit are imported only by the `…Live` targets (`AnalyticsFirebase`, `FirebaseServiceLive`, `MusicKitServiceLive`, `SpotifyServiceLive`, `CompositionLive`) and by `App/`. Every file in a `…Live` target sits inside `#if os(iOS)` and its SDK dependencies carry `condition: .when(platforms: [.iOS])`, because `swift test` builds every target of a package. `./test` fails on an SDK or UI import in logic.
 
@@ -342,11 +342,11 @@ module's non-view code (views are out of scope, see below). A change is not done
 ### Running a module's tests and checking coverage
 
 Prefer the Xcode MCP (`RunSomeTests` / `RunAllTests` on the `BeatRate Development`
-scheme, simulator **iPhone Duo**). For coverage from the CLI:
+scheme, simulator **iPhone 17 Pro**). For coverage from the CLI:
 
 ```bash
 xcodebuild test -scheme "BeatRate Development" -project BeatRate.xcodeproj \
-  -destination 'platform=iOS Simulator,name=iPhone Duo' \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   -only-testing:CoreAppTests -enableCodeCoverage YES \
   -resultBundlePath /tmp/CoreApp.xcresult
 ```

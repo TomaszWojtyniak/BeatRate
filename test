@@ -24,6 +24,14 @@ for dir in "${GUARDED[@]}"; do [ -d "$dir" ] || { echo "import guard: no such di
 leaks=$(grep -rnE '^(@preconcurrency |@_exported )?import ((struct|class|enum|protocol|func) )?(SwiftUI|UIKit|MusicKit|Firebase(Core|Auth|Database|Analytics|Crashlytics))(\.| *$)' \
   "${GUARDED[@]}" 2>/dev/null | grep -vE '/Sources/[A-Za-z]*(Live|UI)/' || true)
 [ -z "$leaks" ] || { echo "SDK or UI import in logic:"; echo "$leaks"; failed+=("import guard"); }
+# Release builds have no introspection server: in App/ it appears only inside #if DEBUG.
+release_leaks=$(find App -name '*.swift' -exec awk '
+  /^[ \t]*#if/      { n++; debug[n] = ($0 ~ /#if[ \t]+DEBUG[ \t]*$/); next }
+  /^[ \t]*#el/      { debug[n] = 0; next }
+  /^[ \t]*#endif/   { n--; next }
+  /IntrospectionServer/ { for (i = 1; i <= n; i++) if (debug[i]) next; print FILENAME ":" FNR ": " $0 }
+' {} + )
+[ -z "$release_leaks" ] || { echo "IntrospectionServer outside #if DEBUG:"; echo "$release_leaks"; failed+=("release guard"); }
 # Behavior tests: user journeys against the headless CLI, zero network. Built every run,
 # so a change to any logic package reaches the journeys.
 swift build -q --package-path Tools/BeatRateCLI --scratch-path .build/logic --product beatrate-cli || failed+=("beatrate-cli")

@@ -56,7 +56,6 @@ let package = Package(
                 "SwiftDataManager",
                 "Analytics",
                 "CoreApp",
-                "Models",
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)
@@ -71,7 +70,6 @@ let package = Package(
                 "SwiftDataManager",
                 "SplashUseCases",
                 "SpotifyService",
-                "FirebaseService",
                 .product(name: "FirebaseServiceLive", package: "FirebaseService", condition: .when(platforms: [.iOS])),
                 .product(name: "MusicKitServiceLive", package: "MusicKitService", condition: .when(platforms: [.iOS])),
                 .product(name: "SpotifyServiceLive", package: "SpotifyService", condition: .when(platforms: [.iOS])),

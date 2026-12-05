@@ -103,9 +103,8 @@ struct SplashSessionTests {
         let harness = SplashTestHarness()
 
         try await harness.useCase.logout()
-        harness.session.autoPromptForAccountIfNeeded()
 
-        #expect(!harness.session.isPresentingLoginPrompt)
+        #expect(!harness.session.claimAccountAutoPrompt())
     }
 
     @Test func `failed firebase sign out stops the logout`() async {

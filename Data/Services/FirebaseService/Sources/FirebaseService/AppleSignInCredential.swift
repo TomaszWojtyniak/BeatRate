@@ -3,6 +3,7 @@
 //  FirebaseService
 //
 
+import CryptoKit
 import Foundation
 import AuthenticationServices
 
@@ -47,4 +48,12 @@ nonisolated extension AppleSignInCredential {
     /// (phase 5, decision 1). A real Firebase rejects it, so in the Debug app it only fails.
     public static let cliTest = AppleSignInCredential(user: "cli-user", identityToken: Data("cli-test-token".utf8),
                                                       authorizationCode: nil, email: nil, fullName: nil)
+}
+
+nonisolated extension AppleSignInCredential {
+    /// What the Apple request carries: the SHA-256 of the raw nonce, hex-encoded. Firebase
+    /// gets the raw nonce and checks it against this.
+    public static func hashedNonce(_ nonce: String) -> String {
+        SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 }

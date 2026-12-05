@@ -48,7 +48,8 @@ public final class AppNavigator: ViewModel {
         case splashFinished
         case userLoaded(userId: String?)
         case playerChanged(hasPlayer: Bool)
-        case loginPromptChanged(LoginPromptReason?)
+        case loginRequested(LoginPromptReason)
+        case consentChanged(Bool?)
     }
 
     public internal(set) var state: State
@@ -67,7 +68,7 @@ public final class AppNavigator: ViewModel {
     private let session: SessionManager
     private let analytics: AnalyticsManager
     private let crashLogger: CrashLogger
-    private let screens: Screens
+    private var screens: Screens
     private let makeSplash: (@escaping () -> Void) -> SplashViewModel
 
     init(getApp: any GetAppUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, screens: Screens,
@@ -79,9 +80,11 @@ public final class AppNavigator: ViewModel {
         self.crashLogger = crashLogger
         self.makeSplash = makeSplash
         self.screens = screens
-        tabs = TabNavigator(getApp: getApp, session: session, screens: screens, analytics: analytics)
         state = State(hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
                       analyticsConsent: analytics.consent)
+        // Every screen asks this navigator for the sign-in prompt, through `Screens`.
+        self.screens.requestLogin = { [weak self] in self?.requestLogin($0) }
+        tabs = TabNavigator(getApp: getApp, session: session, screens: self.screens, analytics: analytics)
         startSplash()
         observations = [
             Task { [weak self, getApp] in
@@ -97,8 +100,9 @@ public final class AppNavigator: ViewModel {
                 }
             },
             Task { [weak self] in
-                for await reason in Observations({ session.isPresentingLoginPrompt ? session.loginPromptReason : nil }) {
-                    self?.send(message: .loginPromptChanged(reason))
+                // Settings changes it too, without going through this navigator.
+                for await consent in Observations({ analytics.consent }) {
+                    self?.send(message: .consentChanged(consent))
                 }
             },
         ]
@@ -118,6 +122,9 @@ public final class AppNavigator: ViewModel {
 
     public func send(action: Action) { send(message: .viewAction(action)) }
 
+    /// Shows the sign-in prompt for `reason`; a signed-in user is not asked.
+    func requestLogin(_ reason: LoginPromptReason) { send(message: .loginRequested(reason)) }
+
     func update(state: inout State, message: Message) {
         switch message {
         case .initialLoginStatus(let isLoggedIn):
@@ -128,7 +135,10 @@ public final class AppNavigator: ViewModel {
             let wasLoggedOut = !state.isLoggedIn
             state.isLoggedIn = isLoggedIn
             session.update(isLoggedIn: isLoggedIn)
-            if !isLoggedIn {
+            if isLoggedIn {
+                state.loginPrompt = nil
+                loginPrompt = nil
+            } else {
                 // Logout or account deletion: stop attributing events to that user.
                 state.userId = nil
                 analytics.setUserId(nil)
@@ -153,14 +163,13 @@ public final class AppNavigator: ViewModel {
             identify(userId)
         case .playerChanged(let hasPlayer):
             state.hasPlayer = hasPlayer
-        case .loginPromptChanged(let reason):
+        case .consentChanged(let consent):
+            state.analyticsConsent = consent
+        case .loginRequested(let reason):
+            guard !state.isLoggedIn else { return }
             state.loginPrompt = reason
-            if let reason {
-                if loginPrompt?.state.reason != reason {
-                    loginPrompt = screens.loginPrompt(reason) { [weak self] in self?.send(action: .dismissLoginPrompt) }
-                }
-            } else {
-                loginPrompt = nil
+            if loginPrompt?.state.reason != reason {
+                loginPrompt = screens.loginPrompt(reason) { [weak self] in self?.send(action: .dismissLoginPrompt) }
             }
         case .viewAction(.allowAnalytics), .viewAction(.denyAnalytics):
             guard state.isAskingAnalyticsConsent else { return }
@@ -173,7 +182,6 @@ public final class AppNavigator: ViewModel {
         case .viewAction(.dismissLoginPrompt):
             state.loginPrompt = nil
             loginPrompt = nil
-            session.isPresentingLoginPrompt = false
         }
         let phase: State.Phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
         if phase != state.phase && (phase == .tabs || state.phase == .tabs) {

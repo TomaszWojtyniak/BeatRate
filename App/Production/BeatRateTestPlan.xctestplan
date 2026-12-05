@@ -29,13 +29,6 @@
     },
     {
       "target" : {
-        "containerPath" : "container:Presentation\/TabBar",
-        "identifier" : "TabBarTests",
-        "name" : "Missing Target"
-      }
-    },
-    {
-      "target" : {
         "containerPath" : "container:Domain\/SettingUseCases",
         "identifier" : "SettingUseCasesTests",
         "name" : "Missing Target"

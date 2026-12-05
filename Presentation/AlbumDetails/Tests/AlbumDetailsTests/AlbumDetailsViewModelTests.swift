@@ -20,7 +20,9 @@ struct AlbumDetailsViewModelTests {
                            player: MusicPlayer? = nil) -> (AlbumDetailsViewModel, SessionManager) {
         let (session, players) = makeSession(isLoggedIn: isLoggedIn, player: player)
         let viewModel = AlbumDetailsViewModel(source: source, details: useCases, albumById: useCases, session: session,
-                                              players: players, analytics: analytics) { [artists] in artists.albumIds.append($0) }
+                                              players: players, analytics: analytics,
+                                              requestLogin: { [artists] in artists.logins.append($0) },
+                                              openArtist: { [artists] in artists.albumIds.append($0) })
         return (viewModel, session)
     }
 
@@ -214,14 +216,13 @@ struct AlbumDetailsViewModelTests {
 
     @Test func `a guest tapping the stars is asked to sign in for rating`() async {
         useCases.userRating = .success(nil)
-        let (viewModel, session) = viewModel(isLoggedIn: false)
+        let (viewModel, _) = viewModel(isLoggedIn: false)
         await viewModel.settled()
 
         viewModel.send(action: .rate(5))
         await viewModel.settled()
 
-        #expect(session.isPresentingLoginPrompt)
-        #expect(session.loginPromptReason == .rating)
+        #expect(artists.logins == [.rating])
         #expect(useCases.savedRatings.isEmpty)
         #expect(viewModel.state.myRating == 0)
         #expect(backend.logged(.rateLoginRequiredTap(albumId: "a")))

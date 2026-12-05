@@ -151,7 +151,7 @@ public final class SplashViewModel: ViewModel {
             Logger.splash.notice("MusicKit not authorized — continuing in reduced mode")
         }
 
-        // `AppView` decides whether to show the picker from `MusicPlayerManager.current`,
+        // `AppNavigator` decides whether to show the picker from `MusicPlayerManager.current`,
         // which this hydration populates.
         let hasPicked = await getSplash.hydrateMainMusicPlayer()
         Logger.splash.info("Main music player hydrated. Needs selection: \(!hasPicked)")

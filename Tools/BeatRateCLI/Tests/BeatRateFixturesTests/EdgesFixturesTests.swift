@@ -57,6 +57,12 @@ struct EdgesFixturesTests {
         #expect(await edges.musicKit.isAuthorized())
     }
 
+    @Test func `refused access has no subscription`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{"music":{"authorization":"notDetermined","answer":"denied","subscription":true}}"#))
+
+        #expect(await edges.musicKit.requestMusicAuthorization().hasSubscription == false)
+    }
+
     @Test func `an album in the music section is returned`() async throws {
         let edges = try await Edges.fixtures(try fixtures(#"{"music":{"albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))
 

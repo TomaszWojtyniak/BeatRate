@@ -36,7 +36,7 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
 
     public func requestMusicAuthorization() async -> MusicAuthorizationResult {
         if status == .notDetermined { status = answer }
-        return await MusicAuthorizationResult(status: status, hasSubscription: hasSubscription)
+        return await MusicAuthorizationResult(status: status, hasSubscription: status == .authorized && hasSubscription)
     }
 
     public func isAuthorized() async -> Bool { status == .authorized }

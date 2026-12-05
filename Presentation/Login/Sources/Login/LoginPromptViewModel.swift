@@ -5,7 +5,6 @@
 
 import Analytics
 import CoreApp
-import CryptoKit
 import FirebaseService
 import Foundation
 import LoginUseCases
@@ -62,7 +61,7 @@ public final class LoginPromptViewModel: ViewModel {
         self.crashLogger = crashLogger
         self.onDismiss = onDismiss
         analytics.log(.screenView(.loginPrompt))
-        pending = Task { [getLogin] in send(message: .nonceReady(Self.sha256(await getLogin.getCurrentNonce()))) }
+        pending = Task { [getLogin] in send(message: .nonceReady(AppleSignInCredential.hashedNonce(await getLogin.getCurrentNonce()))) }
     }
 
     public func send(action: Action) { send(message: .viewAction(action)) }
@@ -131,9 +130,5 @@ public final class LoginPromptViewModel: ViewModel {
         case .appleUnexpected, .appleIncomplete, .appleFailed, .appleOther: "apple_error"
         case .network: "unknown"
         }
-    }
-
-    static func sha256(_ input: String) -> String {
-        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }

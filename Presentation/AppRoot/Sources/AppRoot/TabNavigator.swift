@@ -165,7 +165,11 @@ public final class TabNavigator: ViewModel {
                 screens.settings(present: { [weak self] in self?.send(action: .present($0)) },
                                  ask: { [weak self] in self?.ask($0) }, close: close)
             case .deleteAccount:
-                screens.deleteAccount(close: close) { [weak self] in self?.send(action: .dismiss(.settings)) }
+                // Closes the settings it was opened over, not one opened again since.
+                screens.deleteAccount(close: close) { [weak self, weak settings = sheetModels[.settings]] in
+                    guard let self, let settings, sheetModels[.settings] === settings else { return }
+                    send(action: .dismiss(.settings))
+                }
             case .playerPicker:
                 screens.playerPicker(.change, onChosen: close)
             case .editProfile, .favoritesManager, .favoritesShare:
@@ -280,8 +284,8 @@ public final class TabNavigator: ViewModel {
         if case .account(let account) = route {
             account.focused()
         }
-        if case .accountGuest = route {
-            session.autoPromptForAccountIfNeeded()
+        if case .accountGuest = route, session.claimAccountAutoPrompt() {
+            screens.requestLogin(.account)
         }
     }
 

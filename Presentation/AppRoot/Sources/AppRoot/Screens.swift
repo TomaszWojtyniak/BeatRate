@@ -46,6 +46,8 @@ public struct Screens {
     let players: MusicPlayerManager
     let analytics: AnalyticsManager
     let crashLogger: CrashLogger
+    /// Asks the app to show the sign-in prompt. `AppNavigator` points it at itself.
+    var requestLogin: (LoginPromptReason) -> Void
 
     init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol,
          details: any GetAlbumDetailsUseCaseProtocol, albumById: any GetAlbumByIdUseCaseProtocol,
@@ -55,7 +57,9 @@ public struct Screens {
          getLogin: any GetLoginUseCaseProtocol, setLogin: any SetLoginUseCaseProtocol,
          getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol,
          getSplash: any GetSplashUseCaseProtocol,
-         getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger) {
+         getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger,
+         requestLogin: @escaping (LoginPromptReason) -> Void = { _ in }) {
+        self.requestLogin = requestLogin
         self.getHome = getHome
         self.setHome = setHome
         self.details = details
@@ -103,7 +107,7 @@ public struct Screens {
     /// The account tab's first screen: the account, or the guest's invitation to sign in.
     func account(isLoggedIn: Bool, open: @escaping (Destination) -> Void,
                  present: @escaping (AppSheet) -> Void) -> Route {
-        guard isLoggedIn else { return .accountGuest(AccountGuestViewModel(session: session, analytics: analytics, present: present)) }
+        guard isLoggedIn else { return .accountGuest(AccountGuestViewModel(analytics: analytics, requestLogin: requestLogin, present: present)) }
         return .account(AccountViewModel(getAccount: getAccount, setAccount: setAccount, getLogin: getLogin, setLogin: setLogin,
                                          players: players, analytics: analytics, openAlbum: { open(.album($0)) },
                                          openSection: { open(.accountSection($0)) }, present: present))
@@ -181,6 +185,8 @@ public struct Screens {
 
     private func album(_ source: AlbumDetailsViewModel.Source, open: @escaping (Destination) -> Void) -> Route {
         .album(AlbumDetailsViewModel(source: source, details: details, albumById: albumById, session: session,
-                                     players: players, analytics: analytics) { open(.artistOfAlbum(albumId: $0)) })
+                                     players: players, analytics: analytics, requestLogin: requestLogin) {
+            open(.artistOfAlbum(albumId: $0))
+        })
     }
 }

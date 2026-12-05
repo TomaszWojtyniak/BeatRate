@@ -19,7 +19,6 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(path: "../../../Core/Models"),
         .package(path: "../../../Core/Analytics"),
         .package(path: "../../../Core/CoreApp")
     ],
@@ -27,7 +26,6 @@ let package = Package(
         .target(
             name: "SpotifyService",
             dependencies: [
-                "Models",
                 "Analytics",
                 "CoreApp"
             ],

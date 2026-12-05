@@ -3,6 +3,7 @@ import Analytics
 import CoreApp
 import IntrospectionKit
 import Models
+import Settings
 import Testing
 @testable import AppRoot
 
@@ -57,17 +58,15 @@ struct TabNavigatorTests {
         tabs.cameIntoView()
 
         tabs.send(action: .selectTab(.account))
-        await eventually { harness.session.isPresentingLoginPrompt }
-        #expect(harness.session.isPresentingLoginPrompt)
-        #expect(harness.session.loginPromptReason == .account)
-        harness.session.isPresentingLoginPrompt = false
+        await eventually { !harness.loginRequests.isEmpty }
+        #expect(harness.loginRequests == [.account])
 
         tabs.send(action: .selectTab(.home))
         tabs.send(action: .selectTab(.account))
         await eventually { harness.backend.screens.filter { $0 == "account_guest" }.count == 2 }
 
         #expect(harness.backend.screens.filter { $0 == "account_guest" }.count == 2)
-        #expect(!harness.session.isPresentingLoginPrompt)
+        #expect(harness.loginRequests == [.account])
     }
 
     @Test func `without music access home and search log no screen until access comes`() async {
@@ -510,6 +509,24 @@ struct TabNavigatorTests {
 
         #expect(tabs.state.sheets == [.editProfile, .favoritesManager])
         #expect(tabs.sheetModel(.editProfile) !== closed)
+    }
+
+    @Test func `a deletion finishing after settings closed does not close a reopened one`() async {
+        let harness = Harness(consent: true)
+        harness.session.update(isLoggedIn: true)
+        harness.splash.deletionSignsOut = false
+        let tabs = harness.tabNavigator()
+
+        tabs.send(action: .present(.settings))
+        tabs.send(action: .present(.deleteAccount))
+        let deletion = tabs.sheetModel(.deleteAccount) as? DeleteAccountViewModel
+        tabs.send(action: .dismiss(.settings))
+        tabs.send(action: .present(.settings))
+        deletion?.send(action: .reauthenticated(.cliTest))
+        await eventually { harness.splash.deletions == 1 }
+        await tabs.settled()
+
+        #expect(tabs.state.sheets == [.settings])
     }
 
     @Test func `an account made at sign-in opens its album and its sheets`() async {
