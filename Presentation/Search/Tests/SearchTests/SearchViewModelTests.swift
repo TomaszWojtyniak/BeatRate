@@ -21,6 +21,10 @@ struct SearchViewModelTests {
         (analytics, backend) = makeAnalytics()
     }
 
+    private func searches(_ count: Int) async {
+        while useCases.searchedTerms.count < count { try? await Task.sleep(for: .milliseconds(1)) }
+    }
+
     private func viewModel(debounce: Duration = .zero) -> SearchViewModel {
         SearchViewModel(search: useCases, recents: useCases, saveRecent: useCases, clearRecents: useCases,
                         analytics: analytics, debounce: debounce,
@@ -53,15 +57,18 @@ struct SearchViewModelTests {
     // empty answer for the "a" now on screen.
     @Test func `a cancelled search never reports an empty answer`() async {
         useCases.results["a"] = MusicSearchResults(albums: [Self.album("a1")], artists: [])
-        useCases.delays = [.milliseconds(100), .milliseconds(10), .milliseconds(300)]
+        useCases.delays = [.milliseconds(100), .milliseconds(10), .seconds(1)]
         let viewModel = viewModel()
 
+        // Each search must reach the stub before the next keystroke: the delays go by call
+        // order, and a search cancelled before it starts would shift them (flaky on CI).
         viewModel.send(action: .query("a"))
-        try? await Task.sleep(for: .milliseconds(20))
+        await searches(1)
         viewModel.send(action: .query("ab"))
-        try? await Task.sleep(for: .milliseconds(20))
+        await searches(2)
         viewModel.send(action: .query("a"))
-        try? await Task.sleep(for: .milliseconds(120))
+        await searches(3)
+        try? await Task.sleep(for: .milliseconds(150))   // the first, stale answer is back
 
         #expect(viewModel.state.isSearching)
         await viewModel.settled()
