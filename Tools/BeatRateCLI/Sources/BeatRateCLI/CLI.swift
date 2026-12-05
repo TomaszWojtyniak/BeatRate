@@ -10,7 +10,7 @@ import Foundation
 import IntrospectionKit
 
 /// The headless host: the app's root on fixtures, one command per stdin line, one
-/// answer per stdout line. Adapted from ReflexArchitecture_iOS @ befa64a.
+/// answer per stdout line; `wait <ms>` and `events` are its own. Adapted from ReflexArchitecture_iOS @ befa64a.
 @main
 enum CLI {
     static func main() async throws {
@@ -35,6 +35,9 @@ enum CLI {
             if let milliseconds = waitMilliseconds(line) {
                 try await Task.sleep(for: .milliseconds(milliseconds))
                 answer = "ok"
+            } else if line == "events" || line == #"{"cmd":"events"}"#, let backend = edges.analytics as? FakeAnalyticsBackend {
+                // What the app has logged so far: actions whose only effect is an event are checked here.
+                answer = String(decoding: try JSONEncoder().encode(["events": backend.events]), as: UTF8.self)
             } else {
                 answer = session.handle(line)
             }

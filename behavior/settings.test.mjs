@@ -70,3 +70,35 @@ test('a cancelled apple sheet keeps the account and shows no error', async (t) =
     assert.equal(state.isLoggedIn, true);
   } });
 });
+
+test('changing the player opens the picker over settings and closes once one is chosen', async (t) => {
+  const s = session(t, ...signedIn);
+  await openSettings(s);
+
+  await s.do({
+    action: 'ChangePlayer',
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'PlayerPicker');
+      assert.equal(state.mode, 'change');
+      assert.equal(state.current, 'appleMusic');
+    },
+  });
+  await s.do({
+    action: 'Choose',
+    payload: { player: 'appleMusic' },
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'Settings');
+      assert.equal(state.player, 'appleMusic');
+    },
+  });
+});
+
+test('opening the apple sheet to delete the account is logged', async (t) => {
+  const s = session(t, ...signedIn);
+  await openSettings(s);
+  await s.do({ action: 'DeleteAccount', expectation: ({ name }) => assert.equal(name, 'DeleteAccount') });
+
+  await s.do({ action: 'AppleSheetOpened' });
+
+  assert.equal(await s.eventCount('delete_account_confirm'), 1);
+});

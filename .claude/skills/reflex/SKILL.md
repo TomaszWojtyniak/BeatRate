@@ -23,6 +23,7 @@ wait 300                    # let effects run for 300 ms (piped input arrives at
 do Continue                 # an action without input
 do AllowAnalytics           # actions of every node on the path are available at the focus
 do dismiss                  # camelCase = lent by a container (the login sheet)
+events                      # the analytics events logged so far (CLI only, not the Debug server)
 {"cmd":"ls"}                # JSON lines get one-line JSON answers (what behavior/sdk.mjs uses)
 ```
 
@@ -95,4 +96,5 @@ await s.do({ action: 'Continue', expectation: ({ name }) => assert.equal(name, '
 - One journey per fixture set.
 - Expect something the action changes; an expectation already true before it proves nothing.
 - `precondition`/`do` poll `ls` for up to 2 s, then fail with the last state seen. Read it before touching code.
+- An action whose only effect is an analytics event is checked with `await s.eventCount('event_name')` (or `s.events()`); events are logged only with consent (`consent.given`).
 - Always `t.after(() => s.close())`: a violation caused by the last step shows on the next command.

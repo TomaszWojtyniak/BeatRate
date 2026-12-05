@@ -82,7 +82,7 @@ nonisolated public struct FakeSpotifyTransport: SpotifyTransport {
     }
 }
 
-/// Keeps the events the app logs, for the `Analytics` node of phase 4.
+/// Keeps the names of the events the app logs; the CLI's `events` command lists them.
 public final class FakeAnalyticsBackend: AnalyticsBackend {
     public private(set) var events: [String] = []
 

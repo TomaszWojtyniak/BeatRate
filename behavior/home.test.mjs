@@ -65,3 +65,16 @@ test("see all opens the section's grid and an album from it", async (t) => {
     },
   });
 });
+
+test('pull to refresh reloads the feed', async (t) => {
+  const s = session(t, 'device.guest', 'consent.given', 'catalog.discovery');
+  await s.precondition('Home', phase('ready'));
+  const before = await s.eventCount('pull_to_refresh');
+
+  await s.do({ action: 'Refresh', expectation: ({ state }) => {
+    assert.equal(state.phase, 'ready');
+    assert.equal(state.isRefreshing, false);
+  } });
+
+  assert.equal(await s.eventCount('pull_to_refresh'), before + 1);
+});

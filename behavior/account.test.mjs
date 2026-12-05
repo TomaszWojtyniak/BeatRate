@@ -148,3 +148,49 @@ test('four favorites make a share card with the full name', async (t) => {
   });
   await s.do({ action: 'Close', expectation: ({ name }) => assert.equal(name, 'Account') });
 });
+
+test('pull to refresh reloads the account', async (t) => {
+  const s = session(t, ...signedIn);
+  await openAccount(s);
+  const before = await s.eventCount('pull_to_refresh');
+
+  await s.do({ action: 'Refresh', expectation: ({ state }) => {
+    assert.equal(state.isRefreshing, false);
+    assert.deepEqual(ids(state.favorites), ['1440935467']);
+  } });
+
+  assert.equal(await s.eventCount('pull_to_refresh'), before + 1);
+});
+
+test('favorites are removed and reordered before they are saved', async (t) => {
+  const s = session(t, ...signedIn, 'account.fourFavorites');
+  await openAccount(s);
+  await s.do({
+    action: 'ManageFavorites',
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'FavoritesManager');
+      assert.deepEqual(ids(state.working), ['1440935467', '1', '2', '3']);
+    },
+  });
+
+  await s.do({ action: 'Remove', payload: { index: 0 }, expectation: ({ state }) => assert.deepEqual(ids(state.working), ['1', '2', '3']) });
+  // SwiftUI's offsets: the album at 2 goes before the one at 0.
+  await s.do({ action: 'Move', payload: { from: 2, to: 0 }, expectation: ({ state }) => assert.deepEqual(ids(state.working), ['3', '1', '2']) });
+  await s.do({
+    action: 'Save',
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'Account');
+      assert.deepEqual(ids(state.favorites), ['3', '1', '2']);
+    },
+  });
+});
+
+test('sharing the favorites card is logged', async (t) => {
+  const s = session(t, ...signedIn, 'account.fourFavorites');
+  await openAccount(s);
+  await s.do({ action: 'ShareFavorites', expectation: ({ name }) => assert.equal(name, 'FavoritesShare') });
+
+  await s.do({ action: 'ShareImage' });
+
+  assert.equal(await s.eventCount('favorites_share_image_tap'), 1);
+});

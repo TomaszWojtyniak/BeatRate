@@ -78,6 +78,9 @@ export function createBehaviorSession({ fixtures = [], cli = CLI, answerTimeoutM
 
   return {
     ls,
+    // The names of the analytics events logged so far, oldest first (the CLI's `events`).
+    events: async () => (await request({ cmd: 'events' })).events,
+    eventCount: async (event) => (await request({ cmd: 'events' })).events.filter((name) => name === event).length,
     precondition: (name, expectation) =>
       until((node) => {
         assert.equal(node.name, name);
