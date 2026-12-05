@@ -494,6 +494,28 @@ override at the same time.
 
 ---
 
+## A view in Reflex
+
+A migrated screen's view reads its view model's `state` and sends its actions — nothing
+else. What it shows, which sheet or alert is up and where navigation stands all live in
+Core, so the CLI and `nc` see the same screen. Bind presentation to Core:
+`.sheet(isPresented: presenter.binding(.settings))`, `.alert(isPresented:
+presenter.binding(.logoutConfirm))`, never a local `@State var isShowing…`.
+
+Local `@State` is allowed only for (spec, decision 14):
+
+- the live preview while dragging the rating stars;
+- the 1.4 s "Saved" flash;
+- cover colours from `ArtworkColors`;
+- rendering the share card and its `ShareLink`;
+- the first and last name being typed in Edit profile — `Save {firstName, lastName}` sends
+  them whole, and `canSave` is decided in logic (phase 5, decision 4);
+- `openURL`.
+
+Anything else a view wants to remember goes into `State`, or needs a new decision.
+
+---
+
 ## Anti-patterns
 
 If you find yourself writing any of these, stop and pick a token instead.

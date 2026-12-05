@@ -1,8 +1,9 @@
 import Analytics
-import AuthenticationServices
+import FirebaseService
 import Foundation
 import LoginUseCases
 import Models
+@testable import Login
 
 struct StubError: Error {}
 
@@ -41,15 +42,43 @@ func makeAnalytics() -> (AnalyticsManager, StubAnalyticsBackend) {
 /// their package's default main-actor isolation.
 @MainActor
 final class StubLoginUseCases: GetLoginUseCaseProtocol, SetLoginUseCaseProtocol {
-    var failsToLogIn = false
+    /// What signing in throws, if anything.
+    var loginError: Error?
+    var nonce = "nonce"
     private(set) var loggedInUsers: [String] = []
 
-    func getCurrentNonce() async -> String { "nonce" }
+    func getCurrentNonce() async -> String { nonce }
     func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
     func performCompleteLogin(credential: AppleSignInCredential) async throws -> String {
-        if failsToLogIn { throw LoginUseCaseError.authenticationFailed }
+        if let loginError { throw loginError }
         loggedInUsers.append(credential.user)
         return "u"
     }
     func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
+}
+
+/// How many times the prompt asked to close.
+final class Dismissals {
+    var count = 0
+}
+
+extension LoginPromptViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
+}
+
+/// Records what reaches Crashlytics.
+nonisolated final class StubCrashBackend: CrashBackend, @unchecked Sendable {
+    private(set) var recorded: [String] = []
+    func record(_ error: Error) { recorded.append(String(describing: error)) }
+    func setCollectionEnabled(_ enabled: Bool) {}
+    func setUserID(_ userId: String?) {}
+    func log(_ message: String) {}
+    func setCustomValue(_ value: String, forKey key: String) {}
 }

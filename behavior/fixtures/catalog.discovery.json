@@ -1,0 +1,155 @@
+{
+  "db": {
+    "sections": {
+      "s1": {
+        "id": "1",
+        "name": "New Releases",
+        "name_pl": "Nowości",
+        "albums": [
+          "1440935467"
+        ],
+        "isActive": true
+      }
+    },
+    "albums": {
+      "1440935467": {
+        "artist": "Daft Punk",
+        "title": "Discovery",
+        "avgRating": 8.5,
+        "ratingCount": 2
+      }
+    },
+    "album_ratings": {
+      "1440935467": {
+        "u2": 8,
+        "u3": 9
+      }
+    }
+  },
+  "music": {
+    "albums": {
+      "1440935467": {
+        "id": "1440935467",
+        "title": "Discovery",
+        "artist": "Daft Punk",
+        "coverUrl": null,
+        "releaseDate": null,
+        "genre": "Electronic",
+        "appleMusicUrl": "https://music.apple.com/album/1440935467"
+      },
+      "1": {
+        "id": "1",
+        "title": "Homework",
+        "artist": "Daft Punk",
+        "coverUrl": null,
+        "releaseDate": null,
+        "genre": "Electronic"
+      }
+    },
+    "artists": {
+      "5468295": {
+        "id": "5468295",
+        "name": "Daft Punk",
+        "imageUrl": null,
+        "genres": [
+          "Electronic"
+        ],
+        "appleMusicUrl": null,
+        "albums": [
+          {
+            "id": "1440935467",
+            "title": "Discovery",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic",
+            "appleMusicUrl": "https://music.apple.com/album/1440935467"
+          },
+          {
+            "id": "1",
+            "title": "Homework",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic"
+          }
+        ],
+        "singles": null,
+        "latestRelease": {
+          "id": "1440935467",
+          "title": "Discovery",
+          "artist": "Daft Punk",
+          "coverUrl": null,
+          "releaseDate": null,
+          "genre": "Electronic",
+          "appleMusicUrl": "https://music.apple.com/album/1440935467"
+        }
+      }
+    },
+    "albumArtists": {
+      "1440935467": "5468295",
+      "1": "5468295"
+    },
+    "search": {
+      "daft": {
+        "albums": [
+          {
+            "id": "1440935467",
+            "title": "Discovery",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic",
+            "appleMusicUrl": "https://music.apple.com/album/1440935467"
+          },
+          {
+            "id": "1",
+            "title": "Homework",
+            "artist": "Daft Punk",
+            "coverUrl": null,
+            "releaseDate": null,
+            "genre": "Electronic"
+          }
+        ],
+        "artists": [
+          {
+            "id": "5468295",
+            "name": "Daft Punk",
+            "imageUrl": null,
+            "genres": [
+              "Electronic"
+            ],
+            "appleMusicUrl": null,
+            "albums": [
+              {
+                "id": "1440935467",
+                "title": "Discovery",
+                "artist": "Daft Punk",
+                "coverUrl": null,
+                "releaseDate": null,
+                "genre": "Electronic"
+              },
+              {
+                "id": "1",
+                "title": "Homework",
+                "artist": "Daft Punk",
+                "coverUrl": null,
+                "releaseDate": null,
+                "genre": "Electronic"
+              }
+            ],
+            "singles": null,
+            "latestRelease": {
+              "id": "1440935467",
+              "title": "Discovery",
+              "artist": "Daft Punk",
+              "coverUrl": null,
+              "releaseDate": null,
+              "genre": "Electronic"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

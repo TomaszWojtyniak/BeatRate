@@ -9,19 +9,19 @@ import SwiftUI
 import Models
 
 /// Full-screen, vertically scrolling grid showing every album of a section.
-/// Pushed from a section's "See all" button.
+/// Pushed from a section's "See all" button; a tap goes to `onSelect`, which pushes.
 public struct SectionAlbumsGridView: View {
 
     private static let columnCount = 2
 
     let name: String
     let albums: [AlbumModel]
-    @Binding var selectedAlbum: AlbumModel?
+    let onSelect: (AlbumModel) -> Void
 
-    public init(name: String, albums: [AlbumModel], selectedAlbum: Binding<AlbumModel?>) {
+    public init(name: String, albums: [AlbumModel], onSelect: @escaping (AlbumModel) -> Void) {
         self.name = name
         self.albums = albums
-        self._selectedAlbum = selectedAlbum
+        self.onSelect = onSelect
     }
 
     public var body: some View {
@@ -32,7 +32,7 @@ public struct SectionAlbumsGridView: View {
             ) {
                 ForEach(albums) { album in
                     Button {
-                        selectedAlbum = album
+                        onSelect(album)
                     } label: {
                         SectionAlbumView(album: album, size: nil)
                     }
@@ -53,7 +53,7 @@ public struct SectionAlbumsGridView: View {
         SectionAlbumsGridView(
             name: "New Releases",
             albums: [AlbumModel.albumPlaceholder],
-            selectedAlbum: .constant(nil)
+            onSelect: { _ in }
         )
     }
 }

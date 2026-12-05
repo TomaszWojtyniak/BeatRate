@@ -15,15 +15,15 @@
   "testTargets" : [
     {
       "target" : {
-        "containerPath" : "container:Presentation\/Account",
-        "identifier" : "AccountTests",
-        "name" : "Missing Target"
+        "containerPath" : "container:Domain\/Composition",
+        "identifier" : "CompositionTests",
+        "name" : "CompositionTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:Presentation\/TabBar",
-        "identifier" : "TabBarTests",
+        "containerPath" : "container:Presentation\/Account",
+        "identifier" : "AccountTests",
         "name" : "Missing Target"
       }
     },
@@ -151,6 +151,13 @@
         "containerPath" : "container:Data\/Services\/MusicKitService",
         "identifier" : "MusicKitServiceTests",
         "name" : "Missing Target"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Data\/Services\/MusicKitService",
+        "identifier" : "MusicKitServiceLiveTests",
+        "name" : "MusicKitServiceLiveTests"
       }
     },
     {

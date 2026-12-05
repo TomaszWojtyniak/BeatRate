@@ -1,46 +1,42 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "Search",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Search",
-            targets: ["Search"]),
+        // Search as a view model: builds and tests on macOS, drives the CLI.
+        .library(name: "Search", targets: ["Search"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "SearchUI", targets: ["SearchUI"]),
     ],
     dependencies: [
         .package(path: "../../Core/Analytics"),
-        .package(path: "../../Domain/SearchUse"),
-        .package(path: "../../Core/Models"),
-        .package(path: "../AlbumDetails"),
-        .package(path: "../ArtistDetails"),
         .package(path: "../../Core/CoreUI"),
+        .package(path: "../../Core/IntrospectionKit"),
+        .package(path: "../../Core/Models"),
+        .package(path: "../../Domain/SearchUse"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Search",
+            dependencies: ["Analytics", "IntrospectionKit", "Models", "SearchUse"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "SearchUI",
             dependencies: [
-                "Analytics",
-                "SearchUse",
-                "Models",
-                "AlbumDetails",
-                "ArtistDetails",
-                "CoreUI"
+                "Search",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "SearchTests",
-            dependencies: ["Search"]
+            dependencies: ["Search", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

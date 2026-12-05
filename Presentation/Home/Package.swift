@@ -1,48 +1,42 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "Home",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Home",
-            targets: ["Home"])
+        // The feed as a view model: builds and tests on macOS, drives the CLI.
+        .library(name: "Home", targets: ["Home"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "HomeUI", targets: ["HomeUI"]),
     ],
     dependencies: [
         .package(path: "../../Core/Analytics"),
         .package(path: "../../Core/CoreUI"),
-        .package(path: "../../Core/CoreApp"),
+        .package(path: "../../Core/IntrospectionKit"),
         .package(path: "../../Core/Models"),
-        .package(path: "../../Presentation/AlbumDetails"),
-        .package(path: "../../Presentation/Account"),
-        .package(path: "../../Domain/HomeUseCases")
+        .package(path: "../../Domain/HomeUseCases"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Home",
+            dependencies: ["Analytics", "IntrospectionKit", "Models", "HomeUseCases"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "HomeUI",
             dependencies: [
-                "Analytics",
-                "CoreUI",
-                "Models",
-                "AlbumDetails",
-                "Account",
-                "HomeUseCases",
-                "CoreApp"
+                "Home",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "HomeTests",
-            dependencies: ["Home"]
+            dependencies: ["Home", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

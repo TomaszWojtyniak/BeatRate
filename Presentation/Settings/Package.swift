@@ -1,48 +1,49 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "Settings",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Settings",
-            targets: ["Settings"]),
+        // Settings and account deletion as view models: build and test on macOS, drive the CLI.
+        .library(name: "Settings", targets: ["Settings"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "SettingsUI", targets: ["SettingsUI"]),
     ],
     dependencies: [
         .package(path: "../../Domain/SplashUseCases"),
         .package(path: "../../Domain/SettingUseCases"),
+        .package(path: "../../Data/Services/FirebaseService"),
         .package(path: "../../Core/Analytics"),
         .package(path: "../../Core/CoreUI"),
         .package(path: "../../Core/Models"),
         .package(path: "../../Core/CoreApp"),
-        .package(path: "../Onboarding")
+        .package(path: "../../Core/IntrospectionKit"),
+        .package(path: "../Onboarding"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Settings",
+            dependencies: ["SplashUseCases", "SettingUseCases", "FirebaseService", "Analytics", "Models", "CoreApp",
+                           "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "SettingsUI",
             dependencies: [
-                "SplashUseCases",
-                "SettingUseCases",
-                "Analytics",
-                "CoreUI",
-                "Models",
-                "CoreApp",
-                "Onboarding"
+                "Settings",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "Onboarding", package: "Onboarding", condition: .when(platforms: [.iOS])),
+                .product(name: "OnboardingUI", package: "Onboarding", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "SettingsTests",
-            dependencies: ["Settings"]
+            dependencies: ["Settings", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

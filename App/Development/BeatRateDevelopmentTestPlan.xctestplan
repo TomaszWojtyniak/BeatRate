@@ -15,6 +15,13 @@
   "testTargets" : [
     {
       "target" : {
+        "containerPath" : "container:Domain\/Composition",
+        "identifier" : "CompositionTests",
+        "name" : "CompositionTests"
+      }
+    },
+    {
+      "target" : {
         "containerPath" : "container:Data\/Repositories\/MusicRepository",
         "identifier" : "MusicRepositoryTests",
         "name" : "MusicRepositoryTests"
@@ -53,6 +60,13 @@
         "containerPath" : "container:Data\/Services\/MusicKitService",
         "identifier" : "MusicKitServiceTests",
         "name" : "MusicKitServiceTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Data\/Services\/MusicKitService",
+        "identifier" : "MusicKitServiceLiveTests",
+        "name" : "MusicKitServiceLiveTests"
       }
     },
     {
@@ -218,23 +232,9 @@
     },
     {
       "target" : {
-        "containerPath" : "container:Presentation\/TabBar",
-        "identifier" : "TabBarTests",
-        "name" : "TabBarTests"
-      }
-    },
-    {
-      "target" : {
         "containerPath" : "container:Presentation\/AlbumDetails",
         "identifier" : "AlbumDetailsTests",
         "name" : "AlbumDetailsTests"
-      }
-    },
-    {
-      "target" : {
-        "containerPath" : "container:BeatRate.xcodeproj",
-        "identifier" : "8B0196CC308C012700D96609",
-        "name" : "BeatRateDevelopmentTests"
       }
     }
   ],

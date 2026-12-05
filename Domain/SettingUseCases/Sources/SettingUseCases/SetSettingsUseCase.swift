@@ -14,7 +14,7 @@ import CoreApp
 import OSLog
 
 public protocol SetSettingsUseCaseProtocol: Sendable {
-    func connectAppleMusic() async throws -> Bool
+    func connectAppleMusic() async throws -> AppleMusicAccess
     func connectSpotify() async throws -> Bool
     func setMainMusicPlayer(_ player: MusicPlayer) async throws
 }
@@ -26,11 +26,11 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
     private let swiftDataManager: SwiftDataManagerProtocol
     private let musicPlayerManager: MusicPlayerManager
 
-    public init(musicRepository: MusicRepositoryProtocol = MusicRepository.shared,
-                getLoginUseCase: GetLoginUseCaseProtocol = GetLoginUseCase(),
-                setLoginUseCase: SetLoginUseCaseProtocol = SetLoginUseCase(),
-                swiftDataManager: SwiftDataManagerProtocol = SwiftDataManager.shared,
-                musicPlayerManager: MusicPlayerManager = .shared) {
+    public init(musicRepository: MusicRepositoryProtocol,
+                getLoginUseCase: GetLoginUseCaseProtocol,
+                setLoginUseCase: SetLoginUseCaseProtocol,
+                swiftDataManager: SwiftDataManagerProtocol,
+                musicPlayerManager: MusicPlayerManager) {
         self.musicRepository = musicRepository
         self.getLoginUseCase = getLoginUseCase
         self.setLoginUseCase = setLoginUseCase
@@ -38,18 +38,18 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
         self.musicPlayerManager = musicPlayerManager
     }
 
-    public func connectAppleMusic() async throws -> Bool {
+    public func connectAppleMusic() async throws -> AppleMusicAccess {
         let authResult = await musicRepository.requestMusicAuthorization()
 
         guard await authResult.isAuthorized else {
             // The exact status is in the preceding [MusicKitService] log and `apple_music_auth` key.
             CrashLogger.report("Connect.appleMusic", "authorization not granted", to: .settings)
-            return false
+            return await authResult.isDenied ? .denied : .refused
         }
 
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
             CrashLogger.report("Connect.appleMusic", "no user id when saving status", to: .settings)
-            return false
+            return .refused
         }
 
         let hasSubscription = await authResult.hasSubscription
@@ -67,7 +67,7 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
 
         try await setLoginUseCase.saveUserProfile(userId: userId, profile: updatedProfile)
         CrashLogger.log("Apple Music connected, has subscription: \(hasSubscription)", to: .settings, level: .info)
-        return true
+        return .granted
     }
     
     public func connectSpotify() async throws -> Bool {
@@ -131,4 +131,13 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
             CrashLogger.log("Failed to sync main music player to Firebase: \(error)", to: .settings)
         }
     }
+}
+
+/// How connecting Apple Music went.
+nonisolated public enum AppleMusicAccess: Sendable, Equatable {
+    case granted
+    /// Not granted this time.
+    case refused
+    /// Refused earlier: the system will not ask again, only Settings can grant it.
+    case denied
 }

@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "HomeUseCases",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
@@ -19,7 +19,6 @@ let package = Package(
         .package(path: "../../Core/Models"),
         .package(path: "../../Data/Repositories/HomeRepository"),
         .package(path: "../../Data/Services/SwiftDataManager"),
-        .package(path: "../../Core/Analytics")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -31,7 +30,6 @@ let package = Package(
                 "Models",
                 "HomeRepository",
                 "SwiftDataManager",
-                "Analytics"
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

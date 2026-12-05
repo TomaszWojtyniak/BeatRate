@@ -1,0 +1,44 @@
+#!/bin/bash
+# Logic packages on macOS, the architecture guard, then the behavior journeys. `./test Core/Models` runs one package.
+set -euo pipefail
+cd "$(dirname "$0")"
+PACKAGES=(Core/Models Core/IntrospectionKit Core/Analytics Core/CoreApp Data/Services/SwiftDataManager Data/Services/FirebaseService
+  Data/Services/MusicKitService Data/Services/SpotifyService Data/Repositories/MusicRepository
+  Data/Repositories/SearchRepository Data/Repositories/HomeRepository Data/Repositories/LoginRepository
+  Data/Repositories/AccountRepository Domain/AppUseCases Domain/ArtistUseCase Domain/HomeUseCases
+  Domain/LoginUseCases Domain/SearchUse Domain/AccountUseCases Domain/SettingUseCases Domain/SplashUseCases
+  Domain/Composition Presentation/Splash Presentation/Search Presentation/Login Presentation/Onboarding Presentation/Account Presentation/Settings Presentation/Home Presentation/AlbumDetails Presentation/ArtistDetails Presentation/AppRoot Tools/BeatRateCLI)
+if [ $# -gt 0 ]; then PACKAGES=("$@"); fi
+# One scratch path for all of them: a .build per package would hold its own ~1 GB Firebase checkout.
+# Keep going past a failing package so one run reports all of them.
+failed=()
+for package in "${PACKAGES[@]}"; do
+  swift test --package-path "$package" --scratch-path .build/logic || failed+=("$package")
+done
+
+# SDK and UI imports belong in …Live and …UI targets and App/ only: the logic must keep building headless.
+# A guarded path that does not exist fails too, so a typo cannot switch the guard off.
+GUARDED=(Core/Models/Sources Core/IntrospectionKit/Sources Core/CoreApp/Sources Core/Analytics/Sources/Analytics
+  Data/*/*/Sources Domain/*/Sources Presentation/Splash/Sources Presentation/Search/Sources Presentation/Login/Sources Presentation/Onboarding/Sources Presentation/Account/Sources Presentation/Settings/Sources Presentation/Home/Sources Presentation/AlbumDetails/Sources Presentation/ArtistDetails/Sources Presentation/AppRoot/Sources Tools/*/Sources)
+for dir in "${GUARDED[@]}"; do [ -d "$dir" ] || { echo "import guard: no such directory $dir"; failed+=("import guard"); }; done
+leaks=$(grep -rnE '^(@preconcurrency |@_exported )?import ((struct|class|enum|protocol|func) )?(SwiftUI|UIKit|MusicKit|Firebase(Core|Auth|Database|Analytics|Crashlytics))(\.| *$)' \
+  "${GUARDED[@]}" 2>/dev/null | grep -vE '/Sources/[A-Za-z]*(Live|UI)/' || true)
+[ -z "$leaks" ] || { echo "SDK or UI import in logic:"; echo "$leaks"; failed+=("import guard"); }
+# Release builds have no introspection server: in App/ it appears only inside #if DEBUG.
+release_leaks=$(find App -name '*.swift' -exec awk '
+  /^[ \t]*#if/      { n++; debug[n] = ($0 ~ /#if[ \t]+DEBUG[ \t]*$/); next }
+  /^[ \t]*#el/      { debug[n] = 0; next }
+  /^[ \t]*#endif/   { n--; next }
+  /IntrospectionServer/ { for (i = 1; i <= n; i++) if (debug[i]) next; print FILENAME ":" FNR ": " $0 }
+' {} + )
+[ -z "$release_leaks" ] || { echo "IntrospectionServer outside #if DEBUG:"; echo "$release_leaks"; failed+=("release guard"); }
+# Behavior tests: user journeys against the headless CLI, zero network. Built every run,
+# so a change to any logic package reaches the journeys.
+swift build -q --package-path Tools/BeatRateCLI --scratch-path .build/logic --product beatrate-cli || failed+=("beatrate-cli")
+# node passes on a glob that matches nothing, so an empty or moved behavior/ must fail here.
+if compgen -G 'behavior/*.test.mjs' >/dev/null; then
+  node --test 'behavior/*.test.mjs' || failed+=("behavior")
+else
+  echo "behavior: no *.test.mjs files"; failed+=("behavior")
+fi
+[ ${#failed[@]} -eq 0 ] || { echo "Failed: ${failed[*]}"; exit 1; }

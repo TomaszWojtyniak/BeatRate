@@ -1,67 +1,79 @@
+import Analytics
+import CoreApp
+import FirebaseServiceFakes
 import Foundation
 import Models
+import Security
 @testable import FirebaseService
 
 struct StubError: Error {}
 
-/// In-memory Realtime Database tree with Firebase's write semantics: `nil`,
-/// `NSNull` and empty dictionaries delete a node, and emptied parents vanish.
-/// Paths in `failingReads` / `failingWrites` throw instead.
-actor FakeRealtimeDatabase: RealtimeDatabase {
-    private var root: Any?
-    private let failingReads: Set<String>
-    private let failingWrites: Set<String>
-    private(set) var updates: [(path: String, keys: Set<String>)] = []
+/// Records every analytics event instead of sending it to Firebase.
+final class StubAnalyticsBackend: AnalyticsBackend {
+    private(set) var events: [(name: String, parameters: [String: Any]?)] = []
 
-    init(_ tree: DatabaseValue = DatabaseValue(nil), failingReads: Set<String> = [], failingWrites: Set<String> = []) {
-        root = tree.raw
-        self.failingReads = failingReads
-        self.failingWrites = failingWrites
+    func setConsent(analyticsGranted: Bool) {}
+    func setCollectionEnabled(_ enabled: Bool) {}
+    func resetData() {}
+    func setUserProperty(_ value: String?, forName name: String) {}
+    func logEvent(_ name: String, parameters: [String: Any]?) { events.append((name, parameters)) }
+    func setUserID(_ userId: String?) {}
+}
+
+@MainActor
+func makeAnalytics(_ backend: StubAnalyticsBackend = StubAnalyticsBackend()) -> AnalyticsManager {
+    AnalyticsManager(defaults: UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "FirebaseServiceTests.\(UUID())").path)!, backend: backend)
+}
+
+/// Scripted Firebase Auth: canned sign-in result and signed-in user; records what the service asks of it.
+actor StubFirebaseAuth: FirebaseAuthProviding {
+    private let signInResult: FirebaseSignIn
+    private let currentUser: String?
+    private let revokeError: (any Error)?
+    private let signOutError: (any Error)?
+    private(set) var signOutCount = 0
+    private(set) var deleteCount = 0
+    private(set) var revokedCodes: [String] = []
+    private(set) var reauthenticatedTokens: [String] = []
+
+    init(signInResult: FirebaseSignIn = .init(userId: "u1", email: nil, isNewUser: false), currentUser: String? = "u1",
+         revokeError: (any Error)? = nil, signOutError: (any Error)? = nil) {
+        self.signInResult = signInResult
+        self.currentUser = currentUser
+        self.revokeError = revokeError
+        self.signOutError = signOutError
     }
 
-    func value(_ path: String) -> DatabaseValue {
-        DatabaseValue(Self.keys(path).reduce(root) { ($0 as? [String: Any])?[$1] })
+    func currentUserId() -> String? { currentUser }
+    func signIn(idToken: String, rawNonce: String, fullName: PersonNameComponents?) -> FirebaseSignIn { signInResult }
+
+    func signOut() throws {
+        signOutCount += 1
+        if let signOutError { throw signOutError }
     }
 
-    func read(_ path: String) async throws -> DatabaseValue {
-        if failingReads.contains(Self.normalized(path)) { throw StubError() }
-        return value(path)
+    func reauthenticate(idToken: String, rawNonce: String, fullName: PersonNameComponents?) {
+        reauthenticatedTokens.append(idToken)
     }
 
-    func write(_ value: DatabaseValue, to path: String) async throws {
-        if failingWrites.contains(Self.normalized(path)) { throw StubError() }
-        root = Self.setting(value.raw, at: Self.keys(path)[...], in: root)
+    func revokeToken(authorizationCode: String) throws {
+        revokedCodes.append(authorizationCode)
+        if let revokeError { throw revokeError }
     }
 
-    func update(_ path: String, with values: [String: DatabaseValue]) async throws {
-        updates.append((Self.normalized(path), Set(values.keys.map(Self.normalized))))
-        for (key, value) in values {
-            try await write(value, to: "\(path)/\(key)")
-        }
-    }
+    func deleteCurrentUser() { deleteCount += 1 }
+}
 
-    nonisolated func serverTimestamp() -> DatabaseValue {
-        DatabaseValue([".sv": "timestamp"])
-    }
+/// Keychain that stores nothing; with `failing`, every write and delete fails with `errSecIO`.
+struct StubKeychainBackend: KeychainBackend {
+    let failing: Bool
 
-    private static func keys(_ path: String) -> [String] {
-        path.split(separator: "/").map(String.init)
-    }
+    private var status: OSStatus { failing ? errSecIO : errSecSuccess }
 
-    private static func normalized(_ path: String) -> String {
-        keys(path).joined(separator: "/")
-    }
-
-    private static func setting(_ value: Any?, at keys: ArraySlice<String>, in node: Any?) -> Any? {
-        guard let key = keys.first else { return isEmpty(value) ? nil : value }
-        var dictionary = node as? [String: Any] ?? [:]
-        dictionary[key] = setting(value, at: keys.dropFirst(), in: dictionary[key])
-        return dictionary.isEmpty ? nil : dictionary
-    }
-
-    private static func isEmpty(_ value: Any?) -> Bool {
-        value == nil || value is NSNull || (value as? [String: Any])?.isEmpty == true
-    }
+    func update(_ query: [String: Any], attributes: [String: Any]) -> OSStatus { status }
+    func add(_ attributes: [String: Any]) -> OSStatus { status }
+    func copyMatching(_ query: [String: Any]) -> (OSStatus, AnyObject?) { (errSecItemNotFound, nil) }
+    func delete(_ query: [String: Any]) -> OSStatus { status }
 }
 
 /// Canned profile lookup; records every profile the service tries to save.
@@ -104,5 +116,5 @@ final class StubDatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
 
 @MainActor
 func makeDatabaseService(_ database: FakeRealtimeDatabase, now: Date = Date(timeIntervalSince1970: 1_000)) -> DatabaseFirebaseService {
-    DatabaseFirebaseService(analyticsManager: .shared, crashLogger: .shared, database: database, now: { now })
+    DatabaseFirebaseService(crashLogger: .shared, database: database, now: { now })
 }

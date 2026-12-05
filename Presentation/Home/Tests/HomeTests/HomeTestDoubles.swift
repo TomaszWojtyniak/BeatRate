@@ -2,6 +2,7 @@ import Analytics
 import Foundation
 import HomeUseCases
 import Models
+@testable import Home
 
 struct StubError: Error {}
 
@@ -55,5 +56,16 @@ final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
     func clearCache() async throws {
         clearCount += 1
         if failsToClear { throw StubError() }
+    }
+}
+
+extension HomeViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
     }
 }

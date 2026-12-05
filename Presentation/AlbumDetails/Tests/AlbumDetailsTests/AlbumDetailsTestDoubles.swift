@@ -3,6 +3,7 @@ import CoreApp
 import Foundation
 import HomeUseCases
 import Models
+@testable import AlbumDetails
 
 struct StubError: Error {}
 
@@ -42,21 +43,26 @@ func makeAnalytics() -> (AnalyticsManager, StubAnalyticsBackend) {
 @MainActor
 final class StubAlbumUseCases: GetAlbumDetailsUseCaseProtocol, GetAlbumByIdUseCaseProtocol {
     var userRating: Result<Double?, StubError> = .success(nil)
-    var failsToSave = false
+    /// Ratings whose save throws.
+    var failingRatings: Set<Double> = []
     var updatedAlbum: Result<AlbumModel?, StubError> = .success(nil)
     var fullAlbum: Result<AlbumModel, StubError> = .failure(StubError())
     var albumById: Result<AlbumModel, StubError> = .failure(StubError())
     private(set) var savedRatings: [(rating: Double, artist: String?, title: String?)] = []
+    private(set) var fullAlbumCount = 0
 
     func getUserRating(albumId: String) async throws -> Double? { try userRating.get() }
 
     func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {
-        if failsToSave { throw StubError() }
+        if failingRatings.contains(rating) { throw StubError() }
         savedRatings.append((rating, albumMetadata?.artist, albumMetadata?.title))
     }
 
     func getUpdatedAlbum(albumId: String) async throws -> AlbumModel? { try updatedAlbum.get() }
-    func fetchFullAlbum(albumId: String) async throws -> AlbumModel { try fullAlbum.get() }
+    func fetchFullAlbum(albumId: String) async throws -> AlbumModel {
+        fullAlbumCount += 1
+        return try fullAlbum.get()
+    }
     func fetchAlbum(id albumId: String) async throws -> AlbumModel { try albumById.get() }
 }
 
@@ -79,5 +85,32 @@ enum Fixture {
 
     static func track(_ number: Int?, disc: Int? = 1, duration: TimeInterval? = 200) -> Track {
         Track(id: "\(disc ?? 0)-\(number ?? 0)", title: "Track \(number ?? 0)", trackNumber: number, discNumber: disc, duration: duration, isExplicit: false)
+    }
+}
+
+/// The signed-in state and the player, as the album screen reads them.
+@MainActor
+func makeSession(isLoggedIn: Bool, player: MusicPlayer? = nil) -> (SessionManager, MusicPlayerManager) {
+    let session = SessionManager()
+    session.update(isLoggedIn: isLoggedIn)
+    let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: UserDefaults(suiteName: "Players.\(UUID())")!))
+    if let player { players.set(player, for: "u1") }
+    return (session, players)
+}
+
+/// Album ids whose artist the screen asked to open.
+final class OpenedArtists {
+    var albumIds: [String] = []
+    var logins: [LoginPromptReason] = []
+}
+
+extension AlbumDetailsViewModel {
+    /// Waits for the effects in flight, including saves and ones they start in turn.
+    func settled() async {
+        var awaited: [Task<Void, Never>] = []
+        while let effect = [pending, saving].compactMap({ $0 }).first(where: { !awaited.contains($0) }) {
+            awaited.append(effect)
+            await effect.value
+        }
     }
 }

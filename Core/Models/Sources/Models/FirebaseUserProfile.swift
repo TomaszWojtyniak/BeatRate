@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct FirebaseUserProfile: Codable, Sendable {
+public struct FirebaseUserProfile: Codable, Sendable, Equatable {
     public let email: String?
     public let firstName: String?
     public let lastName: String?

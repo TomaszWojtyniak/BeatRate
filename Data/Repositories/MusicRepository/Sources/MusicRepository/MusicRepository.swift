@@ -33,10 +33,13 @@ struct ArtistNotFoundError: Error {
 public struct MusicAuthorizationInfo: Sendable {
     public let isAuthorized: Bool
     public let hasSubscription: Bool
+    /// Refused earlier: the system will not ask again, only Settings can grant it.
+    public let isDenied: Bool
 
-    public init(isAuthorized: Bool, hasSubscription: Bool) {
+    public init(isAuthorized: Bool, hasSubscription: Bool, isDenied: Bool = false) {
         self.isAuthorized = isAuthorized
         self.hasSubscription = hasSubscription
+        self.isDenied = isDenied
     }
 }
 
@@ -69,7 +72,6 @@ public protocol MusicRepositoryProtocol: Sendable {
 // MARK: - MusicRepository
 
 public actor MusicRepository: MusicRepositoryProtocol {
-    public static let shared = MusicRepository()
 
     let musicKitService: MusicKitServiceProtocol
     let spotifyService: SpotifyServiceProtocol
@@ -78,8 +80,8 @@ public actor MusicRepository: MusicRepositoryProtocol {
     private var cachedHasSubscription: Bool = false
 
     public init(
-        musicKitService: MusicKitServiceProtocol = MusicKitService.shared,
-        spotifyService: SpotifyServiceProtocol = SpotifyService.shared
+        musicKitService: MusicKitServiceProtocol,
+        spotifyService: SpotifyServiceProtocol
     ) {
         self.musicKitService = musicKitService
         self.spotifyService = spotifyService
@@ -109,14 +111,12 @@ public actor MusicRepository: MusicRepositoryProtocol {
         case .denied:
             Logger.musicRepository.info("Error getting Apple Music Authorization: Denied")
             isAuthorized = false
-        default:
-            Logger.musicRepository.info("Error getting Apple Music Authorization: Unknown (New case)")
-            isAuthorized = false
         }
 
         return await MusicAuthorizationInfo(
             isAuthorized: isAuthorized,
-            hasSubscription: result.hasSubscription
+            hasSubscription: result.hasSubscription,
+            isDenied: result.status == .denied
         )
     }
 
