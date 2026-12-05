@@ -49,6 +49,7 @@ public final class AppNavigator: ViewModel {
         case userLoaded(userId: String?)
         case playerChanged(hasPlayer: Bool)
         case loginRequested(LoginPromptReason)
+        case consentChanged(Bool?)
     }
 
     public internal(set) var state: State
@@ -96,6 +97,12 @@ public final class AppNavigator: ViewModel {
             Task { [weak self] in
                 for await hasPlayer in Observations({ players.current != nil }) {
                     self?.send(message: .playerChanged(hasPlayer: hasPlayer))
+                }
+            },
+            Task { [weak self] in
+                // Settings changes it too, without going through this navigator.
+                for await consent in Observations({ analytics.consent }) {
+                    self?.send(message: .consentChanged(consent))
                 }
             },
         ]
@@ -156,6 +163,8 @@ public final class AppNavigator: ViewModel {
             identify(userId)
         case .playerChanged(let hasPlayer):
             state.hasPlayer = hasPlayer
+        case .consentChanged(let consent):
+            state.analyticsConsent = consent
         case .loginRequested(let reason):
             guard !state.isLoggedIn else { return }
             state.loginPrompt = reason

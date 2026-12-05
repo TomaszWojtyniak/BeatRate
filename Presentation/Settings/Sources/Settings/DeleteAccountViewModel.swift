@@ -5,7 +5,6 @@
 
 import Analytics
 import CoreApp
-import CryptoKit
 import FirebaseService
 import Foundation
 import Observation
@@ -59,7 +58,7 @@ public final class DeleteAccountViewModel: ViewModel {
         self.analytics = analytics
         self.close = close
         self.onDeleted = onDeleted
-        pending = Task { [getSplash] in send(message: .nonceReady(Self.sha256(await getSplash.getCurrentNonce()))) }
+        pending = Task { [getSplash] in send(message: .nonceReady(AppleSignInCredential.hashedNonce(await getSplash.getCurrentNonce()))) }
     }
 
     public func send(action: Action) { send(message: .viewAction(action)) }
@@ -99,9 +98,5 @@ public final class DeleteAccountViewModel: ViewModel {
         case .viewAction(.cancel):
             pending = Task { [close] in close() }
         }
-    }
-
-    static func sha256(_ input: String) -> String {
-        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }

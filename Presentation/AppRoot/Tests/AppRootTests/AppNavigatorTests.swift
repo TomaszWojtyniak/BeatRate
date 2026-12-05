@@ -211,6 +211,16 @@ struct AppNavigatorTests {
         #expect(harness.backend.userIDs == ["u1"])
     }
 
+    @Test func `consent changed in settings shows on the app node`() async {
+        let harness = Harness(consent: true)
+        let navigator = harness.navigator()
+
+        harness.analytics.setConsent(false)
+        await eventually { navigator.state.analyticsConsent == false }
+
+        #expect(navigator.state.analyticsConsent == false)
+    }
+
     @Test func `a requested login shows the prompt with its reason`() async {
         let harness = Harness()
         let navigator = harness.navigator()

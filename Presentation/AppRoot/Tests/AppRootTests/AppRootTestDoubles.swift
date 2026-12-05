@@ -91,6 +91,8 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     private let session: SessionManager
     private(set) var logouts = 0
     private(set) var deletions = 0
+    /// Off to see what a deletion closes by itself, without the session change clearing every sheet.
+    var deletionSignsOut = true
 
     init(session: SessionManager) {
         self.session = session
@@ -117,7 +119,7 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     func getCurrentNonce() async -> String { "" }
     func deleteAccount(credential: AppleSignInCredential) async throws {
         deletions += 1
-        signOut()
+        if deletionSignsOut { signOut() }
     }
 
     private func signOut() {

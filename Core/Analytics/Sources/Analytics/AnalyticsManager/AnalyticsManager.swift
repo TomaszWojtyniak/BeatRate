@@ -6,36 +6,37 @@
 //
 
 import Foundation
+import Observation
 import OSLog
 
-@MainActor
+@MainActor @Observable
 public final class AnalyticsManager {
     
     // Off until the user opts in: GDPR needs consent before any analytics
     // identifier is stored. Info.plist's FIREBASE_ANALYTICS_COLLECTION_ENABLED
     // keeps the SDK itself quiet until then.
-    private var isEnabled: Bool = false
+    @ObservationIgnored private var isEnabled: Bool = false
 
     private static let consentKey = "analyticsConsent"
-    private let defaults: UserDefaults
-    private let backend: AnalyticsBackend
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let backend: AnalyticsBackend
 
     /// The app passes `FirebaseAnalyticsBackend`; tests pass a recording stub.
     public init(defaults: UserDefaults, backend: AnalyticsBackend) {
         self.defaults = defaults
         self.backend = backend
+        consent = defaults.object(forKey: Self.consentKey) as? Bool
         Logger.analytics.info("Analytics Manager initialized")
     }
 
     /// The user's answer to the consent prompt; nil until they've been asked.
-    public var consent: Bool? {
-        defaults.object(forKey: Self.consentKey) as? Bool
-    }
+    public private(set) var consent: Bool?
 
     /// Records the user's choice and applies it. Revoking also wipes the
     /// analytics instance ID so nothing collected so far stays linked to them.
     public func setConsent(_ granted: Bool) {
         defaults.set(granted, forKey: Self.consentKey)
+        consent = granted
         setAnalyticsEnabled(granted)
         if !granted {
             backend.resetData()
