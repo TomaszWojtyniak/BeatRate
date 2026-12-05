@@ -57,17 +57,15 @@ struct TabNavigatorTests {
         tabs.cameIntoView()
 
         tabs.send(action: .selectTab(.account))
-        await eventually { harness.session.isPresentingLoginPrompt }
-        #expect(harness.session.isPresentingLoginPrompt)
-        #expect(harness.session.loginPromptReason == .account)
-        harness.session.isPresentingLoginPrompt = false
+        await eventually { !harness.loginRequests.isEmpty }
+        #expect(harness.loginRequests == [.account])
 
         tabs.send(action: .selectTab(.home))
         tabs.send(action: .selectTab(.account))
         await eventually { harness.backend.screens.filter { $0 == "account_guest" }.count == 2 }
 
         #expect(harness.backend.screens.filter { $0 == "account_guest" }.count == 2)
-        #expect(!harness.session.isPresentingLoginPrompt)
+        #expect(harness.loginRequests == [.account])
     }
 
     @Test func `without music access home and search log no screen until access comes`() async {

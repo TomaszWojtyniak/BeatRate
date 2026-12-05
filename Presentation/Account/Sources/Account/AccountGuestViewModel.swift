@@ -25,13 +25,14 @@ public final class AccountGuestViewModel: ViewModel {
     /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
 
-    private let session: SessionManager
     private let analytics: AnalyticsManager
+    private let requestLogin: (LoginPromptReason) -> Void
     private let present: (AppSheet) -> Void
 
-    public init(session: SessionManager, analytics: AnalyticsManager, present: @escaping (AppSheet) -> Void) {
-        self.session = session
+    public init(analytics: AnalyticsManager, requestLogin: @escaping (LoginPromptReason) -> Void,
+                present: @escaping (AppSheet) -> Void) {
         self.analytics = analytics
+        self.requestLogin = requestLogin
         self.present = present
     }
 
@@ -41,7 +42,7 @@ public final class AccountGuestViewModel: ViewModel {
         switch message {
         case .viewAction(.signIn):
             analytics.log(.guestSignInTap)
-            pending = Task { [session] in session.requestLogin(reason: .account) }
+            pending = Task { [requestLogin] in requestLogin(.account) }
         case .viewAction(.openSettings):
             pending = Task { [present] in present(.settings) }
         }

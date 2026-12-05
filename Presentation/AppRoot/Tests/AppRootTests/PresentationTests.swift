@@ -92,7 +92,7 @@ struct PresentationTests {
 
         #expect(harness.splash.logouts == 1)
         #expect(tabs.state.sheets.isEmpty)
-        #expect(harness.session.isPresentingLoginPrompt == false)
+        #expect(harness.loginRequests.isEmpty)
     }
 
     @Test func `a confirmed account deletion closes settings and shows the guest`() async {
@@ -111,7 +111,7 @@ struct PresentationTests {
 
         #expect(harness.splash.deletions == 1)
         #expect(tabs.state.sheets.isEmpty)
-        #expect(harness.session.isPresentingLoginPrompt == false)
+        #expect(harness.loginRequests.isEmpty)
     }
 
     @Test func `a new player reaches the open settings`() async {

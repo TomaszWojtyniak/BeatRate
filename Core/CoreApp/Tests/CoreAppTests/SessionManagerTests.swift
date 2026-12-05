@@ -5,36 +5,23 @@ import Testing
 struct SessionManagerTests {
     private let session = SessionManager()
 
-    @Test func `fresh install starts as a guest with no prompt`() {
+    @Test func `fresh install starts as a guest`() {
         #expect(!session.isLoggedIn)
-        #expect(!session.isPresentingLoginPrompt)
-        #expect(session.loginPromptReason == .account)
     }
 
-    @Test func `signing in dismisses an open login prompt`() {
-        session.requestLogin(reason: .rating)
-
+    @Test func `the login state follows the last update`() {
         session.update(isLoggedIn: true)
-
         #expect(session.isLoggedIn)
-        #expect(!session.isPresentingLoginPrompt)
-    }
-
-    @Test func `repeating the same login state changes nothing`() {
-        session.requestLogin(reason: .rating)
 
         session.update(isLoggedIn: false)
-
-        #expect(session.isPresentingLoginPrompt)
+        #expect(!session.isLoggedIn)
     }
 
-    @Test func `signing out keeps the user a guest without raising the prompt`() {
-        session.update(isLoggedIn: true)
-
+    @Test func `repeating the same login state keeps the unclaimed prompt`() {
         session.update(isLoggedIn: false)
 
         #expect(!session.isLoggedIn)
-        #expect(!session.isPresentingLoginPrompt)
+        #expect(session.claimAccountAutoPrompt())
     }
 
     @Test func `each prompt reason is its own sheet`() {
@@ -42,51 +29,22 @@ struct SessionManagerTests {
         #expect(LoginPromptReason.rating.id == .rating)
     }
 
-    @Test(arguments: [LoginPromptReason.account, .rating])
-    func `guest login request raises the prompt with its reason`(reason: LoginPromptReason) {
-        session.requestLogin(reason: reason)
-
-        #expect(session.isPresentingLoginPrompt)
-        #expect(session.loginPromptReason == reason)
+    @Test func `the account auto-prompt is claimed once per session`() {
+        #expect(session.claimAccountAutoPrompt())
+        #expect(!session.claimAccountAutoPrompt())
     }
 
-    @Test func `login request is ignored when already signed in`() {
-        session.update(isLoggedIn: true)
-
-        session.requestLogin(reason: .rating)
-
-        #expect(!session.isPresentingLoginPrompt)
-    }
-
-    @Test func `account tab auto prompts a guest only once`() {
-        session.autoPromptForAccountIfNeeded()
-        session.isPresentingLoginPrompt = false
-
-        session.autoPromptForAccountIfNeeded()
-
-        #expect(!session.isPresentingLoginPrompt)
-    }
-
-    @Test func `first account tab visit raises the account prompt`() {
-        session.autoPromptForAccountIfNeeded()
-
-        #expect(session.isPresentingLoginPrompt)
-        #expect(session.loginPromptReason == .account)
-    }
-
-    @Test func `account tab does not prompt right after a deliberate logout`() {
+    @Test func `a deliberate logout leaves no prompt to claim`() {
         session.userDidLogout()
 
-        session.autoPromptForAccountIfNeeded()
-
-        #expect(!session.isPresentingLoginPrompt)
+        #expect(!session.claimAccountAutoPrompt())
     }
 
-    @Test func `account tab does not prompt a signed in user`() {
+    @Test func `a signed-in user has no prompt to claim`() {
         session.update(isLoggedIn: true)
 
-        session.autoPromptForAccountIfNeeded()
-
-        #expect(!session.isPresentingLoginPrompt)
+        #expect(!session.claimAccountAutoPrompt())
+        session.update(isLoggedIn: false)
+        #expect(session.claimAccountAutoPrompt())
     }
 }

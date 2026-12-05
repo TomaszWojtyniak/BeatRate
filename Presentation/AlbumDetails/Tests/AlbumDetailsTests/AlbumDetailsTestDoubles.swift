@@ -101,6 +101,7 @@ func makeSession(isLoggedIn: Bool, player: MusicPlayer? = nil) -> (SessionManage
 /// Album ids whose artist the screen asked to open.
 final class OpenedArtists {
     var albumIds: [String] = []
+    var logins: [LoginPromptReason] = []
 }
 
 extension AlbumDetailsViewModel {

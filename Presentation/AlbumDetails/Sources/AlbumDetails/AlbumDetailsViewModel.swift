@@ -67,17 +67,17 @@ public final class AlbumDetailsViewModel: ViewModel {
 
     private let details: any GetAlbumDetailsUseCaseProtocol
     private let albumById: any GetAlbumByIdUseCaseProtocol
-    private let session: SessionManager
     private let analytics: AnalyticsManager
+    private let requestLogin: (LoginPromptReason) -> Void
     private let openArtist: (_ albumId: String) -> Void
 
     public init(source: Source, details: any GetAlbumDetailsUseCaseProtocol, albumById: any GetAlbumByIdUseCaseProtocol,
                 session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager,
-                openArtist: @escaping (_ albumId: String) -> Void) {
+                requestLogin: @escaping (LoginPromptReason) -> Void, openArtist: @escaping (_ albumId: String) -> Void) {
         self.details = details
         self.albumById = albumById
-        self.session = session
         self.analytics = analytics
+        self.requestLogin = requestLogin
         self.openArtist = openArtist
         switch source {
         case .album(let album):
@@ -124,7 +124,7 @@ public final class AlbumDetailsViewModel: ViewModel {
             guard state.isLoggedIn else {
                 // A guest sees the stars but cannot rate: Core asks them to sign in.
                 analytics.log(.rateLoginRequiredTap(albumId: state.albumId))
-                pending = Task { [session] in session.requestLogin(reason: .rating) }
+                pending = Task { [requestLogin] in requestLogin(.rating) }
                 return
             }
             // Before the stored rating is known, or for what the stars already show, a save

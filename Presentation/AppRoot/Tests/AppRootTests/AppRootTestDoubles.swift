@@ -143,6 +143,8 @@ final class Harness {
     let crash = StubCrashBackend()
     let analytics: AnalyticsManager
     private(set) var splashes: [SplashViewModel] = []
+    /// What the tab screens asked to sign in for; a navigator replaces this with its own.
+    private(set) var loginRequests: [LoginPromptReason] = []
     private var finishers: [() -> Void] = []
 
     init(consent: Bool? = nil) {
@@ -170,7 +172,7 @@ final class Harness {
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
                 getSettings: settings, setSettings: settings, getSplash: splash,
                 getAccount: account, setAccount: account, session: session, players: players,
-                analytics: analytics, crashLogger: CrashLogger(backend: crash))
+                analytics: analytics, crashLogger: CrashLogger(backend: crash)) { [weak self] in self?.loginRequests.append($0) }
     }
 
     /// Ends the latest splash the way it ends itself.

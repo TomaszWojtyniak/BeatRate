@@ -280,8 +280,8 @@ public final class TabNavigator: ViewModel {
         if case .account(let account) = route {
             account.focused()
         }
-        if case .accountGuest = route {
-            session.autoPromptForAccountIfNeeded()
+        if case .accountGuest = route, session.claimAccountAutoPrompt() {
+            screens.requestLogin(.account)
         }
     }
 

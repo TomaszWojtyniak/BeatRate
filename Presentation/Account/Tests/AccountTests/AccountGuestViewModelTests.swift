@@ -5,7 +5,6 @@ import Testing
 @testable import Account
 
 struct AccountGuestViewModelTests {
-    private let session = SessionManager()
     private let analytics: AnalyticsManager
     private let backend: StubAnalyticsBackend
     private let requests = AccountRequests()
@@ -15,17 +14,17 @@ struct AccountGuestViewModelTests {
     }
 
     private func viewModel() -> AccountGuestViewModel {
-        AccountGuestViewModel(session: session, analytics: analytics) { [requests] in requests.sheets.append($0) }
+        AccountGuestViewModel(analytics: analytics, requestLogin: { [requests] in requests.logins.append($0) },
+                              present: { [requests] in requests.sheets.append($0) })
     }
 
-    @Test func `signing in is logged and asks for the account prompt`() async {
+    @Test func `sign in asks for the account prompt`() async {
         let viewModel = viewModel()
 
         viewModel.send(action: .signIn)
         await viewModel.pending?.value
 
-        #expect(session.isPresentingLoginPrompt)
-        #expect(session.loginPromptReason == .account)
+        #expect(requests.logins == [.account])
         #expect(backend.logged(.guestSignInTap))
     }
 
@@ -41,6 +40,6 @@ struct AccountGuestViewModelTests {
         await viewModel.pending?.value
 
         #expect(requests.sheets == [.settings])
-        #expect(session.isPresentingLoginPrompt)
+        #expect(requests.logins == [.account])
     }
 }

@@ -127,6 +127,7 @@ final class AccountRequests {
     var albums: [String] = []
     var grids: [AccountSection] = []
     var sheets: [AppSheet] = []
+    var logins: [LoginPromptReason] = []
 }
 
 /// What a sheet handed back to whoever opened it.
