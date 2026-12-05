@@ -107,6 +107,7 @@ struct PresentationTests {
         await eventually { session.handle("ls").hasPrefix("DeleteAccount\n") }
         #expect(session.handle("do Reauthenticated") == "ok")
         await eventually { tabs.account.state.root.screenName == "account_guest" }
+        await tabs.settled()
 
         #expect(harness.splash.deletions == 1)
         #expect(tabs.state.sheets.isEmpty)

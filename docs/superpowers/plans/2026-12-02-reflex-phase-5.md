@@ -258,7 +258,7 @@ Zatwierdzone 2026-12-02, wszystkie rekomendacje: 1A (akcje `SignIn` i `Reauthent
 | Lista parity 1–22 | każdy punkt ma nazwany test | 22/22, tabela niżej |
 | QA palcem przepływów systemowych | Sign in with Apple, prompt MusicKit, OAuth Spotify, `ShareLink` — na iPhonie | przed PR-em fazy, na iPhonie; na symulatorze: Settings gościa otwiera się i zamyka przez Core |
 | Wyścig nawigacji na żywo | 0/120 | 0/120 (Debug, symulator iPhone 17 Pro, album 1567285157) |
-| Testy | `./test`, plan testów Development; `@Test` nie mniej niż przed fazą | `./test` zielony, podróże 41; `@Test` 721 → 777; plan Development przez MCP 882/882 (iPhone 17 Pro; symulatora iPhone Duo już nie ma) |
+| Testy | `./test`, plan testów Development; `@Test` nie mniej niż przed fazą | `./test` zielony, podróże 42; `@Test` 721 → 777; plan Development przez MCP 882/882 (iPhone 17 Pro; symulatora iPhone Duo już nie ma) |
 
 | # | Test (podróż w `behavior/`, reszta to testy Swift) |
 | --: | --- |
@@ -282,6 +282,6 @@ Zatwierdzone 2026-12-02, wszystkie rekomendacje: 1A (akcje `SignIn` i `Reauthent
 | 18 | `a newer query drops the answer to the older one`; podróż `a search finds albums and artists, and an opened album tops the recents` |
 | 19 | podróże `a first-time guest sees the explainer, continues, and is asked for consent on the tabs`, `analytics consent is withdrawn from settings`; `turning analytics off withdraws consent` |
 | 20 | podróż `a refused apple music keeps the user on the picker and offers settings`; `a player is saved only after it connects` |
-| 21 | podróż `a deleted account signs out to the guest account`; `a cancelled re-auth does not delete and shows no error`, `a cancelled apple sheet is not an error` |
+| 21 | podróże `a deleted account signs out to the guest account`, `a cancelled apple sheet keeps the account and shows no error`; `a cancelled re-auth does not delete and shows no error`, `a cancelled apple sheet is not an error` |
 | 22 | podróż `an album opens its artist, goes back, and a second tap on the tab returns to its first screen` |
 

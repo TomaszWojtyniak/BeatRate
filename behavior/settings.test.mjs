@@ -51,3 +51,22 @@ test('analytics consent is withdrawn from settings', async (t) => {
     expectation: ({ state }) => assert.equal(state.analyticsEnabled, false),
   });
 });
+
+test('a cancelled apple sheet keeps the account and shows no error', async (t) => {
+  const s = session(t, ...signedIn);
+  await openSettings(s);
+
+  await s.do({ action: 'DeleteAccount', expectation: ({ name }) => assert.equal(name, 'DeleteAccount') });
+  await s.do({
+    action: 'ReauthFailed',
+    payload: { failure: 'canceled' },
+    expectation: ({ name, state }) => {
+      assert.equal(name, 'DeleteAccount');
+      assert.equal(state.failure, undefined);
+    },
+  });
+  await s.do({ action: 'Cancel', expectation: ({ name, state }) => {
+    assert.equal(name, 'Settings');
+    assert.equal(state.isLoggedIn, true);
+  } });
+});
