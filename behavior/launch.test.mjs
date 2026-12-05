@@ -69,3 +69,17 @@ test('an album without a music fixture ends the cli with code 3', async (t) => {
 
   await assert.rejects(s.precondition('Home'), /exited with code 3: network violation: missing music fixture: album 1440935467/);
 });
+
+test('a guest who refuses analytics enters the app with it off', async (t) => {
+  const s = session(t, 'device.guest', 'catalog.discovery');
+  await s.precondition('AnalyticsConsent');
+
+  await s.do({ action: 'DenyAnalytics', expectation: ({ name }) => assert.equal(name, 'Home') });
+  await s.do({ action: 'selectTab', payload: { tab: 'account' }, expectation: ({ name }) => assert.equal(name, 'LoginPrompt') });
+  await s.do({ action: 'dismiss', expectation: ({ name }) => assert.equal(name, 'AccountGuest') });
+  await s.do({ action: 'OpenSettings', expectation: ({ name, state }) => {
+    assert.equal(name, 'Settings');
+    assert.equal(state.analyticsEnabled, false);
+  } });
+  assert.deepEqual(await s.events(), []);
+});

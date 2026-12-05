@@ -55,3 +55,12 @@ test('a failed apple sheet shows its failure and can be dismissed', async (t) =>
   await s.do({ action: 'DismissFailure', expectation: ({ state }) => assert.equal(state.failure, undefined) });
   await s.do({ action: 'MaybeLater', expectation: ({ name }) => assert.equal(name, 'AlbumDetails') });
 });
+
+test('opening the apple sheet from the prompt is logged', async (t) => {
+  const s = session(t, ...guestReady);
+  await promptFromRating(s);
+
+  await s.do({ action: 'AppleSheetOpened' });
+
+  assert.equal(await s.eventCount('sign_in_apple_tap'), 1);
+});
