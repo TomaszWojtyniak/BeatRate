@@ -3,6 +3,7 @@ import CoreApp
 import Foundation
 import Models
 import SettingUseCases
+@testable import Onboarding
 
 struct StubError: Error {}
 
@@ -41,14 +42,15 @@ func makeAnalytics() -> (AnalyticsManager, StubAnalyticsBackend) {
 /// inherit their package's default main-actor isolation.
 @MainActor
 final class StubSettingsUseCases: GetSettingsUseCaseProtocol, SetSettingsUseCaseProtocol {
-    var appleMusicConnect: Result<Bool, StubError> = .success(true)
+    var appleMusicConnect: Result<AppleMusicAccess, StubError> = .success(.granted)
     var spotifyConnect: Result<Bool, StubError> = .success(true)
     var spotifyAlreadyConnected = false
+    var spotifyStatusFails = false
     var failsToSavePlayer = false
     private(set) var spotifyConnectCount = 0
     private(set) var savedPlayers: [MusicPlayer] = []
 
-    func connectAppleMusic() async throws -> Bool { try appleMusicConnect.get() }
+    func connectAppleMusic() async throws -> AppleMusicAccess { try appleMusicConnect.get() }
 
     func connectSpotify() async throws -> Bool {
         spotifyConnectCount += 1
@@ -60,7 +62,26 @@ final class StubSettingsUseCases: GetSettingsUseCaseProtocol, SetSettingsUseCase
         savedPlayers.append(player)
     }
 
-    func loadSpotifyStatus() async throws -> Bool { spotifyAlreadyConnected }
+    func loadSpotifyStatus() async throws -> Bool {
+        if spotifyStatusFails { throw StubError() }
+        return spotifyAlreadyConnected
+    }
     func loadAppleMusicStatus() async throws -> Bool { false }
     func getMainMusicPlayer() async throws -> MusicPlayer? { nil }
+}
+
+/// How many times the picker said a player was chosen.
+final class Chosen {
+    var count = 0
+}
+
+extension MusicPlayerPickerViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
 }

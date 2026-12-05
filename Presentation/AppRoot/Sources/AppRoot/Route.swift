@@ -3,44 +3,31 @@
 //  AppRoot
 //
 
+import Account
 import AlbumDetails
 import Analytics
 import ArtistDetails
 import Home
 import Models
+import Search
 
-/// A screen still built the old way, with what it shows. A class: its route is compared by
-/// identity. Phase 4 turns each kind into a route holding the screen's view model.
-nonisolated public final class LegacyScreen: Sendable {
-    public enum Kind: Equatable, Sendable {
-        case search, account, accountGuest
-    }
-
-    public let kind: Kind
-
-    public init(_ kind: Kind) {
-        self.kind = kind
-    }
-}
-
-/// A screen on a navigation stack: a view model, or a screen still built the old way.
-/// Compared by identity, so the same album pushed twice is two screens.
+/// A screen on a navigation stack, holding its view model. Compared by identity, so the
+/// same album pushed twice is two screens.
 nonisolated public enum Route: Hashable {
-    case legacy(LegacyScreen)
+    case account(AccountViewModel)
+    case accountGuest(AccountGuestViewModel)
     case home(HomeViewModel)
+    case search(SearchViewModel)
     case sectionGrid(SectionGridViewModel)
     case album(AlbumDetailsViewModel)
     case artist(ArtistDetailsViewModel)
 
-    /// The legacy screen's kind; nil for a screen that is a view model.
-    public var kind: LegacyScreen.Kind? {
-        if case .legacy(let screen) = self { screen.kind } else { nil }
-    }
-
     private var identity: ObjectIdentifier {
         switch self {
-        case .legacy(let screen): ObjectIdentifier(screen)
+        case .account(let viewModel): ObjectIdentifier(viewModel)
+        case .accountGuest(let viewModel): ObjectIdentifier(viewModel)
         case .home(let viewModel): ObjectIdentifier(viewModel)
+        case .search(let viewModel): ObjectIdentifier(viewModel)
         case .sectionGrid(let viewModel): ObjectIdentifier(viewModel)
         case .album(let viewModel): ObjectIdentifier(viewModel)
         case .artist(let viewModel): ObjectIdentifier(viewModel)
@@ -57,19 +44,11 @@ extension Route {
     var screenView: AnalyticsEvent {
         switch self {
         case .home: .screenView(.home)
+        case .search: .screenView(.search)
         case .sectionGrid(let grid):
             .screenView(.sectionGrid, ["section": grid.state.analyticsName, "source": grid.state.source.rawValue])
         case .album(let album): .screenView(.albumDetails, ["album_id": album.state.albumId])
         case .artist: .screenView(.artistDetails)
-        case .legacy(let screen): screen.kind.screenView
-        }
-    }
-}
-
-private extension LegacyScreen.Kind {
-    var screenView: AnalyticsEvent {
-        switch self {
-        case .search: .screenView(.search)
         case .account: .screenView(.account)
         case .accountGuest: .screenView(.accountGuest)
         }

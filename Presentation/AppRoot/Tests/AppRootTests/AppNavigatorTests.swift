@@ -71,11 +71,12 @@ struct AppNavigatorTests {
 
         harness.finishSplash()
         await eventually { navigator.state.phase == .playerPicker }
-        #expect(navigator.state.phase == .playerPicker)
+        #expect(navigator.playerPicker?.state.mode == .onboarding)
 
-        harness.players.set(.appleMusic, for: "u1")
+        navigator.playerPicker?.send(action: .choose(.appleMusic))
         await eventually { navigator.state.phase == .tabs }
         #expect(navigator.state.phase == .tabs)
+        #expect(navigator.playerPicker == nil)
     }
 
     @Test func `a login after the splash starts a fresh splash`() async {
@@ -224,6 +225,35 @@ struct AppNavigatorTests {
         #expect(!harness.session.isPresentingLoginPrompt)
     }
 
+    @Test func `the prompt has its own view model while it is up`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+
+        harness.session.requestLogin(reason: .rating)
+        await eventually { navigator.loginPrompt?.state.hashedNonce != nil }
+
+        #expect(navigator.loginPrompt?.state.reason == .rating)
+        let listing = IntrospectionSession(root: navigator).handle("ls")
+        #expect(listing.hasPrefix("LoginPrompt\n"))
+        #expect(listing.hasSuffix("actions SignIn, AppleSheetOpened, SheetFailed {failure}, DismissFailure, MaybeLater, dismiss"))
+
+        navigator.send(action: .dismissLoginPrompt)
+        #expect(navigator.loginPrompt == nil)
+    }
+
+    @Test func `maybe later closes the prompt through the navigator`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+        harness.session.requestLogin(reason: .account)
+        await eventually { navigator.loginPrompt != nil }
+
+        navigator.loginPrompt?.send(action: .maybeLater)
+        await eventually { navigator.state.loginPrompt == nil }
+
+        #expect(navigator.loginPrompt == nil)
+        #expect(!harness.session.isPresentingLoginPrompt)
+    }
+
     @Test func `the node shows the prompt over consent and consent over the tabs`() async {
         let harness = Harness()
         harness.app.isLoggedIn = true
@@ -235,7 +265,7 @@ struct AppNavigatorTests {
         harness.finishSplash()
         await eventually { navigator.state.phase == .playerPicker }
         #expect(session.handle("ls").hasPrefix("PlayerPicker\n"))
-        #expect(session.handle("ls").contains(#""isLoggedIn":true"#))
+        #expect(session.handle("ls").contains(#""mode":"onboarding""#))
 
         harness.players.set(.appleMusic, for: "u1")
         await eventually { navigator.state.phase == .tabs }

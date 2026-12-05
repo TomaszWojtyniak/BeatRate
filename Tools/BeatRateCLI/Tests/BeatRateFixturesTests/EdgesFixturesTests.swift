@@ -74,6 +74,46 @@ struct EdgesFixturesTests {
         #expect(try await edges.musicKit.fetchArtistData(forAlbumId: "1440935467")?.albums?.first?.title == "Discovery")
     }
 
+    @Test func `a search answers from the music section by its term`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(
+            #"{"music":{"search":{"daft":{"albums":[\#(Sample.discoveryAlbum)],"artists":[]}}}}"#))
+
+        let results = try await edges.musicKit.search(searchTerm: "daft")
+        #expect(results.albums.map(\.title) == ["Discovery"])
+        #expect(results.artists.isEmpty)
+    }
+
+    @Test func `the cli test token signs in as u1 and any other token is refused`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{}"#))
+
+        await #expect(throws: FakeAuthError.notScripted) {
+            try await edges.firebaseAuth.signIn(idToken: "real", rawNonce: "n", fullName: nil)
+        }
+        let signIn = try await edges.firebaseAuth.signIn(idToken: "cli-test-token", rawNonce: "n", fullName: nil)
+
+        #expect(signIn.userId == "u1")
+        #expect(await edges.firebaseAuth.currentUserId() == "u1")
+    }
+
+    @Test func `the cli test token re-authenticates and deletes the signed in user`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(Sample.signedIn))
+
+        await #expect(throws: FakeAuthError.notScripted) {
+            try await edges.firebaseAuth.reauthenticate(idToken: "real", rawNonce: "n", fullName: nil)
+        }
+        try await edges.firebaseAuth.reauthenticate(idToken: "cli-test-token", rawNonce: "n", fullName: nil)
+        try await edges.firebaseAuth.deleteCurrentUser()
+
+        #expect(await edges.firebaseAuth.currentUserId() == nil)
+    }
+
+    @Test func `recently played albums come from the music section in order`() async throws {
+        let edges = try await Edges.fixtures(try fixtures(#"{"music":{"recentlyPlayed":[\#(Sample.discoveryAlbum)]}}"#))
+
+        let albums = try await edges.musicKit.fetchRecentlyPlayedAlbums()
+        #expect(albums.map(\.title) == ["Discovery"])
+    }
+
     @Test func `album data is refused while music access is not authorized`() async throws {
         let edges = try await Edges.fixtures(try fixtures(
             #"{"music":{"authorization":"denied","albums":{"1440935467":\#(Sample.discoveryAlbum)}}}"#))

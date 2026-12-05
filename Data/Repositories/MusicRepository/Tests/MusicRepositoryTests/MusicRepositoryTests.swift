@@ -38,6 +38,7 @@ struct MusicRepositoryTests {
         _ = await repository.requestMusicAuthorization()
 
         #expect(!result.isAuthorized)
+        #expect(result.isDenied == (status == .denied))
         #expect(musicKit.authorizationRequests == 2)
     }
 

@@ -55,8 +55,8 @@ extension Presenter {
             present: { tabs.send(action: .present($0)) },
             dismiss: { tabs.send(action: .dismiss($0)) },
             alert: { tabs.state.alert },
-            showAlert: { tabs.showAlert($0, onConfirm: $1) },
-            answerAlert: { tabs.send(action: $0 ? .confirmAlert : .cancelAlert) }
+            answerAlert: { tabs.send(action: $0 ? .confirmAlert : .cancelAlert) },
+            model: { tabs.sheetModel($0) }
         )
     }
 }

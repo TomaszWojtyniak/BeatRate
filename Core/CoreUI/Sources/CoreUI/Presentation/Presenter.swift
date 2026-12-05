@@ -6,7 +6,7 @@
 import CoreApp
 import SwiftUI
 
-/// How a legacy screen shows a sheet or an alert whose state lives in Core
+/// How a view shows a sheet or an alert whose state lives in Core
 /// (`TabNavigator`): it asks to present, and binds its `.sheet` / `.alert` to what Core
 /// holds, so a swipe-down or a button reaches Core too. The app installs a live one
 /// in the environment; the default does nothing, for previews.
@@ -16,24 +16,25 @@ public struct Presenter {
     public var present: (AppSheet) -> Void
     public var dismiss: (AppSheet) -> Void
     public var alert: () -> AppAlert?
-    public var showAlert: (AppAlert, @escaping () -> Void) -> Void
     /// Confirm (true) or Cancel (false) on the alert that is up.
     public var answerAlert: (Bool) -> Void
+    /// The view model behind a sheet that is up; the screen drawing the sheet casts it.
+    public var model: (AppSheet) -> AnyObject?
 
     public init(
         sheets: @escaping () -> [AppSheet] = { [] },
         present: @escaping (AppSheet) -> Void = { _ in },
         dismiss: @escaping (AppSheet) -> Void = { _ in },
         alert: @escaping () -> AppAlert? = { nil },
-        showAlert: @escaping (AppAlert, @escaping () -> Void) -> Void = { _, _ in },
-        answerAlert: @escaping (Bool) -> Void = { _ in }
+        answerAlert: @escaping (Bool) -> Void = { _ in },
+        model: @escaping (AppSheet) -> AnyObject? = { _ in nil }
     ) {
         self.sheets = sheets
         self.present = present
         self.dismiss = dismiss
         self.alert = alert
-        self.showAlert = showAlert
         self.answerAlert = answerAlert
+        self.model = model
     }
 
     /// For `.sheet(isPresented:)`, `.fullScreenCover` and `.navigationDestination(isPresented:)`

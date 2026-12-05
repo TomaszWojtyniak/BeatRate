@@ -1,10 +1,11 @@
 import Analytics
-import AuthenticationServices
+import CoreApp
 import Foundation
 import Models
 import SettingUseCases
 import SplashUseCases
 import SpotifyService
+@testable import Settings
 
 struct StubError: Error {}
 
@@ -93,8 +94,39 @@ final class StubSplashUseCase: GetSplashUseCaseProtocol {
 @MainActor
 final class StubSettingsUseCase: GetSettingsUseCaseProtocol {
     var spotifyStatus: Result<Bool, StubError> = .success(false)
+    private(set) var statusLoads = 0
 
-    func loadSpotifyStatus() async throws -> Bool { try spotifyStatus.get() }
+    func loadSpotifyStatus() async throws -> Bool {
+        statusLoads += 1
+        return try spotifyStatus.get()
+    }
     func loadAppleMusicStatus() async throws -> Bool { false }
     func getMainMusicPlayer() async throws -> MusicPlayer? { nil }
 }
+
+/// What a settings screen asked its host for, in order.
+final class SettingsRequests {
+    var sheets: [AppSheet] = []
+    var alerts: [AppAlert] = []
+    var closes = 0
+    var deletions = 0
+}
+
+/// A view model whose latest effect is `pending`.
+@MainActor protocol Settling: AnyObject {
+    var pending: Task<Void, Never>? { get }
+}
+
+extension Settling {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
+}
+
+extension SettingsViewModel: Settling {}
+extension DeleteAccountViewModel: Settling {}

@@ -5,6 +5,8 @@
 
 import Analytics
 import AppUseCases
+import Login
+import Onboarding
 import Composition
 import CoreApp
 import Foundation
@@ -54,6 +56,10 @@ public final class AppNavigator: ViewModel {
     public private(set) var splash: SplashViewModel!
     /// The tabs and their stacks; they live as long as the app, so a tab never loses its screens.
     public private(set) var tabs: TabNavigator!
+    /// The sign-in prompt's screen while it is up.
+    public private(set) var loginPrompt: LoginPromptViewModel?
+    /// The onboarding player picker while the user has no player.
+    public private(set) var playerPicker: MusicPlayerPickerViewModel?
     /// ponytail: handles of the long-lived observations (M5); they end with the navigator.
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
 
@@ -61,6 +67,7 @@ public final class AppNavigator: ViewModel {
     private let session: SessionManager
     private let analytics: AnalyticsManager
     private let crashLogger: CrashLogger
+    private let screens: Screens
     private let makeSplash: (@escaping () -> Void) -> SplashViewModel
 
     init(getApp: any GetAppUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, screens: Screens,
@@ -71,6 +78,7 @@ public final class AppNavigator: ViewModel {
         self.analytics = analytics
         self.crashLogger = crashLogger
         self.makeSplash = makeSplash
+        self.screens = screens
         tabs = TabNavigator(getApp: getApp, session: session, screens: screens, analytics: analytics)
         state = State(hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
                       analyticsConsent: analytics.consent)
@@ -147,6 +155,13 @@ public final class AppNavigator: ViewModel {
             state.hasPlayer = hasPlayer
         case .loginPromptChanged(let reason):
             state.loginPrompt = reason
+            if let reason {
+                if loginPrompt?.state.reason != reason {
+                    loginPrompt = screens.loginPrompt(reason) { [weak self] in self?.send(action: .dismissLoginPrompt) }
+                }
+            } else {
+                loginPrompt = nil
+            }
         case .viewAction(.allowAnalytics), .viewAction(.denyAnalytics):
             guard state.isAskingAnalyticsConsent else { return }
             let granted = if case .viewAction(.allowAnalytics) = message { true } else { false }
@@ -157,6 +172,7 @@ public final class AppNavigator: ViewModel {
             if granted, let userId = state.userId { identify(userId) }
         case .viewAction(.dismissLoginPrompt):
             state.loginPrompt = nil
+            loginPrompt = nil
             session.isPresentingLoginPrompt = false
         }
         let phase: State.Phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
@@ -165,6 +181,12 @@ public final class AppNavigator: ViewModel {
             Task { phase == .tabs ? tabs.cameIntoView() : tabs.wentOutOfView() }
         }
         state.phase = phase
+        if phase != .playerPicker {
+            playerPicker = nil
+        } else if playerPicker == nil {
+            // The phase follows the player itself, so the pick needs no callback here.
+            playerPicker = screens.playerPicker(.onboarding) {}
+        }
     }
 
     /// A new splash, and who the user is for analytics and crash reports.

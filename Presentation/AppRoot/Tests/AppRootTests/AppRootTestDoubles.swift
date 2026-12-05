@@ -6,6 +6,10 @@ import CoreApp
 import FirebaseService
 import HomeUseCases
 import ArtistUseCase
+import SearchUse
+import LoginUseCases
+import SettingUseCases
+import AccountUseCases
 import Foundation
 import Models
 import MusicKitService
@@ -81,8 +85,17 @@ final class StubAppUseCase: GetAppUseCaseProtocol {
     func push(_ isLoggedIn: Bool) { continuation.yield(isLoggedIn) }
 }
 
-/// A splash that never gets past its first step, so a test finishes it by hand.
+/// A splash that never gets past its first step, so a test finishes it by hand. Logging out
+/// and deleting the account sign the session out on purpose, as the real use case does.
 final class StalledSplash: GetSplashUseCaseProtocol {
+    private let session: SessionManager
+    private(set) var logouts = 0
+    private(set) var deletions = 0
+
+    init(session: SessionManager) {
+        self.session = session
+    }
+
     func isUserLoggedIn() async -> Bool {
         try? await Task.sleep(for: .seconds(3600))
         return false
@@ -97,9 +110,20 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     func cacheSections(_ sections: [HomeSection]) async throws {}
     func isCacheValid() async -> Bool { false }
     func areCredentialsValid() async -> Bool { true }
-    func logout() async throws {}
+    func logout() async throws {
+        logouts += 1
+        signOut()
+    }
     func getCurrentNonce() async -> String { "" }
-    func deleteAccount(credential: AppleSignInCredential) async throws {}
+    func deleteAccount(credential: AppleSignInCredential) async throws {
+        deletions += 1
+        signOut()
+    }
+
+    private func signOut() {
+        session.userDidLogout()
+        session.update(isLoggedIn: false)
+    }
 }
 
 /// Everything an `AppNavigator` talks to, as doubles, and the splashes it has made.
@@ -108,7 +132,12 @@ final class Harness {
     let home = StubHomeUseCases()
     let albums = StubAlbumUseCases()
     let artists = StubArtistUseCase()
+    let search = StubSearchUseCases()
+    let login = StubLoginUseCases()
+    lazy var settings = StubSettingsUseCases(players: players)
+    let account = StubAccountUseCases()
     let session = SessionManager()
+    lazy var splash = StalledSplash(session: session)
     let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
     let backend = StubAnalyticsBackend()
     let crash = StubCrashBackend()
@@ -124,7 +153,7 @@ final class Harness {
     func navigator() -> AppNavigator {
         AppNavigator(getApp: app, session: session, players: players, screens: screens, analytics: analytics,
                      crashLogger: CrashLogger(backend: crash)) { onFinish in
-            let splash = SplashViewModel(getSplash: StalledSplash(), players: self.players, analytics: self.analytics,
+            let splash = SplashViewModel(getSplash: self.splash, players: self.players, analytics: self.analytics,
                                          retryDelay: .zero, onFinish: onFinish)
             self.splashes.append(splash)
             self.finishers.append(onFinish)
@@ -137,7 +166,10 @@ final class Harness {
     }
 
     var screens: Screens {
-        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, session: session, players: players,
+        Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
+                saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
+                getSettings: settings, setSettings: settings, getSplash: splash,
+                getAccount: account, setAccount: account, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash))
     }
 
@@ -271,4 +303,73 @@ final class StubArtistUseCase: GetArtistDetailsUseCaseProtocol {
 
     static let artist = AppleMusicArtistData(id: "ar", name: "Artist", imageUrl: nil, genres: [], appleMusicUrl: nil,
                                              albums: [StubAlbumUseCases.album("1").appleMusicAlbumData])
+}
+
+/// Every query finds album "9" and artist "ar"; recents live in memory.
+final class StubSearchUseCases: GetSearchUseCaseProtocol, GetRecentAlbumsUseCaseProtocol, SaveRecentAlbumUseCaseProtocol,
+                                ClearRecentAlbumsUseCaseProtocol {
+    var recents: [AppleMusicAlbumData] = []
+
+    func search(searchTerm: String) async throws -> MusicSearchResults {
+        MusicSearchResults(albums: [StubAlbumUseCases.album("9").appleMusicAlbumData], artists: [StubArtistUseCase.artist])
+    }
+    func fetchRecentAlbums() async -> [AppleMusicAlbumData] { recents }
+    func save(album: AppleMusicAlbumData) async { recents.insert(album, at: 0) }
+    func clearAll() async { recents = [] }
+}
+
+/// Signing in always works and signs in as "u1".
+final class StubLoginUseCases: GetLoginUseCaseProtocol, SetLoginUseCaseProtocol {
+    func getCurrentNonce() async -> String { "nonce" }
+    func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
+    func performCompleteLogin(credential: AppleSignInCredential) async throws -> String { "u1" }
+    func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
+}
+
+/// Every player connects, and saving one makes it the current player of "u1".
+final class StubSettingsUseCases: GetSettingsUseCaseProtocol, SetSettingsUseCaseProtocol {
+    private let players: MusicPlayerManager
+
+    init(players: MusicPlayerManager) {
+        self.players = players
+    }
+
+    func connectAppleMusic() async throws -> AppleMusicAccess { .granted }
+    func connectSpotify() async throws -> Bool { true }
+    func setMainMusicPlayer(_ player: MusicPlayer) async throws { players.set(player, for: "u1") }
+    func loadAppleMusicStatus() async throws -> Bool { true }
+    func loadSpotifyStatus() async throws -> Bool { false }
+    func getMainMusicPlayer() async throws -> MusicPlayer? { players.current }
+}
+
+extension Route {
+    /// The screen this route logs, for comparing roots in tests.
+    var screenName: String? { screenView.parameters["screen_name"] as? String }
+}
+
+/// A signed-in "u1" with no ratings, favorites or history.
+final class StubAccountUseCases: GetAccountUseCaseProtocol, SetAccountUseCaseProtocol {
+    var rated: [AlbumModel] = []
+    private(set) var sectionLoads = 0
+    private(set) var ratedLoads = 0
+    private(set) var recentsLoads = 0
+
+    func getCurrentUserId() async throws -> String? { "u1" }
+    func getUserRatedAlbums() async throws -> [AlbumModel] {
+        ratedLoads += 1
+        return rated
+    }
+    func getRecentlyListenedAlbums(for player: MusicPlayer) async throws -> [AlbumModel] {
+        recentsLoads += 1
+        return []
+    }
+    func getAlbumSections(recentlyListenedFor player: MusicPlayer?) async throws -> (rated: [AlbumModel]?, recentlyListened: [AlbumModel]?) {
+        sectionLoads += 1
+        return (rated, [])
+    }
+    var favorites: [AlbumModel] = []
+    private(set) var savedFavoriteIds: [[String]] = []
+
+    func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
+    func setFavoriteAlbums(albumIds: [String]) async throws { savedFavoriteIds.append(albumIds) }
 }

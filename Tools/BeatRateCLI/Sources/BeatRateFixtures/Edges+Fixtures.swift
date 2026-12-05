@@ -15,7 +15,7 @@ public extension Edges {
     /// | Fixture | Edge |
     /// | --- | --- |
     /// | `db`, `dbFailures.reads/writes`, `dbDelayMs`, `dbWriteDelayMs` | `FakeRealtimeDatabase` |
-    /// | `music.authorization/answer/subscription/albums/artists/albumArtists` | `FakeMusicKitService` |
+    /// | `music.authorization/answer/subscription/albums/artists/albumArtists/search` | `FakeMusicKitService` |
     /// | `device.firebaseUid` | `FakeFirebaseAuth` |
     /// | `device.keychain.appleUserID` | `FakeKeychainBackend` |
     /// | `device.appleIDState` | Apple ID credential state |
@@ -54,7 +54,11 @@ public extension Edges {
                 hasSubscription: try fixtures.bool("music/subscription") ?? false,
                 albums: try albums(try fixtures.object("music/albums") ?? [:]),
                 artists: try artists(try fixtures.object("music/artists") ?? [:]),
-                albumArtists: try fixtures.object("music/albumArtists")?.compactMapValues { $0 as? String } ?? [:]
+                albumArtists: try fixtures.object("music/albumArtists")?.compactMapValues { $0 as? String } ?? [:],
+                searches: try searches(try fixtures.object("music/search") ?? [:]),
+                recentlyPlayed: try fixtures.value(at: "music/recentlyPlayed").map {
+                    try JSONDecoder().decode([AppleMusicAlbumData].self, from: JSONSerialization.data(withJSONObject: $0))
+                }
             ),
             spotifyTransport: FakeSpotifyTransport(),
             spotifyPresenter: { nil },
@@ -83,4 +87,14 @@ private func albums(_ json: [String: Any]) throws -> [String: AppleMusicAlbumDat
 
 private func artists(_ json: [String: Any]) throws -> [String: AppleMusicArtistData] {
     try json.mapValues { try JSONDecoder().decode(AppleMusicArtistData.self, from: JSONSerialization.data(withJSONObject: $0)) }
+}
+
+/// `{"<term>": {"albums": [...], "artists": [...]}}`: what a search for each term finds.
+private func searches(_ json: [String: Any]) throws -> [String: MusicSearchResults] {
+    try json.mapValues { value in
+        let answer = value as? [String: Any] ?? [:]
+        let decode = { (key: String) in try JSONSerialization.data(withJSONObject: answer[key] ?? [Any]()) }
+        return MusicSearchResults(albums: try JSONDecoder().decode([AppleMusicAlbumData].self, from: decode("albums")),
+                                        artists: try JSONDecoder().decode([AppleMusicArtistData].self, from: decode("artists")))
+    }
 }

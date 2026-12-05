@@ -41,3 +41,10 @@ nonisolated public struct AppleSignInCredential: Sendable {
         )
     }
 }
+
+nonisolated extension AppleSignInCredential {
+    /// What `do SignIn` and `do Reauthenticated` send from `./cli`, whose fake auth accepts it
+    /// (phase 5, decision 1). A real Firebase rejects it, so in the Debug app it only fails.
+    public static let cliTest = AppleSignInCredential(user: "cli-user", identityToken: Data("cli-test-token".utf8),
+                                                      authorizationCode: nil, email: nil, fullName: nil)
+}

@@ -1,44 +1,43 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
     name: "Login",
     defaultLocalization: "en",
-    platforms: [.iOS(.v27)],
+    platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Login",
-            targets: ["Login"]),
+        // The sign-in prompt as a view model: builds and tests on macOS, drives the CLI.
+        .library(name: "Login", targets: ["Login"]),
+        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        .library(name: "LoginUI", targets: ["LoginUI"]),
     ],
     dependencies: [
-        .package(path: "../../Domain/Composition"),
         .package(path: "../../Domain/LoginUseCases"),
+        .package(path: "../../Data/Services/FirebaseService"),
         .package(path: "../../Core/Analytics"),
+        .package(path: "../../Core/CoreApp"),
         .package(path: "../../Core/CoreUI"),
-        .package(path: "../../Core/CoreApp")
+        .package(path: "../../Core/IntrospectionKit"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Login",
+            dependencies: ["LoginUseCases", "FirebaseService", "Analytics", "CoreApp", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
+        .target(
+            name: "LoginUI",
             dependencies: [
-                "Composition",
-                "LoginUseCases",
-                "Analytics",
-                "CoreUI",
-                "CoreApp"
+                "Login",
+                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self)
-            ]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "LoginTests",
-            dependencies: ["Login"]
+            dependencies: ["Login", "IntrospectionKit"],
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )

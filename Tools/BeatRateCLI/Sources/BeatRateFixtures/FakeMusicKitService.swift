@@ -18,15 +18,20 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
     private let albums: [String: AppleMusicAlbumData]
     private let artists: [String: AppleMusicArtistData]
     private let albumArtists: [String: String]
+    private let searches: [String: MusicSearchResults]
+    private let recentlyPlayed: [AppleMusicAlbumData]?
 
     init(status: MusicAccessStatus, answer: MusicAccessStatus, hasSubscription: Bool, albums: [String: AppleMusicAlbumData],
-         artists: [String: AppleMusicArtistData] = [:], albumArtists: [String: String] = [:]) {
+         artists: [String: AppleMusicArtistData] = [:], albumArtists: [String: String] = [:],
+         searches: [String: MusicSearchResults] = [:], recentlyPlayed: [AppleMusicAlbumData]? = nil) {
         self.status = status
         self.answer = answer
         self.hasSubscription = hasSubscription
         self.albums = albums
         self.artists = artists
         self.albumArtists = albumArtists
+        self.searches = searches
+        self.recentlyPlayed = recentlyPlayed
     }
 
     public func requestMusicAuthorization() async -> MusicAuthorizationResult {
@@ -53,8 +58,14 @@ public actor FakeMusicKitService: MusicKitServiceProtocol {
         return artist
     }
     public func searchAlbums(searchTerm: String) async throws -> [AppleMusicAlbumData] { throw missing("album search \(searchTerm)") }
-    public func search(searchTerm: String) async throws -> MusicSearchResults { throw missing("search \(searchTerm)") }
-    public func fetchRecentlyPlayedAlbums() async throws -> [AppleMusicAlbumData] { throw missing("recently played") }
+    public func search(searchTerm: String) async throws -> MusicSearchResults {
+        guard let results = searches[searchTerm] else { throw missing("search \(searchTerm)") }
+        return results
+    }
+    public func fetchRecentlyPlayedAlbums() async throws -> [AppleMusicAlbumData] {
+        guard let recentlyPlayed else { throw missing("recently played") }
+        return recentlyPlayed
+    }
 
     private func missing(_ request: String) -> FakeMusicKitError {
         NetworkGuard.record("missing music fixture: \(request)")

@@ -3,11 +3,15 @@
 //  AppRoot
 //
 
+import Account
 import Analytics
 import AlbumDetails
 import AppUseCases
 import CoreApp
 import Models
+import Onboarding
+import Search
+import Settings
 import Observation
 
 /// The tabs at the bottom of the screen.
@@ -61,24 +65,29 @@ public final class TabNavigator: ViewModel {
     public private(set) var account: StackNavigator!
     /// ponytail: handles of the effects and the session observation (M5).
     @ObservationIgnored var pending: Task<Void, Never>?
+    /// The view models of the sheets that are up and have one (phase 5, decision 2).
+    private var sheetModels: [AppSheet: AnyObject] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var playerObservation: Task<Void, Never>?
-    /// ponytail: what Confirm runs, registered by the legacy screen that raised the alert.
-    /// Gone once that screen is a view model that answers the alert itself.
-    @ObservationIgnored private var alertAction: (() -> Void)?
 
     private let getApp: any GetAppUseCaseProtocol
     private let session: SessionManager
+    private let screens: Screens
     private let analytics: AnalyticsManager
 
     init(getApp: any GetAppUseCaseProtocol, session: SessionManager, screens: Screens, analytics: AnalyticsManager) {
+        self.screens = screens
         self.getApp = getApp
         self.session = session
         self.analytics = analytics
         home = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) },
                               root: screens.home)
-        search = StackNavigator(root: .legacy(LegacyScreen(.search)), screens: screens) { [weak self] in self?.focused($0) }
-        account = StackNavigator(root: Self.accountRoot(isLoggedIn: session.isLoggedIn), screens: screens) { [weak self] in self?.focused($0) }
+        search = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
+            screens.search(open: open) { self?.ask($0) }
+        }
+        account = StackNavigator(screens: screens, onFocus: { [weak self] in self?.focused($0) }) { [weak self] open in
+            screens.account(isLoggedIn: session.isLoggedIn, open: open) { self?.send(action: .present($0)) }
+        }
         checkMusicAccess()
         observation = Task { [weak self] in
             for await isLoggedIn in Observations({ session.isLoggedIn }) {
@@ -101,6 +110,9 @@ public final class TabNavigator: ViewModel {
 
     public func send(action: Action) { send(message: .viewAction(action)) }
 
+    /// The view model behind a sheet that is up, if the sheet has one.
+    public func sheetModel(_ sheet: AppSheet) -> AnyObject? { sheetModels[sheet] }
+
     /// The stack of a tab.
     public func stack(for tab: MainTab) -> StackNavigator {
         switch tab {
@@ -117,11 +129,10 @@ public final class TabNavigator: ViewModel {
     /// A splash or the player picker covers the tabs: nothing on them is seen until they return.
     func wentOutOfView() { send(message: .wentOutOfView) }
 
-    /// A legacy screen asks to confirm something; Confirm runs `onConfirm` after `update`.
+    /// A view model asks for an alert; its Confirm goes back to that view model (decision 3).
     /// Ignored while another alert is up.
-    public func showAlert(_ alert: AppAlert, onConfirm: @escaping () -> Void) {
+    func ask(_ alert: AppAlert) {
         guard state.alert == nil else { return }
-        alertAction = onConfirm
         send(message: .showAlert(alert))
     }
 
@@ -142,8 +153,33 @@ public final class TabNavigator: ViewModel {
             guard Self.canPresent(sheet, over: state.sheets.last) else { return }
             state.sheets.append(sheet)
             if let screen = sheet.screenView { analytics.log(screen) }
+            // A model closes only itself: a save finishing after a swipe-down must not close the
+            // same kind of sheet opened again since.
+            weak var own: AnyObject?
+            let close: () -> Void = { [weak self] in
+                guard let self, let own, sheetModels[sheet] === own else { return }
+                send(action: .dismiss(sheet))
+            }
+            let model: AnyObject? = switch sheet {
+            case .settings:
+                screens.settings(present: { [weak self] in self?.send(action: .present($0)) },
+                                 ask: { [weak self] in self?.ask($0) }, close: close)
+            case .deleteAccount:
+                screens.deleteAccount(close: close) { [weak self] in self?.send(action: .dismiss(.settings)) }
+            case .playerPicker:
+                screens.playerPicker(.change, onChosen: close)
+            case .editProfile, .favoritesManager, .favoritesShare:
+                if case .account(let account) = account.state.root {
+                    screens.accountSheet(sheet, of: account, close: close)
+                } else {
+                    nil
+                }
+            }
+            own = model
+            sheetModels[sheet] = model
         case .viewAction(.dismiss(let sheet)):
             guard let index = state.sheets.firstIndex(of: sheet) else { return }
+            for closed in state.sheets[index...] { sheetModels[closed] = nil }
             state.sheets.removeSubrange(index...)
             if sheet == .favoritesShare {
                 let stack = stack(for: state.selected)
@@ -155,18 +191,31 @@ public final class TabNavigator: ViewModel {
         case .showAlert(let alert):
             state.alert = alert
         case .viewAction(.confirmAlert):
-            guard state.alert != nil else { return }
+            guard let alert = state.alert else { return }
             state.alert = nil
-            let action = alertAction
-            alertAction = nil
-            pending = Task { action?() }
+            // Confirm goes to the view model that asked, found by the alert's kind (decision 3).
+            let search = search.state.root
+            let settings = sheetModels[.settings] as? SettingsViewModel
+            pending = Task {
+                switch alert {
+                case .clearRecents: if case .search(let viewModel) = search { viewModel.clearRecentsConfirmed() }
+                case .logoutConfirm: settings?.logoutConfirmed()
+                }
+            }
         case .viewAction(.cancelAlert):
             state.alert = nil
-            alertAction = nil
         case .playerChanged(let player):
             let albums = openAlbums
             if !albums.isEmpty {
                 Task { for album in albums { album.playerChanged(player) } }
+            }
+            // The recently listened on the account follow the player too (parity 16).
+            if case .account(let account) = account.state.root {
+                Task { account.playerChanged(player) }
+            }
+            // As does Settings, which shows it and the Spotify notice that comes with it.
+            if let settings = sheetModels[.settings] as? SettingsViewModel {
+                Task { settings.playerChanged(player) }
             }
         case .cameIntoView:
             state.isInView = true
@@ -189,14 +238,16 @@ public final class TabNavigator: ViewModel {
             if !albums.isEmpty {
                 Task { for album in albums { album.sessionChanged(isLoggedIn: isLoggedIn) } }
             }
-            let root = Self.accountRoot(isLoggedIn: isLoggedIn)
-            guard account.state.root.kind != root.kind else { return }
+            guard Self.isSignedInRoot(account.state.root) != isLoggedIn else { return }
             // Every sheet and alert hangs off the account screen that is going away;
             // the one that replaces it must not show them again.
             state.sheets = []
+            sheetModels = [:]
             state.alert = nil
-            alertAction = nil
-            account.replaceRoot(root)
+            let screens = screens
+            account.replaceRoot { [weak self] open in
+                screens.account(isLoggedIn: isLoggedIn, open: open) { self?.send(action: .present($0)) }
+            }
             if state.selected == .account {
                 let account = account!
                 pending = Task { account.focus() }
@@ -223,13 +274,19 @@ public final class TabNavigator: ViewModel {
         if case .home(let home) = route {
             home.focused()
         }
-        if route.kind == .accountGuest {
+        if case .search(let search) = route {
+            search.focused()
+        }
+        if case .account(let account) = route {
+            account.focused()
+        }
+        if case .accountGuest = route {
             session.autoPromptForAccountIfNeeded()
         }
     }
 
-    private static func accountRoot(isLoggedIn: Bool) -> Route {
-        .legacy(LegacyScreen(isLoggedIn ? .account : .accountGuest))
+    private static func isSignedInRoot(_ route: Route) -> Bool {
+        if case .account = route { true } else { false }
     }
 
     /// Where each sheet can open: from the tab, or over the one its screen lives in.
