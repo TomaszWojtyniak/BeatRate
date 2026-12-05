@@ -87,14 +87,18 @@ Reference: `Presentation/Splash` (screen) and `Presentation/AppRoot` (navigator,
 ## Write a journey
 
 ```js
-const s = createBehaviorSession({ fixtures: [fixture('device.guest'), fixture('catalog.discovery'), fixture('music.undecided')] });
-t.after(() => s.close());
-await s.precondition('MusicExplainer');
-await s.do({ action: 'Continue', expectation: ({ name }) => assert.equal(name, 'AnalyticsConsent') });
+const s = session(t, 'device.guest', 'catalog.discovery', 'music.undecided');
+await s.see('MusicExplainer');
+await s.do('Continue');
+await s.see('AnalyticsConsent');
+await s.do('Rate', { rating: 10 });
+await s.see('AlbumDetails', { savedRating: 10 });                   // each key deep-equals the state's
+await s.see('Account', (state) => assert.equal(state.profile.firstName, 'Ada')); // anything else
 ```
 
 - One journey per fixture set.
+- `do` only sends the action (and rejects if it's refused); the `see` after it checks the result.
 - Expect something the action changes; an expectation already true before it proves nothing.
-- `precondition`/`do` poll `ls` for up to 2 s, then fail with the last state seen. Read it before touching code.
+- `see` polls `ls` for up to 2 s, then fails with the last state seen. Read it before touching code.
 - An action whose only effect is an analytics event is checked with `await s.eventCount('event_name')` (or `s.events()`); events are logged only with consent (`consent.given`).
-- Always `t.after(() => s.close())`: a violation caused by the last step shows on the next command.
+- `session(t, …)` closes the CLI when the test ends: a violation caused by the last step shows on the next command.

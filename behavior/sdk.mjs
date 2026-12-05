@@ -81,15 +81,18 @@ export function createBehaviorSession({ fixtures = [], cli = CLI, answerTimeoutM
     // The names of the analytics events logged so far, oldest first (the CLI's `events`).
     events: async () => (await request({ cmd: 'events' })).events,
     eventCount: async (event) => (await request({ cmd: 'events' })).events.filter((name) => name === event).length,
-    precondition: (name, expectation) =>
-      until((node) => {
-        assert.equal(node.name, name);
-        expectation?.(node);
+    // Waits until the focused screen is `screen` and its state matches `expected`: an object whose
+    // keys must deep-equal the state's, or a function that asserts on the state.
+    see: (screen, expected) =>
+      until(({ name, state }) => {
+        assert.equal(name, screen);
+        if (typeof expected === 'function') expected(state);
+        else for (const [key, value] of Object.entries(expected ?? {})) assert.deepEqual(state[key], value, key);
       }),
-    async do({ action, payload, expectation }) {
+    // Sends the action; rejects if the screen refuses it. Follow it with `see` for the result.
+    async do(action, payload) {
       const answer = await request({ cmd: 'do', action, payload });
       if (answer.error) throw new Error(`do ${action} refused: ${answer.error}`);
-      if (expectation) await until(expectation);
     },
     async close() {
       try {
@@ -100,4 +103,11 @@ export function createBehaviorSession({ fixtures = [], cli = CLI, answerTimeoutM
       }
     },
   };
+}
+
+// A session on the named fixtures, closed when the test ends.
+export function session(t, ...names) {
+  const s = createBehaviorSession({ fixtures: names.map(fixture) });
+  t.after(() => s.close());
+  return s;
 }
