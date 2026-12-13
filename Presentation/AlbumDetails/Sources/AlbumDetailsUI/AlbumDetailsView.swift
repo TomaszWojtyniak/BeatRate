@@ -50,9 +50,9 @@ private struct AlbumContent: View {
     /// Cover colours for the backdrop: view-only state (decision 14).
     @State private var meshPrimary: Color?
     @State private var meshSecondary: Color?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Wider than tall: the window's shape, read from its bounds, never from the device
-    /// or its orientation (iPhone Duo opened wide, landscape, a wide iPad window).
+    /// or its orientation (iPhone Duo opened wide, any landscape window). One column
+    /// there leaves the cover filling the height and the title under the tab bar.
     @State private var isWide = false
 
     var body: some View {
@@ -63,15 +63,22 @@ private struct AlbumContent: View {
             )
             .animation(AppAnimation.smooth, value: meshPrimary)
 
-            if horizontalSizeClass == .regular && isWide {
+            if isWide {
                 // Cover and rating beside the tracklist. The arrangement keeps both
                 // columns clear of the fold when iPhone Duo is partially folded.
-                ArrangementView {
-                    column { overview }
-                } secondary: {
-                    column { listening }
+                if #available(iOS 27.1, *) {
+                    ArrangementView {
+                        column { overview }
+                    } secondary: {
+                        column { listening }
+                    }
+                    .arrangementViewStyle(.split)
+                } else {
+                    HStack(spacing: .zero) {
+                        column { overview }
+                        column { listening }
+                    }
                 }
-                .arrangementViewStyle(.split)
             } else {
                 column {
                     overview

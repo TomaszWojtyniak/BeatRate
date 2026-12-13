@@ -348,9 +348,10 @@ Lay screens out for the space they get, never for a device.
   centre; nothing changes on a compact width.
 - **Fills a portrait iPhone** (hero + `Spacer`s, no scroll) → `.scrollsWhenTooTall()`
   on the whole content, so it scrolls in a short window and stays as is otherwise.
-- **Two columns when there's room** → branch on
-  `@Environment(\.horizontalSizeClass) == .regular`, never on the device, screen
-  size or orientation. Put the columns in an `ArrangementView` (`.split`): it
+- **Two columns when there's room** → branch on the window's shape (wider than
+  tall, read with `.onGeometryChange`) or on `@Environment(\.horizontalSizeClass)`,
+  never on the device, screen size or orientation. Put the columns in an
+  `ArrangementView` (`.split`, iOS 27.1+, an `HStack` before that): it
   places them side by side or stacked by the shape of the window and keeps both
   clear of the fold.
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
