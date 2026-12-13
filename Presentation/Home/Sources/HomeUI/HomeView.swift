@@ -53,9 +53,7 @@ public struct HomeView: View {
                                     onSelect: { viewModel.send(action: .openAlbum(id: $0.id)) },
                                     onSeeAll: { viewModel.send(action: .seeAll(section: section.name)) }
                                 )
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                             }
                         }
                         .padding(.bottom, Spacing.lg)

@@ -25,28 +25,39 @@ public struct MeshBackground: View {
     }
 
     public var body: some View {
-        ZStack {
-            // Base color follows system light/dark
-            Color(uiColor: .systemBackground)
+        GeometryReader { proxy in
+            let scale = Self.scale(for: proxy.size)
+            ZStack {
+                // Base color follows system light/dark
+                Color(uiColor: .systemBackground)
 
-            // Primary halo — top-left
-            Circle()
-                .fill(primary)
-                .frame(width: Halo.meshPrimary, height: Halo.meshPrimary)
-                .blur(radius: Blur.meshStandard)
-                .opacity(0.95)
-                .offset(x: -160, y: -240)
+                // Primary halo — top-left
+                Circle()
+                    .fill(primary)
+                    .frame(width: Halo.meshPrimary * scale, height: Halo.meshPrimary * scale)
+                    .blur(radius: Blur.meshStandard * scale)
+                    .opacity(0.95)
+                    .offset(x: -160 * scale, y: -240 * scale)
 
-            // Secondary halo — bottom-right
-            Circle()
-                .fill(secondary)
-                .frame(width: Halo.meshSecondary, height: Halo.meshSecondary)
-                .blur(radius: Blur.meshStandard)
-                .opacity(0.85)
-                .offset(x: 160, y: 280)
+                // Secondary halo — bottom-right
+                Circle()
+                    .fill(secondary)
+                    .frame(width: Halo.meshSecondary * scale, height: Halo.meshSecondary * scale)
+                    .blur(radius: Blur.meshStandard * scale)
+                    .opacity(0.85)
+                    .offset(x: 160 * scale, y: 280 * scale)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .drawingGroup()       // rasterize the blurred halos once — no per-frame recompute
         .ignoresSafeArea()
+    }
+
+    /// How much to grow the halos for a window larger than the portrait iPhone they
+    /// were tuned on, so they still reach its edges (iPhone Duo opened, landscape).
+    /// Never shrinks them: a smaller window keeps the tuned look.
+    static func scale(for size: CGSize) -> CGFloat {
+        max(1, size.width / Halo.meshReference.width, size.height / Halo.meshReference.height)
     }
 }
 

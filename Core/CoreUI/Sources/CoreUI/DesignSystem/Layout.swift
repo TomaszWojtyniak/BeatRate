@@ -28,6 +28,12 @@ public enum Size {
     public static let thumbnailLarge: CGFloat = 138
     /// 280 — AlbumDetails hero cover.
     public static let coverHero:      CGFloat = 280
+    /// 340 — AlbumDetails hero cover beside the title on a wide window.
+    public static let coverHeroLarge: CGFloat = 340
+    /// 140 — narrowest cover in a shelf on a regular width; sets how many columns fit.
+    public static let shelfItemMin:   CGFloat = 140
+    /// 40 — how much of the next cover a shelf shows at its trailing edge.
+    public static let shelfPeek:      CGFloat = 40
     /// 54 — Sign-In-with-Apple button height (Apple HIG).
     public static let signInButton:   CGFloat = 54
     /// 22 — Width of the leading numeric column in tracklist rows
@@ -52,6 +58,9 @@ public enum Halo {
     public static let meshSecondary: CGFloat = 360
     /// 420 — Mesh background primary (honey) halo.
     public static let meshPrimary:   CGFloat = 420
+    /// 402 × 874 — the window the mesh halos were tuned on (a portrait iPhone).
+    /// A larger window scales them up so they still reach its edges.
+    public static let meshReference = CGSize(width: 402, height: 874)
 }
 
 /// Blur radii for halos and decorative softening.

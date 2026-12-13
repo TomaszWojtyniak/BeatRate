@@ -65,27 +65,42 @@ private struct AlbumContent: View {
             .animation(AppAnimation.smooth, value: meshPrimary)
 
             if isWide {
-                // Cover and rating beside the tracklist. The arrangement keeps both
-                // columns clear of the fold when iPhone Duo is partially folded.
-                // `.split` shows only the primary view in a compact width (iPhone
-                // landscape), where there is no fold to avoid anyway.
+                // Cover, title and artist beside everything else. The arrangement
+                // keeps both columns clear of the fold when iPhone Duo is partially
+                // folded; `.split` shows only the primary view in a compact width
+                // (iPhone landscape), where there is no fold to avoid anyway.
                 if #available(iOS 27.1, *), horizontalSizeClass == .regular {
                     ArrangementView {
-                        column { overview }
+                        identity
                     } secondary: {
-                        column { listening }
+                        column { details }
                     }
                     .arrangementViewStyle(.split)
                 } else {
                     HStack(spacing: .zero) {
-                        column { overview }
-                        column { listening }
+                        identity
+                        column { details }
                     }
+                }
+            } else if horizontalSizeClass == .regular {
+                // Tall and roomy: a large cover with the title beside it.
+                column {
+                    HStack(alignment: .bottom, spacing: Spacing.lg) {
+                        AlbumDetailsCoverView(album: album, size: Size.coverHeroLarge)
+                        AlbumDetailsMainSectionView(album: album, alignment: .leading) {
+                            viewModel.send(action: .openArtist)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.top, Spacing.xxs)
+                    details
                 }
             } else {
                 column {
-                    overview
-                    listening
+                    AlbumDetailsCoverView(album: album)
+                        .padding(.top, Spacing.xxs)
+                    mainSection
+                    details
                 }
             }
         }
@@ -112,21 +127,32 @@ private struct AlbumContent: View {
         .softScrollEdges()
     }
 
-    /// The album itself: cover, title and artist, stats and the rating.
-    @ViewBuilder
-    private var overview: some View {
-        AlbumDetailsCoverView(album: album)
-            .padding(.top, Spacing.xxs)
-
+    private var mainSection: some View {
         AlbumDetailsMainSectionView(album: album) {
             viewModel.send(action: .openArtist)
         }
+    }
 
+    /// The album's face in a wide window: cover, title and artist, centred in their column.
+    private var identity: some View {
+        column {
+            AlbumDetailsCoverView(album: album)
+            mainSection
+        }
+        .defaultScrollAnchor(.center, for: .alignment)
+    }
+
+    /// Everything about the album below its title: stats, the rating, the tracklist
+    /// and the play link.
+    @ViewBuilder
+    private var details: some View {
         AlbumDetailsTilesView(album: album)
 
         RateAlbumView(rating: viewModel.state.myRating, canSave: viewModel.state.isLoggedIn) {
             viewModel.send(action: .rate($0))
         }
+
+        listening
     }
 
     /// What to listen to: the tracklist and the play link.

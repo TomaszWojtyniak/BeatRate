@@ -11,8 +11,9 @@ public extension View {
     /// Caps a single column at `Size.readableContent` and centres it, so cards and
     /// text keep their iPhone proportions when the window is wide (iPhone Duo
     /// opened, landscape). On a compact width it changes nothing.
-    func readableContentWidth() -> some View {
-        frame(maxWidth: Size.readableContent)
+    /// Pass `nil` to let the column run full width, e.g. once it is split into two.
+    func readableContentWidth(_ maxWidth: CGFloat? = Size.readableContent) -> some View {
+        frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity)
     }
 

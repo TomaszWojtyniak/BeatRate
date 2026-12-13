@@ -27,6 +27,13 @@ public struct AccountView: View {
 
     private var state: AccountViewModel.State { viewModel.state }
 
+    @State private var isWide = false
+
+    private var topCardsLayout: AnyLayout {
+        isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+               : AnyLayout(VStackLayout(spacing: Spacing.md))
+    }
+
     private var displayName: String { AccountViewModel.displayName(of: state.profile) }
 
     private var initials: String { AccountViewModel.initials(of: state.profile) }
@@ -36,41 +43,40 @@ public struct AccountView: View {
             ScrollView {
                 GlassEffectContainer(spacing: Spacing.md) {
                     LazyVStack(spacing: Spacing.md) {
-                        profileCard
-                            .padding(.horizontal, Spacing.md)
-                            .padding(.top, Spacing.xs)
+                        // Profile and favorites side by side in a wide window; in a
+                        // tall one a readable column. The shelves below run full width.
+                        topCardsLayout {
+                            profileCard
 
-                        if state.hasLoaded {
-                            FavoritesSectionView(
-                                albums: state.favorites,
-                                canShare: state.canShareFavorites,
-                                selectedAlbum: Binding(get: { nil }, set: { album in
-                                    album.map { viewModel.send(action: .openAlbum(id: $0.id, section: .favorites)) }
-                                }),
-                                onManage: { viewModel.send(action: .manageFavorites(source: "empty_slot")) },
-                                onShare: { viewModel.send(action: .shareFavorites) }
-                            )
-                            .padding(Spacing.lg)
-                            .roundedMaterialBackground()
-                            .padding(.horizontal, Spacing.md)
+                            if state.hasLoaded {
+                                FavoritesSectionView(
+                                    albums: state.favorites,
+                                    canShare: state.canShareFavorites,
+                                    selectedAlbum: Binding(get: { nil }, set: { album in
+                                        album.map { viewModel.send(action: .openAlbum(id: $0.id, section: .favorites)) }
+                                    }),
+                                    onManage: { viewModel.send(action: .manageFavorites(source: "empty_slot")) },
+                                    onShare: { viewModel.send(action: .shareFavorites) }
+                                )
+                                .padding(Spacing.lg)
+                                .roundedMaterialBackground()
+                            }
                         }
+                        .padding(.horizontal, Spacing.md)
+                        .padding(.top, Spacing.xs)
+                        .readableContentWidth(isWide ? nil : Size.readableContent)
 
                         if !state.recentlyListened.isEmpty {
                             section(.recentlyListened)
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                         }
 
                         if !state.rated.isEmpty {
                             section(.ratings)
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                         }
                     }
                     .padding(.bottom, Spacing.lg)
-                    .readableContentWidth()
                     .opacity(state.phase == .loading ? 0 : 1)
                     // Suppress only the implicit fade tied to loading; leave
                     // sheet/navigation transitions alone.
@@ -78,6 +84,7 @@ public struct AccountView: View {
                 }
             }
             .softScrollEdges()
+            .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
 
             if state.phase == .loading {
                 ProgressView()

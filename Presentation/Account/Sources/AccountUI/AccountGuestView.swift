@@ -32,51 +32,23 @@ public struct AccountGuestView: View {
     ]
 
     public var body: some View {
-        VStack(spacing: Spacing.lg) {
-            Spacer()
-
-            VStack(spacing: Spacing.sm) {
-                Image(systemName: "person.crop.circle")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Size.avatar, height: Size.avatar)
-                    .foregroundStyle(Color.accentPrimary)
-                    .appShadow(.accentGlow)
-
-                Text(.guestTitle)
-                    .textStyle(.titleSection)
-                    .padding(.top, Spacing.xs)
-
-                Text(.guestMessage)
-                    .textStyle(.body, color: .secondaryText)
-                    .multilineTextAlignment(.center)
+        AdaptiveSplit {
+            VStack(spacing: Spacing.lg) {
+                Spacer()
+                intro
+                benefitsCard
+                signInButton
+                Spacer()
             }
-
-            VStack(spacing: Spacing.md) {
-                ForEach(benefits, id: \.title) { benefit in
-                    benefitRow(benefit)
-                }
-            }
-            .padding(Spacing.lg)
-            .roundedMaterialBackground()
-
-            Button {
-                viewModel.send(action: .signIn)
-            } label: {
-                Text(.guestSignIn)
-                    .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
-                    .padding(.horizontal, Spacing.lg)
-                    .padding(.vertical, Spacing.xs)
-                    .background(Capsule().fill(Color.accentPrimaryGradient))
-                    .appShadow(.accentGlow)
-            }
-            .buttonStyle(.plain)
-
-            Spacer()
+            .padding(.horizontal, Spacing.lg)
+            .readableContentWidth()
+            .scrollsWhenTooTall()
+        } primary: {
+            intro
+            signInButton
+        } secondary: {
+            benefitsCard
         }
-        .padding(.horizontal, Spacing.lg)
-        .readableContentWidth()
-        .scrollsWhenTooTall()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .meshBackground()
         .navigationTitle(String(localized: .accountNavigationTitle))
@@ -93,6 +65,49 @@ public struct AccountGuestView: View {
                 SettingsView(viewModel: settings)
             }
         }
+    }
+
+    private var intro: some View {
+        VStack(spacing: Spacing.sm) {
+            Image(systemName: "person.crop.circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: Size.avatar, height: Size.avatar)
+                .foregroundStyle(Color.accentPrimary)
+                .appShadow(.accentGlow)
+
+            Text(.guestTitle)
+                .textStyle(.titleSection)
+                .padding(.top, Spacing.xs)
+
+            Text(.guestMessage)
+                .textStyle(.body, color: .secondaryText)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var benefitsCard: some View {
+        VStack(spacing: Spacing.md) {
+            ForEach(benefits, id: \.title) { benefit in
+                benefitRow(benefit)
+            }
+        }
+        .padding(Spacing.lg)
+        .roundedMaterialBackground()
+    }
+
+    private var signInButton: some View {
+        Button {
+            viewModel.send(action: .signIn)
+        } label: {
+            Text(.guestSignIn)
+                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.xs)
+                .background(Capsule().fill(Color.accentPrimaryGradient))
+                .appShadow(.accentGlow)
+        }
+        .buttonStyle(.plain)
     }
 
     private func benefitRow(_ benefit: (icon: String, title: String, detail: String)) -> some View {

@@ -19,56 +19,73 @@ public struct MusicLibraryPermissionExplainerView: View {
             Color.backgroundGradient
                 .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Spacer()
-
-                LogomarkView(style: .yellow)
-
-                Text(.libraryAccessTitle)
-                    .textStyle(.title, color: .primaryTextOnDark)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, Spacing.xl)
-
-                Text(.libraryAccessMessage)
-                    .textStyle(.body, color: .secondaryTextOnDark)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, Spacing.lg)
-                    .padding(.top, Spacing.sm)
-
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    MusicLibraryPermissionBullet(
-                        icon: "magnifyingglass",
-                        text: String(localized: .libraryAccessBulletSearch)
-                    )
-                    MusicLibraryPermissionBullet(
-                        icon: "star.fill",
-                        text: String(localized: .libraryAccessBulletRate)
-                    )
-                    MusicLibraryPermissionBullet(
-                        icon: "music.note",
-                        text: String(localized: .libraryAccessBulletOpen)
-                    )
+            AdaptiveSplit {
+                VStack(spacing: 0) {
+                    Spacer()
+                    intro
+                    bullets
+                        .padding(.top, Spacing.xl)
+                    Spacer()
+                    continueButton
+                        .padding(.bottom, Spacing.xl)
                 }
-                .padding(.top, Spacing.xl)
-                .padding(.horizontal, Spacing.lg)
-
-                Spacer()
-
-                Button(action: onContinue) {
-                    Text(.libraryAccessContinue)
-                        .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: Size.signInButton)
-                        .background(Capsule().fill(Color.accentPrimaryGradient))
-                        .appShadow(.accentGlow)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, Spacing.lg)
-                .padding(.bottom, Spacing.xl)
+                .readableContentWidth()
+                .scrollsWhenTooTall()
+            } primary: {
+                intro
+            } secondary: {
+                bullets
+                continueButton
             }
-            .readableContentWidth()
-            .scrollsWhenTooTall()
         }
+    }
+
+    private var intro: some View {
+        VStack(spacing: 0) {
+            LogomarkView(style: .yellow)
+
+            Text(.libraryAccessTitle)
+                .textStyle(.title, color: .primaryTextOnDark)
+                .multilineTextAlignment(.center)
+                .padding(.top, Spacing.xl)
+
+            Text(.libraryAccessMessage)
+                .textStyle(.body, color: .secondaryTextOnDark)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.top, Spacing.sm)
+        }
+    }
+
+    private var bullets: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            MusicLibraryPermissionBullet(
+                icon: "magnifyingglass",
+                text: String(localized: .libraryAccessBulletSearch)
+            )
+            MusicLibraryPermissionBullet(
+                icon: "star.fill",
+                text: String(localized: .libraryAccessBulletRate)
+            )
+            MusicLibraryPermissionBullet(
+                icon: "music.note",
+                text: String(localized: .libraryAccessBulletOpen)
+            )
+        }
+        .padding(.horizontal, Spacing.lg)
+    }
+
+    private var continueButton: some View {
+        Button(action: onContinue) {
+            Text(.libraryAccessContinue)
+                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .frame(maxWidth: .infinity)
+                .frame(height: Size.signInButton)
+                .background(Capsule().fill(Color.accentPrimaryGradient))
+                .appShadow(.accentGlow)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Spacing.lg)
     }
 
 }

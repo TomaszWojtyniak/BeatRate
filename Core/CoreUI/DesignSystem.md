@@ -20,7 +20,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `signInButton` 54, `readableContent` 680 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680 | `Layout.swift` |
 | **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
@@ -29,7 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
-| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `@Environment(\.horizontalSizeClass)` | `ReadableContentWidth.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `.sectionChrome()`, `ShelfLayout` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift` |
 
 ---
 
@@ -95,6 +95,9 @@ thumbnails, touch targets, and hero artwork.
 | `Size.thumbnailLarge` | 138 | HomeSection grid album thumbnail. |
 | `Size.coverHero` | 280 | AlbumDetails hero cover. |
 | `Size.signInButton` | 54 | Sign-In-with-Apple button height (Apple HIG). |
+| `Size.coverHeroLarge` | 340 | AlbumDetails cover beside the title on a tall, regular-width window. |
+| `Size.shelfItemMin` | 140 | Narrowest cover in a regular-width shelf; decides how many columns fit (`ShelfLayout`). |
+| `Size.shelfPeek` | 40 | How much of the next cover a shelf shows at its edge. |
 | `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
 
 ## Halo
@@ -354,6 +357,14 @@ Lay screens out for the space they get, never for a device.
   `ArrangementView` (`.split`, iOS 27.1+, an `HStack` before that): it
   places them side by side or stacked by the shape of the window and keeps both
   clear of the fold.
+- **A screen of two parts that fills a portrait iPhone** (onboarding, login, guest)
+  → `AdaptiveSplit { compact } primary: { … } secondary: { … }`. Compact and tall:
+  `compact` as is. Wide: the two parts side by side. Tall and regular: one centred
+  block, which splits at the fold in the laptop pose.
+- **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
+  Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`.
+- **Page backdrop** → `.meshBackground()` grows its halos with the window
+  (`Halo.meshReference`), so a large screen is tinted to its corners.
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
   iPhone Duo can show bars vertically, and an item without an icon is left out there.
 
