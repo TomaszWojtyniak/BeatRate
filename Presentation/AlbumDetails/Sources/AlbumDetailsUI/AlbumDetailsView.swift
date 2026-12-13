@@ -137,10 +137,11 @@ private struct AlbumContent: View {
 
     /// The album's face in a wide window: cover, title and artist, centred in their
     /// column. In a short one (iPhone landscape) the cover sits beside the title, so
-    /// title, artist and genre show without scrolling.
+    /// title, artist and genre show without scrolling, when the column leaves the
+    /// title at least a hero cover's width.
     private var identity: some View {
         column {
-            if verticalSizeClass == .compact {
+            if verticalSizeClass == .compact && identitySize.width >= Size.thumbnailLarge + Size.coverHero {
                 HStack(spacing: Spacing.md) {
                     AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
                     AlbumDetailsMainSectionView(album: album, alignment: .leading) {
@@ -157,10 +158,13 @@ private struct AlbumContent: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
     }
 
-    /// Never wider than the column, as in the iPhone-compatibility window on iPad.
+    /// Never wider than the column, as in the iPhone-compatibility window on iPad,
+    /// and in a short window at most half its height, so the title starts on screen.
     private var identityCoverSize: CGFloat {
         guard identitySize.width > 0 else { return Size.coverHero }
-        return max(Size.thumbnailLarge, min(Size.coverHero, identitySize.width - Spacing.lg * 2))
+        var size = min(Size.coverHero, identitySize.width - Spacing.lg * 2)
+        if verticalSizeClass == .compact { size = min(size, identitySize.height / 2) }
+        return max(Size.thumbnailLarge, size)
     }
 
     /// Everything about the album below its title: stats, the rating, the tracklist
