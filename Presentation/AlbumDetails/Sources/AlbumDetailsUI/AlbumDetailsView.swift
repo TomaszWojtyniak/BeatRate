@@ -55,6 +55,7 @@ private struct AlbumContent: View {
     /// or its orientation (iPhone Duo opened wide, any landscape window). One column
     /// there leaves the cover filling the height and the title under the tab bar.
     @State private var isWide = false
+    @State private var identitySize: CGSize = .zero
 
     var body: some View {
         ZStack {
@@ -134,12 +135,21 @@ private struct AlbumContent: View {
     }
 
     /// The album's face in a wide window: cover, title and artist, centred in their column.
+    /// The cover shrinks to half the column's height in a short window (iPhone
+    /// landscape), so the title shows without scrolling.
     private var identity: some View {
         column {
-            AlbumDetailsCoverView(album: album)
+            AlbumDetailsCoverView(album: album, size: identityCoverSize)
             mainSection
         }
         .defaultScrollAnchor(.center, for: .alignment)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
+    }
+
+    private var identityCoverSize: CGFloat {
+        guard identitySize.height > 0 else { return Size.coverHero }
+        return max(Size.thumbnailLarge,
+                   min(Size.coverHero, identitySize.height / 2, identitySize.width - Spacing.lg * 2))
     }
 
     /// Everything about the album below its title: stats, the rating, the tracklist

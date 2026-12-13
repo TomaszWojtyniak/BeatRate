@@ -78,14 +78,17 @@ public struct LoginPromptView: View {
         VStack(spacing: 0) {
             WordmarkView()
 
+            // Wraps rather than truncates when a short window measures it.
             Text(title)
                 .textStyle(.title, color: .primaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Spacing.lg)
 
             Text(subtitle)
                 .textStyle(.body, color: .secondaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Spacing.md)
                 .padding(.top, Spacing.sm)
         }

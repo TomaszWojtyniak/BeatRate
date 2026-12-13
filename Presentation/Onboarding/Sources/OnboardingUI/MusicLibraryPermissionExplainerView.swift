@@ -47,11 +47,13 @@ public struct MusicLibraryPermissionExplainerView: View {
             Text(.libraryAccessTitle)
                 .textStyle(.title, color: .primaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Spacing.xl)
 
             Text(.libraryAccessMessage)
                 .textStyle(.body, color: .secondaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Spacing.lg)
                 .padding(.top, Spacing.sm)
         }
