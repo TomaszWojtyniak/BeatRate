@@ -138,10 +138,11 @@ private struct AlbumContent: View {
     /// The album's face in a wide window: cover, title and artist, centred in their
     /// column. In a short one (iPhone landscape) the cover sits beside the title, so
     /// title, artist and genre show without scrolling, when the column leaves the
-    /// title at least a hero cover's width.
+    /// title at least a thumbnail's width beside it.
     private var identity: some View {
         column {
-            if verticalSizeClass == .compact && identitySize.width >= Size.thumbnailLarge + Size.coverHero {
+            if verticalSizeClass == .compact
+                && identitySize.width >= Size.thumbnailLarge * 2 + Spacing.md + Spacing.lg * 2 {
                 HStack(spacing: Spacing.md) {
                     AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
                     AlbumDetailsMainSectionView(album: album, alignment: .leading) {
