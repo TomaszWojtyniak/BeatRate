@@ -51,6 +51,7 @@ private struct AlbumContent: View {
     @State private var meshPrimary: Color?
     @State private var meshSecondary: Color?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Wider than tall: the window's shape, read from its bounds, never from the device
     /// or its orientation (iPhone Duo opened wide, any landscape window). One column
     /// there leaves the cover filling the height and the title under the tab bar.
@@ -134,22 +135,32 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face in a wide window: cover, title and artist, centred in their column.
-    /// The cover shrinks to half the column's height in a short window (iPhone
-    /// landscape), so the title shows without scrolling.
+    /// The album's face in a wide window: cover, title and artist, centred in their
+    /// column. In a short one (iPhone landscape) the cover sits beside the title, so
+    /// title, artist and genre show without scrolling.
     private var identity: some View {
         column {
-            AlbumDetailsCoverView(album: album, size: identityCoverSize)
-            mainSection
+            if verticalSizeClass == .compact {
+                HStack(spacing: Spacing.md) {
+                    AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
+                    AlbumDetailsMainSectionView(album: album, alignment: .leading) {
+                        viewModel.send(action: .openArtist)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                AlbumDetailsCoverView(album: album, size: identityCoverSize)
+                mainSection
+            }
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
     }
 
+    /// Never wider than the column, as in the iPhone-compatibility window on iPad.
     private var identityCoverSize: CGFloat {
-        guard identitySize.height > 0 else { return Size.coverHero }
-        return max(Size.thumbnailLarge,
-                   min(Size.coverHero, identitySize.height / 2, identitySize.width - Spacing.lg * 2))
+        guard identitySize.width > 0 else { return Size.coverHero }
+        return max(Size.thumbnailLarge, min(Size.coverHero, identitySize.width - Spacing.lg * 2))
     }
 
     /// Everything about the album below its title: stats, the rating, the tracklist
