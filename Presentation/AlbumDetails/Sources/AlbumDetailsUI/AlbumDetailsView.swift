@@ -50,6 +50,7 @@ private struct AlbumContent: View {
     /// Cover colours for the backdrop: view-only state (decision 14).
     @State private var meshPrimary: Color?
     @State private var meshSecondary: Color?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Wider than tall: the window's shape, read from its bounds, never from the device
     /// or its orientation (iPhone Duo opened wide, any landscape window). One column
     /// there leaves the cover filling the height and the title under the tab bar.
@@ -66,7 +67,9 @@ private struct AlbumContent: View {
             if isWide {
                 // Cover and rating beside the tracklist. The arrangement keeps both
                 // columns clear of the fold when iPhone Duo is partially folded.
-                if #available(iOS 27.1, *) {
+                // `.split` shows only the primary view in a compact width (iPhone
+                // landscape), where there is no fold to avoid anyway.
+                if #available(iOS 27.1, *), horizontalSizeClass == .regular {
                     ArrangementView {
                         column { overview }
                     } secondary: {
