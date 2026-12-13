@@ -75,6 +75,8 @@ public struct AccountGuestView: View {
             Spacer()
         }
         .padding(.horizontal, Spacing.lg)
+        .readableContentWidth()
+        .scrollsWhenTooTall()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .meshBackground()
         .navigationTitle(String(localized: .accountNavigationTitle))

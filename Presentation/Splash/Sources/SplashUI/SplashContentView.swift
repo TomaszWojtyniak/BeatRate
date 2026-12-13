@@ -48,6 +48,7 @@ struct SplashContentView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.xl)
+        .scrollsWhenTooTall()
         .background(Color.backgroundGradient)
     }
 }

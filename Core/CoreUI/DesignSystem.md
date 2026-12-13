@@ -20,7 +20,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `signInButton` 54 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `signInButton` 54, `readableContent` 680 | `Layout.swift` |
 | **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
@@ -29,6 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `@Environment(\.horizontalSizeClass)` | `ReadableContentWidth.swift` |
 
 ---
 
@@ -94,6 +95,7 @@ thumbnails, touch targets, and hero artwork.
 | `Size.thumbnailLarge` | 138 | HomeSection grid album thumbnail. |
 | `Size.coverHero` | 280 | AlbumDetails hero cover. |
 | `Size.signInButton` | 54 | Sign-In-with-Apple button height (Apple HIG). |
+| `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
 
 ## Halo
 
@@ -332,6 +334,33 @@ renderer batch glass passes.
 ```swift
 GlassEffectContainer(spacing: Spacing.md) {
     LazyVStack(spacing: Spacing.md) { … }
+}
+```
+
+## Resizing — iPhone Duo, landscape, any window size
+
+The window can be any size: the compact outer display of iPhone Duo, its large
+inner display (opened tall or wide, partially folded), landscape on any iPhone.
+Lay screens out for the space they get, never for a device.
+
+- **Wide window, one column** → `.readableContentWidth()` on the column (inside
+  the `ScrollView`, outside the cards). Cards stop at `Size.readableContent` and
+  centre; nothing changes on a compact width.
+- **Fills a portrait iPhone** (hero + `Spacer`s, no scroll) → `.scrollsWhenTooTall()`
+  on the whole content, so it scrolls in a short window and stays as is otherwise.
+- **Two columns when there's room** → branch on
+  `@Environment(\.horizontalSizeClass) == .regular`, never on the device, screen
+  size or orientation. Put the columns in an `ArrangementView` (`.split`): it
+  places them side by side or stacked by the shape of the window and keeps both
+  clear of the fold.
+- **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
+  iPhone Duo can show bars vertically, and an item without an icon is left out there.
+
+```swift
+ScrollView {
+    VStack(spacing: Spacing.md) { … }
+        .padding(.horizontal, Spacing.md)
+        .readableContentWidth()
 }
 ```
 

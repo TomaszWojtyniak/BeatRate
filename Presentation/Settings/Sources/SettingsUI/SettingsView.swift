@@ -73,7 +73,7 @@ public struct SettingsView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .settingsDone)) { viewModel.send(action: .close) }
+                    Button(String(localized: .settingsDone), systemImage: "checkmark") { viewModel.send(action: .close) }
                 }
             }
         }

@@ -94,12 +94,14 @@ public struct LoginPromptView: View {
             .buttonStyle(.plain)
             .padding(.top, Spacing.xs)
         }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.bottom, Spacing.lg)
+        .readableContentWidth()
+        .scrollsWhenTooTall()
         .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
                                          set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
                     title: viewModel.state.failure?.title ?? "",
                     message: viewModel.state.failure?.message ?? "")
-        .padding(.horizontal, Spacing.lg)
-        .padding(.bottom, Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.backgroundGradient)
         .presentationDetents([.large])

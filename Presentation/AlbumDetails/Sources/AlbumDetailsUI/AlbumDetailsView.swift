@@ -50,9 +50,12 @@ private struct AlbumContent: View {
     /// Cover colours for the backdrop: view-only state (decision 14).
     @State private var meshPrimary: Color?
     @State private var meshSecondary: Color?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Wider than tall: the window's shape, read from its bounds, never from the device
+    /// or its orientation (iPhone Duo opened wide, landscape, a wide iPad window).
+    @State private var isWide = false
 
     var body: some View {
-        let state = viewModel.state
         ZStack {
             MeshBackground(
                 primary: meshPrimary ?? .accentPrimarySoft,
@@ -60,45 +63,78 @@ private struct AlbumContent: View {
             )
             .animation(AppAnimation.smooth, value: meshPrimary)
 
-            ScrollView {
-                VStack(spacing: Spacing.lg) {
-                    AlbumDetailsCoverView(album: album)
-                        .padding(.top, Spacing.xxs)
-
-                    AlbumDetailsMainSectionView(album: album) {
-                        viewModel.send(action: .openArtist)
-                    }
-
-                    AlbumDetailsTilesView(album: album)
-
-                    RateAlbumView(rating: state.myRating, canSave: state.isLoggedIn) { viewModel.send(action: .rate($0)) }
-
-                    if let tracks = album.appleMusicAlbumData.tracks, !tracks.isEmpty {
-                        AlbumTracklistView(tracks: tracks) { viewModel.send(action: .toggleTracklist(expanded: $0)) }
-                    }
-
-                    AlbumDetailsFooterView(
-                        album: album.appleMusicAlbumData,
-                        playUrl: state.playUrl,
-                        playLabel: state.player == .spotify
-                            ? String(localized: .albumPlaySpotify) : String(localized: .albumPlayAppleMusic),
-                        playPlayer: state.player
-                    ) {
-                        viewModel.send(action: .play)
-                    }
+            if horizontalSizeClass == .regular && isWide {
+                // Cover and rating beside the tracklist. The arrangement keeps both
+                // columns clear of the fold when iPhone Duo is partially folded.
+                ArrangementView {
+                    column { overview }
+                } secondary: {
+                    column { listening }
                 }
-                .padding(.horizontal, Spacing.lg)
-                .padding(.bottom, Spacing.xl)
+                .arrangementViewStyle(.split)
+            } else {
+                column {
+                    overview
+                    listening
+                }
             }
-            .softScrollEdges()
         }
-        .loading(!state.hasLoadedRating)
+        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
+        .loading(!viewModel.state.hasLoadedRating)
         .task(id: album.appleMusicAlbumData.coverUrl) {
             // Two dominant cover colours, pre-softened so they work as mesh halos.
             guard let coverUrl = album.appleMusicAlbumData.coverUrl,
                   let colors = await ArtworkColors.extract(from: coverUrl) else { return }
             meshPrimary = colors.primary.opacity(0.65)
             meshSecondary = colors.secondary.opacity(0.55)
+        }
+    }
+
+    private func column(@ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView {
+            VStack(spacing: Spacing.lg) {
+                content()
+            }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.bottom, Spacing.xl)
+            .readableContentWidth()
+        }
+        .softScrollEdges()
+    }
+
+    /// The album itself: cover, title and artist, stats and the rating.
+    @ViewBuilder
+    private var overview: some View {
+        AlbumDetailsCoverView(album: album)
+            .padding(.top, Spacing.xxs)
+
+        AlbumDetailsMainSectionView(album: album) {
+            viewModel.send(action: .openArtist)
+        }
+
+        AlbumDetailsTilesView(album: album)
+
+        RateAlbumView(rating: viewModel.state.myRating, canSave: viewModel.state.isLoggedIn) {
+            viewModel.send(action: .rate($0))
+        }
+    }
+
+    /// What to listen to: the tracklist and the play link.
+    @ViewBuilder
+    private var listening: some View {
+        let state = viewModel.state
+        if let tracks = album.appleMusicAlbumData.tracks, !tracks.isEmpty {
+            AlbumTracklistView(tracks: tracks) { viewModel.send(action: .toggleTracklist(expanded: $0)) }
+        }
+
+        AlbumDetailsFooterView(
+            album: album.appleMusicAlbumData,
+            playUrl: state.playUrl,
+            playLabel: state.player == .spotify
+                ? String(localized: .albumPlaySpotify) : String(localized: .albumPlayAppleMusic),
+            playPlayer: state.player
+        ) {
+            viewModel.send(action: .play)
         }
     }
 }

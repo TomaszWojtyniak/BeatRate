@@ -63,6 +63,7 @@ public struct MusicPlayerPickerView: View {
                 }
                 .padding(.horizontal, Spacing.lg)
                 .padding(.top, Spacing.xl)
+                .readableContentWidth()
             }
             .softScrollEdges()
         }

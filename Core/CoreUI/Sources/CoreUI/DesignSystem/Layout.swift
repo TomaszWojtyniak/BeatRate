@@ -33,6 +33,9 @@ public enum Size {
     /// 22 — Width of the leading numeric column in tracklist rows
     /// (track number + matching alignment slot for the expand/collapse label).
     public static let trackNumberColumn: CGFloat = 22
+    /// 680 — widest a single column of cards and text grows on a wide screen
+    /// (iPhone Duo opened, landscape). Use through `.readableContentWidth()`.
+    public static let readableContent: CGFloat = 680
 }
 
 /// Decorative halo / blurred-circle dimensions.

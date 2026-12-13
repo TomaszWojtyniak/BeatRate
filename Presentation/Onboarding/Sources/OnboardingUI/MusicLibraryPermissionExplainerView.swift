@@ -66,7 +66,8 @@ public struct MusicLibraryPermissionExplainerView: View {
                 .padding(.horizontal, Spacing.lg)
                 .padding(.bottom, Spacing.xl)
             }
-            .frame(maxWidth: .infinity)
+            .readableContentWidth()
+            .scrollsWhenTooTall()
         }
     }
 

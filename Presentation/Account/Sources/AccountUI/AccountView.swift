@@ -70,6 +70,7 @@ public struct AccountView: View {
                         }
                     }
                     .padding(.bottom, Spacing.lg)
+                    .readableContentWidth()
                     .opacity(state.phase == .loading ? 0 : 1)
                     // Suppress only the implicit fade tied to loading; leave
                     // sheet/navigation transitions alone.
