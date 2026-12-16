@@ -42,6 +42,10 @@ public enum Size {
     /// 680 — widest a single column of cards and text grows on a wide screen
     /// (iPhone Duo opened, landscape). Use through `.readableContentWidth()`.
     public static let readableContent: CGFloat = 680
+    /// 560 — narrowest compact window that `AdaptiveSplit` still shows as two
+    /// halves: wider than any iPhone in portrait and iPhone Duo's outer display
+    /// (466), narrower than a sheet on iPhone Duo opened tall.
+    public static let splitMinWidth:  CGFloat = 560
 }
 
 /// Decorative halo / blurred-circle dimensions.

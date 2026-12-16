@@ -73,7 +73,8 @@ public struct HomeSectionView: View {
 
     /// Regular width: a shelf as Apple Music draws one, without a card. The title
     /// leads to "See all", and the covers fill whole columns of the window with the
-    /// next one peeking in at the edge.
+    /// next one peeking in at the edge. The row stops at the safe area, so nothing
+    /// runs under a vertical tab bar (iPhone Duo opened wide).
     private var shelf: some View {
         let layout = ShelfLayout.fitting(width: shelfWidth)
         return VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -101,6 +102,7 @@ public struct HomeSectionView: View {
             }
             .contentMargins(.horizontal, Spacing.lg, for: .scrollContent)
             .scrollIndicators(.hidden)
+            .clipped()
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }
     }

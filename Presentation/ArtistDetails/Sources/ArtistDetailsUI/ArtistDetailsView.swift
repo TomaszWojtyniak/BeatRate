@@ -37,7 +37,6 @@ public struct ArtistDetailsView: View {
             GlassEffectContainer(spacing: Spacing.md) {
                 LazyVStack(spacing: Spacing.md) {
                     ArtistHeaderView(artist: artist)
-                        .padding(.horizontal, Spacing.md)
 
                     ForEach(sections, id: \.kind) { section in
                         HomeSectionView(

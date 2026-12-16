@@ -68,16 +68,15 @@ private struct AlbumContent: View {
 
             if isWide {
                 // Cover, title and artist beside everything else. The arrangement
-                // keeps both columns clear of the fold when iPhone Duo is partially
-                // folded; `.split` shows only the primary view in a compact width
-                // (iPhone landscape), where there is no fold to avoid anyway.
+                // keeps both columns clear of the fold of iPhone Duo, flat or
+                // partially folded; `.split` shows only the primary view in a compact
+                // width (iPhone landscape), where there is no fold to avoid anyway.
                 if #available(iOS 27.1, *), horizontalSizeClass == .regular {
-                    ArrangementView {
+                    FoldArrangement {
                         identity
                     } secondary: {
                         column { details }
                     }
-                    .arrangementViewStyle(.split)
                 } else {
                     HStack(spacing: .zero) {
                         identity
@@ -117,6 +116,8 @@ private struct AlbumContent: View {
         }
     }
 
+    /// Unclipped, so the cards' shadows don't stop in a hard line where a column
+    /// meets the one beside it.
     private func column(@ViewBuilder _ content: () -> some View) -> some View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
@@ -126,6 +127,7 @@ private struct AlbumContent: View {
             .padding(.bottom, Spacing.xl)
             .readableContentWidth()
         }
+        .scrollClipDisabled()
         .softScrollEdges()
     }
 
@@ -136,15 +138,14 @@ private struct AlbumContent: View {
     }
 
     /// The album's face in a wide window: cover, title and artist, centred in their
-    /// column. In a short one (iPhone landscape) the cover sits beside the title, so
-    /// title, artist and genre show without scrolling, when the column leaves the
-    /// title at least a thumbnail's width beside it.
+    /// column. In a short one (iPhone landscape, iPhone Duo closed in landscape) the
+    /// cover sits beside the title, so title, artist and genre show without
+    /// scrolling.
     private var identity: some View {
         column {
-            if verticalSizeClass == .compact
-                && identitySize.width >= Size.thumbnailLarge * 2 + Spacing.md + Spacing.lg * 2 {
+            if verticalSizeClass == .compact {
                 HStack(spacing: Spacing.md) {
-                    AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
+                    AlbumDetailsCoverView(album: album, size: besideTitleCoverSize)
                     AlbumDetailsMainSectionView(album: album, alignment: .leading) {
                         viewModel.send(action: .openArtist)
                     }
@@ -159,13 +160,18 @@ private struct AlbumContent: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
     }
 
-    /// Never wider than the column, as in the iPhone-compatibility window on iPad,
-    /// and in a short window at most half its height, so the title starts on screen.
+    /// Never wider than the column, as in the iPhone-compatibility window on iPad.
     private var identityCoverSize: CGFloat {
         guard identitySize.width > 0 else { return Size.coverHero }
-        var size = min(Size.coverHero, identitySize.width - Spacing.lg * 2)
-        if verticalSizeClass == .compact { size = min(size, identitySize.height / 2) }
-        return max(Size.thumbnailLarge, size)
+        return max(.zero, min(Size.coverHero, identitySize.width - Spacing.lg * 2))
+    }
+
+    /// Beside the title: at most a thumbnail, and at most half of what the column
+    /// leaves after its padding and the gap, so the title keeps the other half.
+    private var besideTitleCoverSize: CGFloat {
+        guard identitySize.width > 0 else { return Size.thumbnailLarge }
+        let free = identitySize.width - Spacing.lg * 2 - Spacing.md
+        return max(.zero, min(Size.thumbnailLarge, free / 2))
     }
 
     /// Everything about the album below its title: stats, the rating, the tracklist

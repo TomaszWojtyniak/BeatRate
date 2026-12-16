@@ -9,13 +9,15 @@ import SwiftUI
 
 /// A screen of two parts that fills a portrait iPhone (`compact`) and, when the
 /// window has room, shows the parts as two halves: side by side in a wide window,
-/// one above the other in a tall regular one. On iOS 27.1+ in a regular width the
-/// halves sit in an `ArrangementView`, which keeps each on its own side of the fold
-/// of a partially folded iPhone Duo (book and laptop poses). Unfolded, the tall
-/// halves lean towards each other, so they read as one centred block.
+/// one above the other in a tall one. A tall window counts as roomy when it is
+/// regular or at least `Size.splitMinWidth` wide (a sheet on iPhone Duo opened tall
+/// is compact but far wider than an iPhone). On iOS 27.1+ in a regular width the
+/// halves sit in a `FoldArrangement`, which keeps each on its own side of the fold
+/// of a partially folded iPhone Duo (book and laptop poses). A compact tall window
+/// (a sheet on iPhone Duo opened tall) shows the halves as one centred block.
 public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var isWide = false
+    @State private var size: CGSize = .zero
 
     private let compact: Compact
     private let primary: Primary
@@ -31,46 +33,111 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
         self.secondary = secondary()
     }
 
+    private var isWide: Bool { size.width > size.height }
+
     public var body: some View {
         Group {
-            if horizontalSizeClass == .regular || isWide {
+            if horizontalSizeClass == .regular || isWide || size.width >= Size.splitMinWidth {
                 split
             } else {
                 compact
             }
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     }
 
     @ViewBuilder
     private var split: some View {
         if #available(iOS 27.1, *), horizontalSizeClass == .regular {
-            ArrangementView {
-                pane(primary, alignment: isWide ? .center : .bottom)
+            FoldArrangement {
+                pane(primary, anchor: isWide ? .center : .bottom)
             } secondary: {
-                pane(secondary, alignment: isWide ? .center : .top)
+                pane(secondary, anchor: isWide ? .center : .top)
             }
-            .arrangementViewStyle(.split)
         } else if isWide {
             HStack(spacing: .zero) {
-                pane(primary, alignment: .center)
-                pane(secondary, alignment: .center)
+                pane(primary, anchor: .center)
+                pane(secondary, anchor: .center)
             }
         } else {
-            VStack(spacing: .zero) {
-                pane(primary, alignment: .bottom)
-                pane(secondary, alignment: .top)
-            }
+            // One centred block: the halves hug each other.
+            pane(VStack(spacing: Spacing.xl) { primary; secondary }, anchor: .center)
         }
     }
 
-    private func pane(_ content: some View, alignment: Alignment) -> some View {
-        VStack(spacing: Spacing.md) {
-            content
+    /// One half. It scrolls when its content is taller than the half (laptop pose,
+    /// iPhone Duo closed in landscape), so text never gets squeezed and cut, and
+    /// otherwise sits at `anchor`: centred side by side, hugging the other half when
+    /// stacked.
+    private func pane(_ content: some View, anchor: UnitPoint) -> some View {
+        ScrollView {
+            VStack(spacing: Spacing.md) {
+                content
+            }
+            .frame(maxWidth: Size.readableContent)
+            .padding(Spacing.lg)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: Size.readableContent)
-        .padding(Spacing.lg)
-        .scrollsWhenTooTall()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(anchor, for: .alignment)
+        // Shadows cross into the other half instead of ending in a hard line.
+        .scrollClipDisabled()
+    }
+}
+
+/// A split `ArrangementView` whose halves meet at the middle of the screen, not of
+/// its safe area: on iPhone Duo that middle is the fold, so the halves stay on
+/// either side of it both flat and partially folded. The arrangement ignores the
+/// container safe area, and each half gets back as much of it as the half
+/// overlaps (status bar, back button, the vertical tab bar). Partially folded, the
+/// arrangement places the halves on the display's halves whatever the safe area,
+/// so the overlap is measured, not assumed.
+@available(iOS 27.1, *)
+public struct FoldArrangement<Primary: View, Secondary: View>: View {
+    @State private var safeFrame: CGRect = .zero
+
+    private let primary: Primary
+    private let secondary: Secondary
+
+    public init(@ViewBuilder primary: () -> Primary, @ViewBuilder secondary: () -> Secondary) {
+        self.primary = primary()
+        self.secondary = secondary()
+    }
+
+    public var body: some View {
+        ArrangementView {
+            primary.modifier(PaneSafeArea(safeFrame: safeFrame))
+        } secondary: {
+            secondary.modifier(PaneSafeArea(safeFrame: safeFrame))
+        }
+        .arrangementViewStyle(.split)
+        .ignoresSafeArea(.container)
+        // The safe area, measured outside the arrangement that ignores it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { safeFrame = $0 }
+    }
+}
+
+/// Insets a half by the part of it that lies outside `safeFrame`.
+private struct PaneSafeArea: ViewModifier {
+    let safeFrame: CGRect
+    @State private var frame: CGRect = .zero
+
+    func body(content: Content) -> some View {
+        // The half's frame comes from the arrangement, never from the inset content,
+        // so measuring it cannot feed back into it.
+        Color.clear
+            .overlay { content.safeAreaPadding(insets) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    }
+
+    private var insets: EdgeInsets {
+        guard !safeFrame.isEmpty, !frame.isEmpty else { return EdgeInsets() }
+        return EdgeInsets(
+            top: max(.zero, safeFrame.minY - frame.minY),
+            leading: max(.zero, safeFrame.minX - frame.minX),
+            bottom: max(.zero, frame.maxY - safeFrame.maxY),
+            trailing: max(.zero, frame.maxX - safeFrame.maxX)
+        )
     }
 }
