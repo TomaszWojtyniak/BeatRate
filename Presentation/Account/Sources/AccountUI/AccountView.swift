@@ -92,6 +92,9 @@ public struct AccountView: View {
                     .scaleEffect(1.3)
             }
         }
+        // Pull to refresh needs the page to bounce even when it fits the screen;
+        // everywhere else content that fits stays put.
+        .scrollBounceBehavior(.always, axes: .vertical)
         .refreshable {
             viewModel.send(action: .refresh)
             // `.refreshable` wants to await: wait for Core, so the spinner stays until the account is back.

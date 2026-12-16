@@ -60,6 +60,9 @@ public struct HomeView: View {
                     }
                 }
                 .meshBackground()
+                // Pull to refresh needs the feed to bounce even when it fits the
+                // screen; everywhere else content that fits stays put.
+                .scrollBounceBehavior(.always, axes: .vertical)
                 .refreshable {
                     viewModel.send(action: .refresh)
                     // `.refreshable` wants to await: wait for Core, so the spinner stays until the feed is back.

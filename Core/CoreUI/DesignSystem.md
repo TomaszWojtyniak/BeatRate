@@ -373,8 +373,11 @@ Lay screens out for the space they get, never for a device.
   with covers the size of a shelf's.
 - **Page backdrop** → `.meshBackground()` grows its halos with the window
   (`Halo.meshReference`), so a large screen is tinted to its corners.
-- **Scroll indicators** are hidden app-wide by `.scrollIndicators(.hidden)` on
-  `RootView`; don't turn them back on in a screen.
+- **Scroll indicators and bounce** are set app-wide on `RootView`:
+  `.scrollIndicators(.hidden)` and `.scrollBounceBehavior(.basedOnSize)` on both
+  axes, so content that fits the screen doesn't move. Don't turn either back on in
+  a screen; the one exception is a vertical `.always` where `.refreshable` needs
+  to be pulled (Home, Account).
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
   iPhone Duo can show bars vertically, and an item without an icon is left out there.
 
