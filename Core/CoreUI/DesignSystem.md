@@ -96,7 +96,7 @@ thumbnails, touch targets, and hero artwork.
 | `Size.coverHero` | 280 | AlbumDetails hero cover. |
 | `Size.signInButton` | 54 | Sign-In-with-Apple button height (Apple HIG). |
 | `Size.coverHeroLarge` | 340 | AlbumDetails cover beside the title on a tall, regular-width window. |
-| `Size.shelfItemMin` | 140 | Narrowest cover in a regular-width shelf; decides how many columns fit (`ShelfLayout`). |
+| `Size.shelfItemMin` | 140 | Narrowest cover in a regular-width shelf or a "See all" grid; decides how many columns fit (`ShelfLayout`, `SectionAlbumsGridView`). |
 | `Size.shelfPeek` | 40 | How much of the next cover a shelf shows at its edge. |
 | `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
 | `Size.splitMinWidth` | 560 | Narrowest compact window (a sheet on iPhone Duo opened tall) that `AdaptiveSplit` shows as two halves rather than the iPhone layout. |
@@ -368,6 +368,9 @@ Lay screens out for the space they get, never for a device.
   block, which splits at the fold in the laptop pose.
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`.
+- **Grid of covers** ("See all") → `GridItem(.adaptive(minimum: Size.shelfItemMin))`,
+  never a fixed column count: two columns on an iPhone, more on a large screen,
+  with covers the size of a shelf's.
 - **Page backdrop** → `.meshBackground()` grows its halos with the window
   (`Halo.meshReference`), so a large screen is tinted to its corners.
 - **Scroll indicators** are hidden app-wide by `.scrollIndicators(.hidden)` on
