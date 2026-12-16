@@ -46,6 +46,9 @@ public enum Size {
     /// halves: wider than any iPhone in portrait and iPhone Duo's outer display
     /// (466), narrower than a sheet on iPhone Duo opened tall.
     public static let splitMinWidth:  CGFloat = 560
+    /// Widest the wordmark draws; its artwork would otherwise fill a wide window
+    /// and push the splash past the bottom edge.
+    public static let wordmark:       CGFloat = 360
 }
 
 /// Decorative halo / blurred-circle dimensions.
