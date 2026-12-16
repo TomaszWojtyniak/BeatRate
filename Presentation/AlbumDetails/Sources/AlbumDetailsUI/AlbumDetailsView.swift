@@ -53,8 +53,8 @@ private struct AlbumContent: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Wider than tall: the window's shape, read from its bounds, never from the device
-    /// or its orientation (iPhone Duo opened wide, any landscape window). One column
-    /// there leaves the cover filling the height and the title under the tab bar.
+    /// or its orientation. With a regular width too (iPhone Duo opened wide) the album
+    /// takes two columns; a compact one stays a single scrolling column.
     @State private var isWide = false
     @State private var identitySize: CGSize = .zero
 
@@ -66,12 +66,11 @@ private struct AlbumContent: View {
             )
             .animation(AppAnimation.smooth, value: meshPrimary)
 
-            if isWide {
-                // Cover, title and artist beside everything else. The arrangement
-                // keeps both columns clear of the fold of iPhone Duo, flat or
-                // partially folded; `.split` shows only the primary view in a compact
-                // width (iPhone landscape), where there is no fold to avoid anyway.
-                if #available(iOS 27.1, *), horizontalSizeClass == .regular {
+            if isWide, horizontalSizeClass == .regular {
+                // Cover, title and artist beside everything else (iPhone Duo opened
+                // wide or partially folded). The arrangement keeps both columns clear
+                // of the fold.
+                if #available(iOS 27.1, *) {
                     FoldArrangement {
                         identity
                     } secondary: {
@@ -97,12 +96,15 @@ private struct AlbumContent: View {
                     details
                 }
             } else {
+                // A compact width is one column that scrolls, whatever its shape
+                // (iPhone, iPhone landscape, iPhone Duo closed). Two columns there
+                // squeeze the cards and push them under the vertical tab bar.
                 column {
-                    AlbumDetailsCoverView(album: album)
+                    heading
                         .padding(.top, Spacing.xxs)
-                    mainSection
                     details
                 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
@@ -137,27 +139,33 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face in a wide window: cover, title and artist, centred in their
-    /// column. In a short one (iPhone landscape, iPhone Duo closed in landscape) the
-    /// cover sits beside the title, so title, artist and genre show without
-    /// scrolling.
+    /// The album's face beside the details in a wide, regular window: cover, title
+    /// and artist, centred in their column.
     private var identity: some View {
         column {
-            if verticalSizeClass == .compact {
-                HStack(spacing: Spacing.md) {
-                    AlbumDetailsCoverView(album: album, size: besideTitleCoverSize)
-                    AlbumDetailsMainSectionView(album: album, alignment: .leading) {
-                        viewModel.send(action: .openArtist)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else {
-                AlbumDetailsCoverView(album: album, size: identityCoverSize)
-                mainSection
-            }
+            heading
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
+    }
+
+    /// Cover, title and artist. In a short window (iPhone landscape, iPhone Duo
+    /// closed in landscape) the cover sits beside the title, so title, artist and
+    /// genre show without scrolling.
+    @ViewBuilder
+    private var heading: some View {
+        if verticalSizeClass == .compact {
+            HStack(spacing: Spacing.md) {
+                AlbumDetailsCoverView(album: album, size: besideTitleCoverSize)
+                AlbumDetailsMainSectionView(album: album, alignment: .leading) {
+                    viewModel.send(action: .openArtist)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            AlbumDetailsCoverView(album: album, size: identityCoverSize)
+            mainSection
+        }
     }
 
     /// Never wider than the column, as in the iPhone-compatibility window on iPad.

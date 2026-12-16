@@ -210,7 +210,7 @@ Apply via `.appShadow(_:)`. Six tiers across three roles; do **not** hand-roll
 `.shadow(color:radius:x:y:)`.
 
 ```swift
-.appShadow(.medium)         // standard card depth
+.appShadow(.medium)         // a raised tile that is not glass
 .appShadow(.high)           // hero artwork
 .appShadow(.accentGlow)     // honey CTA glow
 .appShadow(.destructive)    // red logout
@@ -219,7 +219,7 @@ Apply via `.appShadow(_:)`. Six tiers across three roles; do **not** hand-roll
 | Tier | Use |
 |---|---|
 | `.low` | Search rows, chips, album thumbnails (subtle 1-layer). |
-| `.medium` | Cards, raised tiles, all material backgrounds (2-layer ambient + crisp). |
+| `.medium` | Raised tiles that are not glass (2-layer ambient + crisp). Glass cards carry no shadow. |
 | `.high` | Hero artwork, large featured surfaces (heavy 2-layer). |
 | `.accentGlow` | Honey-tinted lift for primary CTAs (Edit profile pill, Rate star chip, avatar ring). |
 | `.accentLift` | Large honey lift on dark backgrounds (splash/login logomark, home Hero card). |
@@ -288,7 +288,7 @@ variants via `UIColor`'s dynamic provider.
 
 ### `.roundedMaterialBackground(hi:)` — the universal section card
 
-Liquid Glass (iOS 26) backdrop with an outer drop shadow. Use this whenever
+Liquid Glass (iOS 26) backdrop, with no drop shadow. Use this whenever
 content needs to sit in a "card" — section containers, stat tiles, profile
 cards, anything that should feel like a raised surface.
 
@@ -302,8 +302,9 @@ content
 Pass `hi: true` to add a faint honey tint for hero/profile tiles (currently
 unused — most tiles use plain glass).
 
-The internal shadow is always `.appShadow(.medium)` — do not stack a separate
-shadow on top.
+Glass draws its own edge and depth, so the card has no shadow — do not add one.
+A drop shadow under glass reads as a grey smudge on the light mesh, and a wide
+one spreads far on a large screen (iPhone Duo).
 
 ### `.meshBackground()` — page backdrop with halos
 
@@ -352,9 +353,11 @@ Lay screens out for the space they get, never for a device.
   centre; nothing changes on a compact width.
 - **Fills a portrait iPhone** (hero + `Spacer`s, no scroll) → `.scrollsWhenTooTall()`
   on the whole content, so it scrolls in a short window and stays as is otherwise.
-- **Two columns when there's room** → branch on the window's shape (wider than
-  tall, read with `.onGeometryChange`) or on `@Environment(\.horizontalSizeClass)`,
-  never on the device, screen size or orientation. Put the columns in an
+- **Two columns when there's room** → a regular width that is also wider than
+  tall (`@Environment(\.horizontalSizeClass)` plus the shape read with
+  `.onGeometryChange`), never the device, screen size or orientation. A compact
+  width stays one scrolling column even in landscape (iPhone, iPhone Duo closed
+  as a tent): two columns there squeeze the cards under the vertical tab bar. Put the columns in an
   `ArrangementView` (`.split`, iOS 27.1+, an `HStack` before that): it
   places them side by side or stacked by the shape of the window and keeps both
   clear of the fold.

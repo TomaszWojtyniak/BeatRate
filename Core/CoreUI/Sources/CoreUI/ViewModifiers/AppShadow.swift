@@ -6,7 +6,7 @@
 //
 //    Neutral elevation (depth on a surface):
 //      .low      — small list rows, chips, secondary thumbnails
-//      .medium   — cards, raised tiles, material backgrounds
+//      .medium   — raised tiles that aren't glass (glass cards carry no shadow)
 //      .high     — hero artwork, full-bleed featured surfaces
 //
 //    Accent glow (honey-tinted lift on warm CTAs):
@@ -33,16 +33,16 @@ public enum AppShadow: CaseIterable {
     var layers: [ShadowLayer] {
         switch self {
         case .low:
-            return [.init(color: .black.opacity(0.12), radius: 6, y: 3)]
+            return [.init(color: .black.opacity(0.08), radius: 4, y: 2)]
         case .medium:
             return [
-                .init(color: .black.opacity(0.18), radius: 14, y: 8),
-                .init(color: .black.opacity(0.06), radius: 2,  y: 1)
+                .init(color: .black.opacity(0.10), radius: 8, y: 4),
+                .init(color: .black.opacity(0.05), radius: 2, y: 1)
             ]
         case .high:
             return [
-                .init(color: .black.opacity(0.30), radius: 26, y: 16),
-                .init(color: .black.opacity(0.14), radius: 6,  y: 3)
+                .init(color: .black.opacity(0.16), radius: 14, y: 8),
+                .init(color: .black.opacity(0.08), radius: 4,  y: 2)
             ]
         case .accentGlow:
             return [.init(color: .accentPrimaryGlow.opacity(0.6), radius: 12, y: 7)]
