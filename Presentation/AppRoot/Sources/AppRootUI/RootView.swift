@@ -43,6 +43,9 @@ public struct RootView: View {
             }
         }
         .animation(.default, value: navigator.state.phase)
+        // No scroll bars anywhere: on iPhone Duo's large screen they showed at the
+        // edge of every column. Sheets presented below inherit it.
+        .scrollIndicators(.hidden)
         // An item, not a flag: SwiftUI keeps the prompt's view model while the sheet animates out.
         .sheet(item: Binding(
             get: { navigator.loginPrompt },
@@ -50,6 +53,7 @@ public struct RootView: View {
         )) { prompt in
             LoginPromptView(viewModel: prompt)
                 .presentationDragIndicator(.visible)
+                .scrollIndicators(.hidden)
         }
     }
 }

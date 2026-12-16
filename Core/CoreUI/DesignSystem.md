@@ -370,6 +370,8 @@ Lay screens out for the space they get, never for a device.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`.
 - **Page backdrop** → `.meshBackground()` grows its halos with the window
   (`Halo.meshReference`), so a large screen is tinted to its corners.
+- **Scroll indicators** are hidden app-wide by `.scrollIndicators(.hidden)` on
+  `RootView`; don't turn them back on in a screen.
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
   iPhone Duo can show bars vertically, and an item without an icon is left out there.
 
