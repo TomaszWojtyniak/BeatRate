@@ -27,11 +27,17 @@ public struct AccountView: View {
 
     private var state: AccountViewModel.State { viewModel.state }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isWide = false
 
+    /// Profile and favorites side by side only with room for both: a regular width
+    /// that is also wider than tall (iPhone Duo opened wide). A compact width, in
+    /// landscape too, keeps them in one readable column.
+    private var cardsSideBySide: Bool { isWide && horizontalSizeClass == .regular }
+
     private var topCardsLayout: AnyLayout {
-        isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
-               : AnyLayout(VStackLayout(spacing: Spacing.md))
+        cardsSideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+                        : AnyLayout(VStackLayout(spacing: Spacing.md))
     }
 
     private var displayName: String { AccountViewModel.displayName(of: state.profile) }
@@ -43,8 +49,8 @@ public struct AccountView: View {
             ScrollView {
                 GlassEffectContainer(spacing: Spacing.md) {
                     LazyVStack(spacing: Spacing.md) {
-                        // Profile and favorites side by side in a wide window; in a
-                        // tall one a readable column. The shelves below run full width.
+                        // Profile and favorites side by side in a wide, regular window;
+                        // otherwise a readable column. The shelves below run full width.
                         topCardsLayout {
                             profileCard
 
@@ -64,7 +70,7 @@ public struct AccountView: View {
                         }
                         .padding(.horizontal, Spacing.md)
                         .padding(.top, Spacing.xs)
-                        .readableContentWidth(isWide ? nil : Size.readableContent)
+                        .readableContentWidth(cardsSideBySide ? nil : Size.readableContent)
 
                         if !state.recentlyListened.isEmpty {
                             section(.recentlyListened)

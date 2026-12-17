@@ -21,7 +21,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
 | **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360 | `Layout.swift` |
-| **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420 | `Layout.swift` |
+| **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420, `meshReference` 402×874, `meshPrimaryOffset` −160×−240, `meshSecondaryOffset` 160×280 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
 | **Typography** | 23 roles — see below | `Typography.swift` |
@@ -29,7 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
-| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift` |
 
 ---
 
@@ -115,6 +115,9 @@ radius — see below.
 | `Halo.large` | 320 | Splash screen halo behind logomark. |
 | `Halo.meshSecondary` | 360 | Mesh background secondary (blue) halo. |
 | `Halo.meshPrimary` | 420 | Mesh background primary (honey) halo. |
+| `Halo.meshReference` | 402 × 874 | The window the mesh halos were tuned on (a portrait iPhone). `.meshBackground()` grows the halos and stretches their offsets from it. |
+| `Halo.meshPrimaryOffset` | −160 × −240 | Primary halo's centre from the window's centre in `meshReference`; stretched along each axis. |
+| `Halo.meshSecondaryOffset` | 160 × 280 | Secondary halo's centre from the window's centre in `meshReference`; stretched along each axis. |
 
 ## Blur
 
@@ -125,9 +128,10 @@ radius — see below.
 | `Blur.haloMedium` | 40 | Splash / Account halo blur. |
 | `Blur.meshStandard` | 80 | Mesh background halo blur. |
 
-Halo / mesh **offsets** (e.g. `offset(x: -160, y: -240)`) stay as raw numbers —
-2D positioning of decorative elements is per-screen tuning, not a reusable
-vocabulary entry.
+The mesh halos' **offsets** are tokens because `.meshBackground()` stretches
+them with the window. Any other halo offset (e.g. Account's `.offset(y: -80)`)
+stays a raw number: 2D positioning of a decorative element on one screen is
+per-screen tuning, not a reusable vocabulary entry.
 
 ---
 
@@ -358,21 +362,31 @@ Lay screens out for the space they get, never for a device.
   tall (`@Environment(\.horizontalSizeClass)` plus the shape read with
   `.onGeometryChange`), never the device, screen size or orientation. A compact
   width stays one scrolling column even in landscape (iPhone, iPhone Duo closed
-  as a tent): two columns there squeeze the cards under the vertical tab bar. Put the columns in an
-  `ArrangementView` (`.split`, iOS 27.1+, an `HStack` before that): it
-  places them side by side or stacked by the shape of the window and keeps both
-  clear of the fold.
+  as a tent): two columns there squeeze the cards under the vertical tab bar. Put the columns in a
+  `FoldArrangement` (iOS 27.1+, an `HStack` before that): it places them side by
+  side or stacked by the shape of the window, splits the screen rather than the
+  safe area so each half stays clear of the fold, and hands each half the safe
+  area it overlaps. Each column scrolls on its own and clips, so stacked halves
+  never draw into each other.
 - **A screen of two parts that fills a portrait iPhone** (onboarding, login, guest)
   → `AdaptiveSplit { compact } primary: { … } secondary: { … }`. Compact and tall:
-  `compact` as is. Wide: the two parts side by side. Tall and regular: one centred
-  block, which splits at the fold in the laptop pose.
+  `compact` as is, unless the window is at least `Size.splitMinWidth` wide (a sheet
+  on iPhone Duo opened tall), which gets one centred block. Wide: the two parts side
+  by side. Regular (iOS 27.1+): the two parts in a `FoldArrangement`, side by side
+  when wide and one above the other, split at the fold, when tall (the laptop pose).
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
-  Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`.
+  Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
+  scrolls on to the screen's edge (`.scrollClipDisabled()`).
 - **Grid of covers** ("See all") → `GridItem(.adaptive(minimum: Size.shelfItemMin))`,
   never a fixed column count: two columns on an iPhone, more on a large screen,
   with covers the size of a shelf's.
 - **Page backdrop** → `.meshBackground()` grows its halos with the window
-  (`Halo.meshReference`), so a large screen is tinted to its corners.
+  (`Halo.meshReference`) and stretches their offsets along each axis on its own,
+  so a large or landscape screen is tinted to its corners.
+- **A cover or row that has to fit its column** → `CoverSize.hero(inColumn:)` /
+  `CoverSize.besideTitle(inColumn:)` for an album cover, `FitScale.toFit(natural:available:)`
+  to shrink a fixed-width row (the stars) rather than clip it. Measure the column with
+  `.onGeometryChange`; both fall back to the full size until it is measured.
 - **Scroll indicators and bounce** are set app-wide on `RootView`:
   `.scrollIndicators(.hidden)` and `.scrollBounceBehavior(.basedOnSize)` on both
   axes, so content that fits the screen doesn't move. Don't turn either back on in
@@ -582,15 +596,15 @@ If you find yourself writing any of these, stop and pick a token instead.
 | `.frame(width: 138, height: 138)` | `.frame(width: Size.thumbnailLarge, height: Size.thumbnailLarge)` |
 | `lineWidth: 0.5` | `lineWidth: Stroke.hairline` |
 | `.font(.system(.subheadline, weight: .semibold))` | `.textStyle(.bodyEmphasis)` |
-| `.shadow(color: .black.opacity(0.18), radius: 14, …)` | `.appShadow(.medium)` |
+| `.shadow(color: .black.opacity(0.10), radius: 8, …)` | `.appShadow(.medium)` |
 | `.easeInOut(duration: 0.2)` | `AppAnimation.quick` |
 | `Task.sleep(nanoseconds: 1_400_000_000)` | `Task.sleep(for: .seconds(1.4))` |
 | `.background(Color(red: 0.5, green: 0.4, …))` | `.background(Color.accentPrimaryTint)` (or define a token) |
 | `.foregroundStyle(.gray)` | `.foregroundStyle(Color.secondaryText)` |
 | Chained `.foregroundStyle` after `.textStyle` | `.textStyle(.role, color: ...)` |
 
-When a value genuinely **doesn't** belong to the system (e.g. mesh halo
-positions, gradient tuning stops, icon glyph sizes inside chips), keep it as a
+When a value genuinely **doesn't** belong to the system (e.g. one screen's halo
+position, gradient tuning stops, icon glyph sizes inside chips), keep it as a
 raw number locally — but be honest with yourself: most magic numbers belong in
 the system.
 

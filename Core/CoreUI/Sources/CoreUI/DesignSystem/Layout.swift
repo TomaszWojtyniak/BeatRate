@@ -68,6 +68,12 @@ public enum Halo {
     /// 402 × 874 — the window the mesh halos were tuned on (a portrait iPhone).
     /// A larger window scales them up so they still reach its edges.
     public static let meshReference = CGSize(width: 402, height: 874)
+    /// −160 × −240 — where the primary halo's centre sits from the window's centre
+    /// in `meshReference`; other windows stretch it along each axis.
+    public static let meshPrimaryOffset = CGSize(width: -160, height: -240)
+    /// 160 × 280 — where the secondary halo's centre sits from the window's centre
+    /// in `meshReference`; other windows stretch it along each axis.
+    public static let meshSecondaryOffset = CGSize(width: 160, height: 280)
 }
 
 /// Blur radii for halos and decorative softening.

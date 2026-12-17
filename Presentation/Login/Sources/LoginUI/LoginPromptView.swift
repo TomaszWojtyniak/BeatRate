@@ -77,6 +77,7 @@ public struct LoginPromptView: View {
     private var header: some View {
         VStack(spacing: 0) {
             WordmarkView()
+                .frame(maxWidth: Size.wordmark)
 
             // Wraps rather than truncates when a short window measures it.
             Text(title)

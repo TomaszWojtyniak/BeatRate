@@ -35,40 +35,44 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
 
     private var isWide: Bool { size.width > size.height }
 
+    /// `FoldArrangement` needs iOS 27.1.
+    private static var canFold: Bool {
+        if #available(iOS 27.1, *) { return true }
+        return false
+    }
+
     public var body: some View {
         Group {
-            if horizontalSizeClass == .regular || isWide || size.width >= Size.splitMinWidth {
-                split
-            } else {
+            switch AdaptiveSplitLayout.choose(size: size, horizontalSizeClass: horizontalSizeClass,
+                                              canFold: Self.canFold) {
+            case .compact:
                 compact
+            case .fold:
+                if #available(iOS 27.1, *) {
+                    FoldArrangement {
+                        pane(primary, anchor: isWide ? .center : .bottom)
+                    } secondary: {
+                        pane(secondary, anchor: isWide ? .center : .top)
+                    }
+                }
+            case .sideBySide:
+                HStack(spacing: .zero) {
+                    pane(primary, anchor: .center)
+                    pane(secondary, anchor: .center)
+                }
+            case .centred:
+                // One centred block: the halves hug each other.
+                pane(VStack(spacing: Spacing.xl) { primary; secondary }, anchor: .center)
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     }
 
-    @ViewBuilder
-    private var split: some View {
-        if #available(iOS 27.1, *), horizontalSizeClass == .regular {
-            FoldArrangement {
-                pane(primary, anchor: isWide ? .center : .bottom)
-            } secondary: {
-                pane(secondary, anchor: isWide ? .center : .top)
-            }
-        } else if isWide {
-            HStack(spacing: .zero) {
-                pane(primary, anchor: .center)
-                pane(secondary, anchor: .center)
-            }
-        } else {
-            // One centred block: the halves hug each other.
-            pane(VStack(spacing: Spacing.xl) { primary; secondary }, anchor: .center)
-        }
-    }
-
     /// One half. It scrolls when its content is taller than the half (laptop pose,
     /// iPhone Duo closed in landscape), so text never gets squeezed and cut, and
     /// otherwise sits at `anchor`: centred side by side, hugging the other half when
-    /// stacked.
+    /// stacked. It clips what scrolls out of it, so stacked halves never draw into
+    /// each other across the fold.
     private func pane(_ content: some View, anchor: UnitPoint) -> some View {
         ScrollView {
             VStack(spacing: Spacing.md) {
@@ -80,8 +84,35 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
         }
         .scrollBounceBehavior(.basedOnSize)
         .defaultScrollAnchor(anchor, for: .alignment)
-        // Shadows cross into the other half instead of ending in a hard line.
-        .scrollClipDisabled()
+    }
+}
+
+/// How `AdaptiveSplit` lays out its two parts in a window of a given size.
+enum AdaptiveSplitLayout: Equatable {
+    /// The portrait-iPhone screen as it is.
+    case compact
+    /// The halves in a `FoldArrangement`, each on its own side of the fold.
+    case fold
+    /// The halves side by side.
+    case sideBySide
+    /// The halves stacked as one centred block.
+    case centred
+
+    /// A regular width splits at the fold where the system can arrange views
+    /// (`canFold`, iOS 27.1+) and otherwise by the window's shape. A compact width
+    /// splits only with room: side by side when wider than tall (iPhone landscape,
+    /// iPhone Duo closed as a tent), one centred block when at least
+    /// `Size.splitMinWidth` wide (a sheet on iPhone Duo opened tall); a portrait
+    /// iPhone, or a window not measured yet, keeps `compact`.
+    static func choose(size: CGSize, horizontalSizeClass: UserInterfaceSizeClass?, canFold: Bool) -> Self {
+        let isWide = size.width > size.height
+        if horizontalSizeClass == .regular {
+            if canFold { return .fold }
+            return isWide ? .sideBySide : .centred
+        }
+        if isWide { return .sideBySide }
+        if size.width >= Size.splitMinWidth { return .centred }
+        return .compact
     }
 }
 
@@ -119,7 +150,7 @@ public struct FoldArrangement<Primary: View, Secondary: View>: View {
 }
 
 /// Insets a half by the part of it that lies outside `safeFrame`.
-private struct PaneSafeArea: ViewModifier {
+struct PaneSafeArea: ViewModifier {
     let safeFrame: CGRect
     @State private var frame: CGRect = .zero
 
@@ -127,17 +158,20 @@ private struct PaneSafeArea: ViewModifier {
         // The half's frame comes from the arrangement, never from the inset content,
         // so measuring it cannot feed back into it.
         Color.clear
-            .overlay { content.safeAreaPadding(insets) }
+            .overlay { content.safeAreaPadding(Self.insets(pane: frame, safeFrame: safeFrame)) }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
     }
 
-    private var insets: EdgeInsets {
-        guard !safeFrame.isEmpty, !frame.isEmpty else { return EdgeInsets() }
+    /// How far `pane` reaches past `safeFrame` on each side, both in the same
+    /// (global) space: what of the status bar, the back button or a vertical tab
+    /// bar it overlaps. Nothing until both have been measured.
+    static func insets(pane: CGRect, safeFrame: CGRect) -> EdgeInsets {
+        guard !safeFrame.isEmpty, !pane.isEmpty else { return EdgeInsets() }
         return EdgeInsets(
-            top: max(.zero, safeFrame.minY - frame.minY),
-            leading: max(.zero, safeFrame.minX - frame.minX),
-            bottom: max(.zero, frame.maxY - safeFrame.maxY),
-            trailing: max(.zero, frame.maxX - safeFrame.maxX)
+            top: max(.zero, safeFrame.minY - pane.minY),
+            leading: max(.zero, safeFrame.minX - pane.minX),
+            bottom: max(.zero, pane.maxY - safeFrame.maxY),
+            trailing: max(.zero, pane.maxX - safeFrame.maxX)
         )
     }
 }

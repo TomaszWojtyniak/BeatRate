@@ -50,8 +50,7 @@ struct StarRatingView: View {
     /// tab bar) instead of overflowing it. Taps still map through `containerWidth`,
     /// which is measured before the scale.
     private var fitScale: CGFloat {
-        guard containerWidth > availableWidth, availableWidth > 0 else { return 1 }
-        return availableWidth / containerWidth
+        FitScale.toFit(natural: containerWidth, available: availableWidth)
     }
 
     var body: some View {

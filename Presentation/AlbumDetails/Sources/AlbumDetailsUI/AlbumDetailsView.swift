@@ -118,8 +118,8 @@ private struct AlbumContent: View {
         }
     }
 
-    /// Unclipped, so the cards' shadows don't stop in a hard line where a column
-    /// meets the one beside it.
+    /// A scrolling column. It clips what scrolls out of it, so columns side by side
+    /// or above and below the fold never draw into each other.
     private func column(@ViewBuilder _ content: () -> some View) -> some View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
@@ -129,7 +129,6 @@ private struct AlbumContent: View {
             .padding(.bottom, Spacing.xl)
             .readableContentWidth()
         }
-        .scrollClipDisabled()
         .softScrollEdges()
     }
 
@@ -149,37 +148,27 @@ private struct AlbumContent: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
     }
 
-    /// Cover, title and artist. In a short window (iPhone landscape, iPhone Duo
-    /// closed in landscape) the cover sits beside the title, so title, artist and
-    /// genre show without scrolling.
+    /// Cover, title and artist as one block, so padding on it moves the block, not
+    /// each part. In a short window (iPhone landscape, iPhone Duo closed in
+    /// landscape) the cover sits beside the title, so title, artist and genre show
+    /// without scrolling.
     @ViewBuilder
     private var heading: some View {
         if verticalSizeClass == .compact {
             HStack(spacing: Spacing.md) {
-                AlbumDetailsCoverView(album: album, size: besideTitleCoverSize)
+                AlbumDetailsCoverView(album: album, size: CoverSize.besideTitle(inColumn: identitySize.width))
                 AlbumDetailsMainSectionView(album: album, alignment: .leading) {
                     viewModel.send(action: .openArtist)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
-            AlbumDetailsCoverView(album: album, size: identityCoverSize)
-            mainSection
+            // Never wider than the column, as in the iPhone-compatibility window on iPad.
+            VStack(spacing: Spacing.lg) {
+                AlbumDetailsCoverView(album: album, size: CoverSize.hero(inColumn: identitySize.width))
+                mainSection
+            }
         }
-    }
-
-    /// Never wider than the column, as in the iPhone-compatibility window on iPad.
-    private var identityCoverSize: CGFloat {
-        guard identitySize.width > 0 else { return Size.coverHero }
-        return max(.zero, min(Size.coverHero, identitySize.width - Spacing.lg * 2))
-    }
-
-    /// Beside the title: at most a thumbnail, and at most half of what the column
-    /// leaves after its padding and the gap, so the title keeps the other half.
-    private var besideTitleCoverSize: CGFloat {
-        guard identitySize.width > 0 else { return Size.thumbnailLarge }
-        let free = identitySize.width - Spacing.lg * 2 - Spacing.md
-        return max(.zero, min(Size.thumbnailLarge, free / 2))
     }
 
     /// Everything about the album below its title: stats, the rating, the tracklist
