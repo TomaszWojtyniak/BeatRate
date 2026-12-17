@@ -18,6 +18,15 @@ struct CoverSizeTests {
         #expect(CoverSize.hero(inColumn: 250) == 250 - Spacing.lg * 2)
     }
 
+    @Test func `a roomy column can take the larger hero cover`() {
+        #expect(CoverSize.hero(inColumn: 688, largest: Size.coverHeroLarge) == Size.coverHeroLarge)
+        #expect(CoverSize.hero(inColumn: 0, largest: Size.coverHeroLarge) == Size.coverHeroLarge)
+    }
+
+    @Test func `the larger hero cover still fits a column narrower than it`() {
+        #expect(CoverSize.hero(inColumn: 360, largest: Size.coverHeroLarge) == 360 - Spacing.lg * 2)
+    }
+
     @Test func `a cover beside the title is at most a large thumbnail`() {
         #expect(CoverSize.besideTitle(inColumn: 874) == Size.thumbnailLarge)
     }

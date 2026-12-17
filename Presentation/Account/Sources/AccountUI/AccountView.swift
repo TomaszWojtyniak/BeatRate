@@ -118,7 +118,7 @@ public struct AccountView: View {
         }
         .sheet(isPresented: presenter.binding(.settings)) {
             if let settings = presenter.model(.settings) as? SettingsViewModel {
-                SettingsView(viewModel: settings)
+                SettingsView(viewModel: settings, presentedFrom: horizontalSizeClass)
             }
         }
         .sheet(isPresented: presenter.binding(.favoritesManager)) {
@@ -135,7 +135,7 @@ public struct AccountView: View {
             if let edit = presenter.model(.editProfile) as? EditProfileViewModel {
                 // The count follows the account: favorites saved from the manager on top show at once.
                 EditProfileView(viewModel: edit, favoritesCount: state.favorites.count,
-                                canEditFavorites: state.hasLoaded)
+                                canEditFavorites: state.hasLoaded, presentedFrom: horizontalSizeClass)
                     .environment(\.presenter, presenter)
             }
         }

@@ -100,7 +100,7 @@ private struct AlbumContent: View {
                 // (iPhone, iPhone landscape, iPhone Duo closed). Two columns there
                 // squeeze the cards and push them under the vertical tab bar.
                 column {
-                    heading
+                    heading()
                         .padding(.top, Spacing.xxs)
                     details
                 }
@@ -138,13 +138,13 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face beside the details in a wide, regular window: cover, title
-    /// and artist, centred in their column.
+    /// The album's face beside the details in a wide, regular window (iPad in
+    /// landscape, iPhone Duo opened wide): a large cover, title and artist at the top
+    /// of their column, level with the details beside them.
     private var identity: some View {
         column {
-            heading
+            heading(largestCover: Size.coverHeroLarge)
         }
-        .defaultScrollAnchor(.center, for: .alignment)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
     }
 
@@ -153,7 +153,7 @@ private struct AlbumContent: View {
     /// landscape) the cover sits beside the title, so title, artist and genre show
     /// without scrolling.
     @ViewBuilder
-    private var heading: some View {
+    private func heading(largestCover: CGFloat = Size.coverHero) -> some View {
         if verticalSizeClass == .compact {
             HStack(spacing: Spacing.md) {
                 AlbumDetailsCoverView(album: album, size: CoverSize.besideTitle(inColumn: identitySize.width))
@@ -165,7 +165,8 @@ private struct AlbumContent: View {
         } else {
             // Never wider than the column, as in the iPhone-compatibility window on iPad.
             VStack(spacing: Spacing.lg) {
-                AlbumDetailsCoverView(album: album, size: CoverSize.hero(inColumn: identitySize.width))
+                AlbumDetailsCoverView(album: album, size: CoverSize.hero(inColumn: identitySize.width,
+                                                                         largest: largestCover))
                 mainSection
             }
         }

@@ -16,6 +16,9 @@ struct EditProfileView: View {
     let favoritesCount: Int
     /// False until the account has loaded its favorites.
     let canEditFavorites: Bool
+    /// The size class of the window that presents the sheet: a half-height card over
+    /// an iPhone, a form sheet over an iPad.
+    let presentedFrom: UserInterfaceSizeClass?
     @Environment(\.presenter) private var presenter
     /// Typed here and sent on Save (decision 4B).
     @State private var firstName: String
@@ -24,10 +27,12 @@ struct EditProfileView: View {
 
     private enum Field { case first, last }
 
-    init(viewModel: EditProfileViewModel, favoritesCount: Int, canEditFavorites: Bool) {
+    init(viewModel: EditProfileViewModel, favoritesCount: Int, canEditFavorites: Bool,
+         presentedFrom sizeClass: UserInterfaceSizeClass? = nil) {
         self.viewModel = viewModel
         self.favoritesCount = favoritesCount
         self.canEditFavorites = canEditFavorites
+        self.presentedFrom = sizeClass
         _firstName = State(initialValue: viewModel.state.firstName)
         _lastName = State(initialValue: viewModel.state.lastName)
     }
@@ -90,7 +95,7 @@ struct EditProfileView: View {
             }
             .disabled(isSaving)
         }
-        .presentationDetents([.medium])
+        .presentationDetents(SheetDetents.detents([.medium], presentedFrom: presentedFrom))
         .presentationDragIndicator(.visible)
         .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {

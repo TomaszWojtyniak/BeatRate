@@ -29,7 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
-| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale`, `SheetDetents` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift`, `SheetDetents.swift` |
 
 ---
 
@@ -368,7 +368,7 @@ Lay screens out for the space they get, never for a device.
   side or stacked by the shape of the window, splits the screen rather than the
   safe area so each half stays clear of the fold, and hands each half the safe
   area it overlaps. Each column scrolls on its own and clips, so stacked halves
-  never draw into each other.
+  never draw into each other. Both columns start at the top, level with each other.
 - **A screen of two parts that fills a portrait iPhone** (onboarding, login, guest)
   → `AdaptiveSplit { compact } primary: { … } secondary: { … }`. Compact and tall:
   `compact` as is, unless the window is at least `Size.splitMinWidth` wide (a sheet
@@ -399,6 +399,11 @@ Lay screens out for the space they get, never for a device.
   axes, so content that fits the screen doesn't move. Don't turn either back on in
   a screen; the one exception is a vertical `.always` where `.refreshable` needs
   to be pulled (Home, Account).
+- **A sheet with a `.medium` detent** → `.presentationDetents(SheetDetents.detents([.medium, .large], presentedFrom: horizontalSizeClass))`,
+  passing the size class of the view that presents it (inside the sheet it is the
+  sheet's own, which can be compact over a regular window). Over a regular window a `.medium` sheet
+  sits at the bottom of the screen, mostly empty glass; `[.large]` makes it a
+  centred form sheet.
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
   iPhone Duo can show bars vertically, and an item without an icon is left out there.
 
