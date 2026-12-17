@@ -81,7 +81,7 @@ public struct SettingsView: View {
                 }
             }
         }
-        .presentationDetents(SheetDetents.detents([.medium, .large], presentedFrom: presentedFrom))
+        .adaptiveSheet([.medium, .large], presentedFrom: presentedFrom)
         .presentationDragIndicator(.visible)
         .alert(String(localized: .settingsLogoutConfirmTitle), isPresented: presenter.binding(.logoutConfirm)) {
             Button(String(localized: .settingsCancel), role: .cancel) { presenter.answerAlert(false) }

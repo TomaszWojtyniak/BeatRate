@@ -49,6 +49,12 @@ public enum Size {
     /// Widest the wordmark draws; its artwork would otherwise fill a wide window
     /// and push the splash past the bottom edge.
     public static let wordmark:       CGFloat = 360
+    /// 440 — a card beside a header that runs across a wide window (the album's
+    /// rating card beside its cover and title on iPad in landscape).
+    public static let headerCard:     CGFloat = 440
+    /// 320 — narrowest the title block of such a header gets with a card beside it;
+    /// a narrower window puts the card under the header instead.
+    public static let headerText:     CGFloat = 320
 }
 
 /// Decorative halo / blurred-circle dimensions.

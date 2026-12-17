@@ -6,6 +6,7 @@
 //
 
 #if os(iOS)
+import AlbumDetails
 import SwiftUI
 import CoreUI
 import Models
@@ -20,14 +21,7 @@ struct AlbumDetailsTilesView: View {
                      systemImage: "star.fill",
                      iconColor: Color.accentPrimary,
                      tint: Color.accentPrimaryTint) {
-                if let ratingCount = album.firebaseAlbumData?.ratingCount, ratingCount > 0,
-                   let rating = album.firebaseAlbumData?.avgRating {
-                    Text(rating, format: .number.precision(.fractionLength(1)))
-                        .textStyle(.statValue)
-                } else {
-                    Text(verbatim: "-")
-                        .textStyle(.statValue, color: .secondaryText)
-                }
+                AverageRatingValue(average: album.averageRating)
             }
 
             if let releaseDate = album.appleMusicAlbumData.releaseDate {
@@ -39,6 +33,21 @@ struct AlbumDetailsTilesView: View {
                         .textStyle(.statValue)
                 }
             }
+        }
+    }
+}
+
+/// The listeners' average, or a dash until someone has rated the album.
+struct AverageRatingValue: View {
+    let average: Double?
+
+    var body: some View {
+        if let average {
+            Text(average, format: .number.precision(.fractionLength(1)))
+                .textStyle(.statValue)
+        } else {
+            Text(verbatim: "-")
+                .textStyle(.statValue, color: .secondaryText)
         }
     }
 }

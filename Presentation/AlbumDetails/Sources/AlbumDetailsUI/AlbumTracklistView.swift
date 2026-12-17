@@ -11,12 +11,16 @@ import CoreUI
 
 struct AlbumTracklistView: View {
     let tracks: [Track]
+    /// False where the whole list fits (iPad in landscape): no "Show all".
+    var collapses = true
+    /// Columns side by side in one card, read down, then across.
+    var columns = 1
     var onToggle: (Bool) -> Void = { _ in }
 
     @State private var isExpanded = false
 
     private var layout: TracklistLayout {
-        TracklistLayout(tracks: tracks, isExpanded: isExpanded)
+        TracklistLayout(tracks: tracks, isExpanded: isExpanded, collapses: collapses)
     }
 
     var body: some View {
@@ -40,10 +44,24 @@ struct AlbumTracklistView: View {
 
     private var card: some View {
         VStack(spacing: 0) {
-            TracklistContent(
-                groups: layout.groupedVisible,
-                showsDiscHeaders: layout.showsDiscHeaders
-            )
+            if columns > 1 {
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(layout.columns(columns).enumerated()), id: \.offset) { index, groups in
+                        if index > 0 {
+                            Divider()
+                        }
+                        VStack(spacing: 0) {
+                            TracklistContent(groups: groups, showsDiscHeaders: layout.showsDiscHeaders)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .top)
+                    }
+                }
+            } else {
+                TracklistContent(
+                    groups: layout.groupedVisible,
+                    showsDiscHeaders: layout.showsDiscHeaders
+                )
+            }
 
             if layout.canCollapse {
                 Divider().padding(.leading, Spacing.md)
@@ -63,14 +81,14 @@ struct AlbumTracklistView: View {
         } label: {
             HStack(spacing: Spacing.sm) {
                 Text(isExpanded ? LocalizedStringResource.tracklistShowLess : .tracklistShowAll)
-                    .textStyle(.bodyEmphasis, color: .accentPrimary)
+                    .textStyle(.bodyEmphasis, color: .accentPrimaryText)
                     .fixedSize()
                     .frame(width: Size.trackNumberColumn, alignment: .leading)
 
                 Spacer(minLength: Spacing.xs)
 
                 Image(systemName: "chevron.down")
-                    .textStyle(.iconRowAccessory, color: .accentPrimary)
+                    .textStyle(.iconRowAccessory, color: .accentPrimaryText)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
             .padding(.horizontal, Spacing.md)

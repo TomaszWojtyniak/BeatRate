@@ -20,3 +20,15 @@ public enum SheetDetents {
         sizeClass == .regular ? [.large] : compact
     }
 }
+
+public extension View {
+    /// A sheet that is a half-height card over a compact window and a centred form
+    /// sheet over a regular one (`SheetDetents.detents`), on the page background: the
+    /// glass of a half-height card lets what is under the sheet show through its rows
+    /// (a yellow button as a blur behind a link).
+    func adaptiveSheet(_ compact: Set<PresentationDetent>,
+                       presentedFrom sizeClass: UserInterfaceSizeClass?) -> some View {
+        presentationDetents(SheetDetents.detents(compact, presentedFrom: sizeClass))
+            .presentationBackground(Color.backgroundColor)
+    }
+}

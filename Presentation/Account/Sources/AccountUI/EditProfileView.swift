@@ -95,7 +95,7 @@ struct EditProfileView: View {
             }
             .disabled(isSaving)
         }
-        .presentationDetents(SheetDetents.detents([.medium], presentedFrom: presentedFrom))
+        .adaptiveSheet([.medium], presentedFrom: presentedFrom)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
