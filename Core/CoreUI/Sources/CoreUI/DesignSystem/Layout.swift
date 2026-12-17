@@ -49,6 +49,10 @@ public enum Size {
     /// Widest the wordmark draws; its artwork would otherwise fill a wide window
     /// and push the splash past the bottom edge.
     public static let wordmark:       CGFloat = 360
+    /// 440 — a panel that stays put beside a scrolling list in a wide window (the
+    /// album's cover, title, rating and play link beside its tracks on iPad in
+    /// landscape). Room for the largest hero cover with its padding.
+    public static let sidePanel:      CGFloat = 440
 }
 
 /// Decorative halo / blurred-circle dimensions.

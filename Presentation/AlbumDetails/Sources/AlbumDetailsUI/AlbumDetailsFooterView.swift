@@ -9,6 +9,7 @@ import Models
 import CoreUI
 import CoreApp
 
+/// The play link above the label and copyright, at the end of a single column.
 struct AlbumDetailsFooterView: View {
     let album: AppleMusicAlbumData
     let playUrl: URL?
@@ -18,48 +19,68 @@ struct AlbumDetailsFooterView: View {
 
     var body: some View {
         VStack(spacing: Spacing.md) {
-            if let url = playUrl {
-                Link(destination: url) {
-                    HStack(spacing: Spacing.xs) {
-                        Image(systemName: "play.fill")
-                            .textStyle(.bodyEmphasis, color: .white)
+            AlbumPlayLink(url: playUrl, label: playLabel, player: playPlayer, onTap: onPlayTap)
+            AlbumCreditsView(album: album)
+        }
+    }
+}
 
-                        Text(playLabel)
-                            .textStyle(.bodyEmphasis, color: .white)
-                    }
-                    .padding(.horizontal, Spacing.lg)
-                    .padding(.vertical, Spacing.xs)
-                    .frame(maxWidth: .infinity, minHeight: Size.signInButton)
-                    .background(Capsule().fill(playerBackground))
-                }
-                .appShadow(.medium)
-                // Link has no action closure; observe the tap without stealing it.
-                .simultaneousGesture(TapGesture().onEnded { onPlayTap() })
-            }
+/// The link that plays the album in the main player, in that player's colours.
+/// Nothing without a link (a guest).
+struct AlbumPlayLink: View {
+    let url: URL?
+    let label: String
+    let player: MusicPlayer?
+    var onTap: () -> Void = {}
 
-            if album.recordLabel != nil || album.copyright != nil {
-                VStack(spacing: Spacing.xxs) {
-                    if let label = album.recordLabel {
-                        Text(label)
-                            .textStyle(.caption, color: .secondaryText)
-                    }
-                    if let copyright = album.copyright {
-                        Text(copyright)
-                            .textStyle(.caption, color: .secondaryText)
-                    }
+    var body: some View {
+        if let url {
+            Link(destination: url) {
+                HStack(spacing: Spacing.xs) {
+                    Image(systemName: "play.fill")
+                        .textStyle(.bodyEmphasis, color: .white)
+
+                    Text(label)
+                        .textStyle(.bodyEmphasis, color: .white)
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Spacing.md)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.xs)
+                .frame(maxWidth: .infinity, minHeight: Size.signInButton)
+                .background(Capsule().fill(playerBackground))
             }
+            .appShadow(.medium)
+            // Link has no action closure; observe the tap without stealing it.
+            .simultaneousGesture(TapGesture().onEnded { onTap() })
         }
     }
 
-
     private var playerBackground: AnyShapeStyle {
-        switch playPlayer {
+        switch player {
         case .spotify: AnyShapeStyle(Color.spotifyGradient)
         default: AnyShapeStyle(Color.appleMusicGradient)
+        }
+    }
+}
+
+/// The record label and copyright, centred. Nothing when the album has neither.
+struct AlbumCreditsView: View {
+    let album: AppleMusicAlbumData
+
+    var body: some View {
+        if album.recordLabel != nil || album.copyright != nil {
+            VStack(spacing: Spacing.xxs) {
+                if let label = album.recordLabel {
+                    Text(label)
+                        .textStyle(.caption, color: .secondaryText)
+                }
+                if let copyright = album.copyright {
+                    Text(copyright)
+                        .textStyle(.caption, color: .secondaryText)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Spacing.md)
         }
     }
 }

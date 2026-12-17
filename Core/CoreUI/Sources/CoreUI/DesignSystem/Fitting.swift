@@ -10,12 +10,13 @@ import CoreGraphics
 /// Sizes for an album cover that has to fit the column it sits in, whatever the
 /// window: an iPhone, a half of iPhone Duo, the iPhone-compatibility window on iPad.
 public enum CoverSize {
-    /// A hero cover in a column `width` wide: `Size.coverHero`, but never wider than
-    /// the column less its `padding` on each side. `Size.coverHero` until the column
-    /// has been measured.
-    public static func hero(inColumn width: CGFloat, padding: CGFloat = Spacing.lg) -> CGFloat {
-        guard width > 0 else { return Size.coverHero }
-        return max(.zero, min(Size.coverHero, width - padding * 2))
+    /// A hero cover in a column `width` wide: `largest` (`Size.coverHero`, or
+    /// `Size.coverHeroLarge` in a roomy column), but never wider than the column less
+    /// its `padding` on each side. `largest` until the column has been measured.
+    public static func hero(inColumn width: CGFloat, padding: CGFloat = Spacing.lg,
+                            largest: CGFloat = Size.coverHero) -> CGFloat {
+        guard width > 0 else { return largest }
+        return max(.zero, min(largest, width - padding * 2))
     }
 
     /// A cover beside the title in a column `width` wide (a short window): at most

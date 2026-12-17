@@ -69,6 +69,14 @@ public extension Color {
     /// and for pressed states on primary buttons.
     static let accentPrimaryDeep: Color = Color(red: 200/255, green: 148/255, blue: 50/255)
 
+    /// Honey for text and links on light surfaces: the brand honey is too light to read
+    /// there (about 1.7:1 on the page background), so light mode takes a deep honey that
+    /// reads at 4.5:1 or more; dark mode keeps the brand honey, which reads on near-black.
+    static let accentPrimaryText: Color = dynamicColor(
+        light: rgb(143, 100, 20),
+        dark:  rgb(230, 182, 85)
+    )
+
     /// 18% honey tint. Used for soft accent halos behind avatars and ratings.
     static let accentPrimarySoft: Color = .accentPrimary.opacity(0.18)
 
