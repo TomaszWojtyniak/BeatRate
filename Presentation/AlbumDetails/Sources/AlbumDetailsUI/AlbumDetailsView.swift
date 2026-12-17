@@ -59,6 +59,8 @@ private struct AlbumContent: View {
     /// A fold runs through the window, folded or flat: iPhone Duo's inner display.
     @State private var hasFold = false
     @State private var identitySize: CGSize = .zero
+    /// The side panel's width, so its cover never overflows half of iPhone Duo.
+    @State private var panelWidth: CGFloat = .zero
 
     var body: some View {
         ZStack {
@@ -70,15 +72,14 @@ private struct AlbumContent: View {
 
             if isWide, horizontalSizeClass == .regular {
                 if hasFold {
-                    // Cover, title and artist beside everything else (iPhone Duo opened
-                    // wide or partially folded). The arrangement splits at the fold,
-                    // which a fixed-width side panel would cross.
-                    // A fold is only ever found on iOS 27.1+.
+                    // The same panel and tracks as on iPad, split at the fold
+                    // (iPhone Duo opened wide or partially folded), which a panel of a
+                    // fixed width would cross. A fold is only ever found on iOS 27.1+.
                     if #available(iOS 27.1, *) {
                         FoldArrangement {
-                            identity
+                            panelColumn
                         } secondary: {
-                            column { details }
+                            musicColumn
                         }
                     }
                 } else {
@@ -86,15 +87,9 @@ private struct AlbumContent: View {
                     // (iPad in landscape). Each side scrolls on its own, so the cover,
                     // the rating and the play link stay in view down a long album.
                     HStack(spacing: .zero) {
-                        column(readable: false) {
-                            panel
-                                .padding(.top, Spacing.xxs)
-                        }
-                        .frame(width: Size.sidePanel)
-                        column(readable: false) {
-                            music
-                                .padding(.top, Spacing.xxs)
-                        }
+                        panelColumn
+                            .frame(width: Size.sidePanel)
+                        musicColumn
                     }
                 }
             } else if horizontalSizeClass == .regular {
@@ -149,7 +144,22 @@ private struct AlbumContent: View {
         .softScrollEdges()
     }
 
-    /// The album's side panel in a wide window without a fold (iPad in landscape):
+    private var panelColumn: some View {
+        column(readable: false) {
+            panel
+                .padding(.top, Spacing.xxs)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { panelWidth = $0 }
+    }
+
+    private var musicColumn: some View {
+        column(readable: false) {
+            music
+                .padding(.top, Spacing.xxs)
+        }
+    }
+
+    /// The album's side panel in a wide window (iPad in landscape, iPhone Duo opened wide):
     /// the cover, title, artist, genre with the year, the rating card with the
     /// listeners' average in place of the tiles, and the play link.
     private var panel: some View {
@@ -164,7 +174,7 @@ private struct AlbumContent: View {
                 }
             } else {
                 AlbumDetailsCoverView(album: album,
-                                      size: CoverSize.hero(inColumn: Size.sidePanel, largest: Size.coverHeroLarge))
+                                      size: CoverSize.hero(inColumn: panelWidth, largest: Size.coverHeroLarge))
                     .frame(maxWidth: .infinity)
                 panelTitle
             }
@@ -204,22 +214,12 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face beside the details in a wide window with a fold (iPhone Duo
-    /// opened wide): a large cover, title and artist at the top
-    /// of their column, level with the details beside them.
-    private var identity: some View {
-        column {
-            heading(largestCover: Size.coverHeroLarge)
-        }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
-    }
-
     /// Cover, title and artist as one block, so padding on it moves the block, not
     /// each part. In a short window (iPhone landscape, iPhone Duo closed in
     /// landscape) the cover sits beside the title, so title, artist and genre show
     /// without scrolling.
     @ViewBuilder
-    private func heading(largestCover: CGFloat = Size.coverHero) -> some View {
+    private func heading() -> some View {
         if verticalSizeClass == .compact {
             HStack(spacing: Spacing.md) {
                 AlbumDetailsCoverView(album: album, size: CoverSize.besideTitle(inColumn: identitySize.width))
@@ -231,8 +231,7 @@ private struct AlbumContent: View {
         } else {
             // Never wider than the column, as in the iPhone-compatibility window on iPad.
             VStack(spacing: Spacing.lg) {
-                AlbumDetailsCoverView(album: album, size: CoverSize.hero(inColumn: identitySize.width,
-                                                                         largest: largestCover))
+                AlbumDetailsCoverView(album: album, size: CoverSize.hero(inColumn: identitySize.width))
                 mainSection
             }
         }

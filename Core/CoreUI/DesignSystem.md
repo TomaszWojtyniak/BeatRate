@@ -393,7 +393,9 @@ Lay screens out for the space they get, never for a device.
   landscape) → two scrolling columns in an `HStack`: the panel `.frame(width:
   Size.sidePanel)` with the cover, title, the card and the main action; the list beside
   it runs the rest of the width (`.readableContentWidth(nil)`) and shows everything
-  instead of collapsing. Each column scrolls on its own, so the panel stays in view.
+  instead of collapsing. Each column scrolls on its own, so the panel stays in view. Where there is a
+  fold (`GeometryProxy.hasFold`), the panel and the list go into the two sides of a
+  `FoldArrangement` instead, and the panel measures its width for the cover.
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
   scrolls on to the screen's edge (`.scrollClipDisabled()`).
