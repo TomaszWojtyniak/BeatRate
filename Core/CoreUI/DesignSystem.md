@@ -347,10 +347,11 @@ GlassEffectContainer(spacing: Spacing.md) {
 }
 ```
 
-## Resizing — iPhone Duo, landscape, any window size
+## Resizing — iPad, iPhone Duo, landscape, any window size
 
 The window can be any size: the compact outer display of iPhone Duo, its large
-inner display (opened tall or wide, partially folded), landscape on any iPhone.
+inner display (opened tall or wide, partially folded), landscape on any iPhone,
+an iPad full screen, in Split View, Slide Over or a resizable Stage Manager window.
 Lay screens out for the space they get, never for a device.
 
 - **Wide window, one column** → `.readableContentWidth()` on the column (inside
