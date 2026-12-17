@@ -31,8 +31,6 @@ struct AlbumPlayLink: View {
     let url: URL?
     let label: String
     let player: MusicPlayer?
-    /// False beside the title in a wide header: the pill takes its label's width.
-    var fillsWidth = true
     var onTap: () -> Void = {}
 
     var body: some View {
@@ -47,7 +45,7 @@ struct AlbumPlayLink: View {
                 }
                 .padding(.horizontal, Spacing.lg)
                 .padding(.vertical, Spacing.xs)
-                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Size.signInButton)
+                .frame(maxWidth: .infinity, minHeight: Size.signInButton)
                 .background(Capsule().fill(playerBackground))
             }
             .appShadow(.medium)

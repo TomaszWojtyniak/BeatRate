@@ -71,8 +71,8 @@ private struct AlbumContent: View {
             if isWide, horizontalSizeClass == .regular {
                 if hasFold {
                     // Cover, title and artist beside everything else (iPhone Duo opened
-                    // wide or partially folded). The arrangement keeps both columns
-                    // clear of the fold, which a header across the window would cross.
+                    // wide or partially folded). The arrangement splits at the fold,
+                    // which a fixed-width side panel would cross.
                     // A fold is only ever found on iOS 27.1+.
                     if #available(iOS 27.1, *) {
                         FoldArrangement {
@@ -82,12 +82,19 @@ private struct AlbumContent: View {
                         }
                     }
                 } else {
-                    // A header across the window, every track under it (iPad in
-                    // landscape), as an album opens in Apple Music.
-                    column(readable: false) {
-                        header
-                            .padding(.top, Spacing.xxs)
-                        music
+                    // A panel that stays put on the left, every track beside it
+                    // (iPad in landscape). Each side scrolls on its own, so the cover,
+                    // the rating and the play link stay in view down a long album.
+                    HStack(spacing: .zero) {
+                        column(readable: false) {
+                            panel
+                                .padding(.top, Spacing.xxs)
+                        }
+                        .frame(width: Size.sidePanel)
+                        column(readable: false) {
+                            music
+                                .padding(.top, Spacing.xxs)
+                        }
                     }
                 }
             } else if horizontalSizeClass == .regular {
@@ -129,7 +136,7 @@ private struct AlbumContent: View {
 
     /// A scrolling column. It clips what scrolls out of it, so columns side by side
     /// or above and below the fold never draw into each other. `readable` caps it at
-    /// the readable width; the header layout runs the full width of the window.
+    /// the readable width; the side panel and the tracks beside it run their full width.
     private func column(readable: Bool = true, @ViewBuilder _ content: () -> some View) -> some View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
@@ -142,63 +149,46 @@ private struct AlbumContent: View {
         .softScrollEdges()
     }
 
-    /// The album across a wide window without a fold (iPad in landscape): the cover,
-    /// then title, artist, genre with the year and the play link, and the rating card
-    /// with the listeners' average in place of the tiles. A window without room for
-    /// all three in a row puts the card under the cover and title.
-    private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .bottom, spacing: Spacing.xl) {
-                headerCover
-                headerTitle
-                    .frame(idealWidth: Size.headerText, maxWidth: .infinity, alignment: .leading)
-                headerRating
-                    .frame(width: Size.headerCard)
-            }
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                HStack(alignment: .bottom, spacing: Spacing.xl) {
-                    headerCover
-                    headerTitle
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                headerRating
-                    .frame(maxWidth: Size.headerCard)
-            }
-        }
-    }
-
-    /// A short window (iPhone Pro Max in landscape) keeps the cover small.
-    private var headerCover: some View {
-        AlbumDetailsCoverView(album: album,
-                              size: verticalSizeClass == .compact ? Size.thumbnailLarge : Size.coverHero)
-    }
-
-    private var headerTitle: some View {
+    /// The album's side panel in a wide window without a fold (iPad in landscape):
+    /// the cover, title, artist, genre with the year, the rating card with the
+    /// listeners' average in place of the tiles, and the play link.
+    private var panel: some View {
         let state = viewModel.state
         return VStack(alignment: .leading, spacing: Spacing.lg) {
-            AlbumDetailsMainSectionView(album: album, alignment: .leading,
-                                        titleStyle: verticalSizeClass == .compact ? .title : .displayLarge,
-                                        showsYear: true) {
-                viewModel.send(action: .openArtist)
+            if verticalSizeClass == .compact {
+                // A short window (iPhone Pro Max in landscape): a small cover beside the title.
+                HStack(spacing: Spacing.md) {
+                    AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
+                    panelTitle
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                AlbumDetailsCoverView(album: album,
+                                      size: CoverSize.hero(inColumn: Size.sidePanel, largest: Size.coverHeroLarge))
+                    .frame(maxWidth: .infinity)
+                panelTitle
             }
-            AlbumPlayLink(url: state.playUrl, label: playLabel, player: state.player, fillsWidth: false) {
+            RateAlbumView(rating: state.myRating, canSave: state.isLoggedIn,
+                          showsAverage: true, average: album.averageRating) {
+                viewModel.send(action: .rate($0))
+            }
+            AlbumPlayLink(url: state.playUrl, label: playLabel, player: state.player) {
                 viewModel.send(action: .play)
             }
         }
     }
 
-    private var headerRating: some View {
-        RateAlbumView(rating: viewModel.state.myRating, canSave: viewModel.state.isLoggedIn,
-                      showsAverage: true, average: album.averageRating) {
-            viewModel.send(action: .rate($0))
+    private var panelTitle: some View {
+        AlbumDetailsMainSectionView(album: album, alignment: .leading, showsYear: true) {
+            viewModel.send(action: .openArtist)
         }
     }
 
-    /// Under the header: every track in two columns, then the label and copyright.
+    /// Beside the panel: every track, then the label and copyright.
     @ViewBuilder
     private var music: some View {
         if let tracks = album.appleMusicAlbumData.tracks, !tracks.isEmpty {
-            AlbumTracklistView(tracks: tracks, collapses: false, columns: 2)
+            AlbumTracklistView(tracks: tracks, collapses: false)
         }
         AlbumCreditsView(album: album.appleMusicAlbumData)
     }
@@ -214,8 +204,8 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face beside the details in a wide, regular window (iPad in
-    /// landscape, iPhone Duo opened wide): a large cover, title and artist at the top
+    /// The album's face beside the details in a wide window with a fold (iPhone Duo
+    /// opened wide): a large cover, title and artist at the top
     /// of their column, level with the details beside them.
     private var identity: some View {
         column {

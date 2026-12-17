@@ -20,7 +20,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360, `headerCard` 440, `headerText` 320 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360, `sidePanel` 440 | `Layout.swift` |
 | **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420, `meshReference` 402×874, `meshPrimaryOffset` −160×−240, `meshSecondaryOffset` 160×280 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
@@ -101,8 +101,7 @@ thumbnails, touch targets, and hero artwork.
 | `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
 | `Size.splitMinWidth` | 560 | Narrowest compact window (a sheet on iPhone Duo opened tall) that `AdaptiveSplit` shows as two halves rather than the iPhone layout. |
 | `Size.wordmark` | 360 | Widest `WordmarkView` draws (splash), so a wide window doesn't push the splash past its bottom edge. |
-| `Size.headerCard` | 440 | A card beside a header that runs across a wide window (the album's rating card on iPad in landscape). |
-| `Size.headerText` | 320 | Narrowest the title block of that header gets with the card beside it; a narrower window puts the card under the header. |
+| `Size.sidePanel` | 440 | A panel that stays put beside a scrolling list in a wide window (the album's cover, title, rating and play link beside its tracks on iPad in landscape). |
 
 ## Halo
 
@@ -176,7 +175,7 @@ Image(systemName: "chevron.right").textStyle(.iconRowAccessory, foreground: .ter
 | Role | Font | Default colour | Use |
 |---|---|---|---|
 | `displayHero` | 70pt semibold | primaryText | Login wordmark |
-| `displayLarge` | 42pt bold | primaryText | Splash wordmark; album title in the header across a wide window |
+| `displayLarge` | 42pt bold | primaryText | Splash wordmark |
 | `title` | 32pt bold | primaryText | Album hero title |
 | `displayName` | 28pt bold | primaryText | Account profile-card display name |
 | `avatarInitials` | 34pt rounded bold | primaryText | Account profile-card avatar initials |
@@ -390,12 +389,11 @@ Lay screens out for the space they get, never for a device.
   `GeometryProxy.hasFold` is false (read it with `.onGeometryChange`). It counts the
   fold while it is flat too (`.includeInactive`), so the layout doesn't jump when
   iPhone Duo is folded; where there is a fold, use the two columns in a `FoldArrangement`.
-- **A header across a wide window** (the album on iPad in landscape, as in Apple
-  Music) → cover, title block and a card in one row inside `ViewThatFits(in: .horizontal)`:
-  the title block gets `.frame(idealWidth: Size.headerText, maxWidth: .infinity)`, the card
-  `Size.headerCard`; the second choice puts the card under the cover and title. The column
-  under it runs full width (`.readableContentWidth(nil)`) and a long list splits into
-  columns (`TracklistLayout.columns(_:)`) instead of collapsing.
+- **A side panel beside a long list in a wide window** (the album on iPad in
+  landscape) → two scrolling columns in an `HStack`: the panel `.frame(width:
+  Size.sidePanel)` with the cover, title, the card and the main action; the list beside
+  it runs the rest of the width (`.readableContentWidth(nil)`) and shows everything
+  instead of collapsing. Each column scrolls on its own, so the panel stays in view.
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
   scrolls on to the screen's edge (`.scrollClipDisabled()`).

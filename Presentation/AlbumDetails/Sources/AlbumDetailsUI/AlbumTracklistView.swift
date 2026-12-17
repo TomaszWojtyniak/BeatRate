@@ -13,8 +13,6 @@ struct AlbumTracklistView: View {
     let tracks: [Track]
     /// False where the whole list fits (iPad in landscape): no "Show all".
     var collapses = true
-    /// Columns side by side in one card, read down, then across.
-    var columns = 1
     var onToggle: (Bool) -> Void = { _ in }
 
     @State private var isExpanded = false
@@ -44,24 +42,10 @@ struct AlbumTracklistView: View {
 
     private var card: some View {
         VStack(spacing: 0) {
-            if columns > 1 {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(layout.columns(columns).enumerated()), id: \.offset) { index, groups in
-                        if index > 0 {
-                            Divider()
-                        }
-                        VStack(spacing: 0) {
-                            TracklistContent(groups: groups, showsDiscHeaders: layout.showsDiscHeaders)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .top)
-                    }
-                }
-            } else {
-                TracklistContent(
-                    groups: layout.groupedVisible,
-                    showsDiscHeaders: layout.showsDiscHeaders
-                )
-            }
+            TracklistContent(
+                groups: layout.groupedVisible,
+                showsDiscHeaders: layout.showsDiscHeaders
+            )
 
             if layout.canCollapse {
                 Divider().padding(.leading, Spacing.md)

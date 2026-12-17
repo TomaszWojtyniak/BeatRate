@@ -28,8 +28,6 @@ struct AlbumDetailsMainSectionView: View {
     let album: AlbumModel
     /// `.leading` beside the cover on a wide window, `.center` under it.
     var alignment: HorizontalAlignment = .center
-    /// `.displayLarge` in the header that runs across a wide window.
-    var titleStyle: AppTextStyle = .title
     /// The release year beside the genre, where no "Released" tile shows it.
     var showsYear = false
     let artistButtonTappped: () -> Void
@@ -40,7 +38,7 @@ struct AlbumDetailsMainSectionView: View {
         VStack(alignment: alignment, spacing: Spacing.md) {
             VStack(alignment: alignment, spacing: Spacing.xxs) {
                 Text(album.appleMusicAlbumData.title)
-                    .textStyle(titleStyle)
+                    .textStyle(.title)
                     .multilineTextAlignment(textAlignment)
                     .lineLimit(3)
 

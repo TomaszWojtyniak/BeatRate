@@ -16,7 +16,7 @@ struct RateAlbumView: View {
     /// A guest's stars go to Core too, which asks them to sign in: no "Saved" for them.
     let canSave: Bool
     /// The listeners' average beside the stars, where no "Rating" tile shows it (the
-    /// header across a wide window). The user's own rating then sits under the title.
+    /// side panel in a wide window). The user's own rating then sits under the title.
     var showsAverage = false
     /// That average, nil until someone has rated the album.
     var average: Double?
