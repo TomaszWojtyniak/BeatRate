@@ -35,6 +35,7 @@ public struct SearchView: View {
                 .padding(.horizontal, Spacing.md)
                 .padding(.top, Spacing.md)
                 .padding(.bottom, Spacing.sm)
+                .readableContentWidth()
             }
 
             content

@@ -12,7 +12,10 @@ import Models
 /// Pushed from a section's "See all" button; a tap goes to `onSelect`, which pushes.
 public struct SectionAlbumsGridView: View {
 
-    private static let columnCount = 2
+    /// As many columns as fit covers of at least `Size.shelfItemMin`: two on any
+    /// iPhone in portrait, five or six on iPhone Duo's inner display, so a cover
+    /// keeps the size it has in a shelf instead of growing with the window.
+    private static let columns = [GridItem(.adaptive(minimum: Size.shelfItemMin), spacing: Spacing.md)]
 
     let name: String
     let albums: [AlbumModel]
@@ -27,7 +30,7 @@ public struct SectionAlbumsGridView: View {
     public var body: some View {
         ScrollView {
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: Self.columnCount),
+                columns: Self.columns,
                 spacing: Spacing.lg
             ) {
                 ForEach(albums) { album in

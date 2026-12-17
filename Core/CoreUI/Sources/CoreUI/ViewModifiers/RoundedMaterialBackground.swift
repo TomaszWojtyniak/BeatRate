@@ -9,9 +9,10 @@ import SwiftUI
 
 /// Rounded card background using iOS 26 Liquid Glass.
 ///
-/// Liquid Glass handles its own translucency, edge highlights and inner stroke —
-/// we only add an outer drop shadow for depth via `AppShadow`. Hero/profile tiles
-/// can opt into a faint honey tint via `hi: true`.
+/// Liquid Glass handles its own translucency, edge highlights and depth, so the card
+/// has no drop shadow: one under glass reads as a grey smudge on a light backdrop,
+/// spreading wide on a large screen. Hero/profile tiles can opt into a faint honey
+/// tint via `hi: true`.
 public struct RoundedMaterialBackground: ViewModifier {
     /// When `true`, applies a faint honey tint to the glass for hero/profile tiles.
     let hi: Bool
@@ -29,7 +30,6 @@ public struct RoundedMaterialBackground: ViewModifier {
                 hi ? .regular.tint(Color.accentPrimary.opacity(0.35)) : .regular,
                 in: .rect(cornerRadius: cornerRadius)
             )
-            .appShadow(.medium)
     }
 }
 

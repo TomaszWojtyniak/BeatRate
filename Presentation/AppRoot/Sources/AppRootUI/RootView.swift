@@ -43,6 +43,12 @@ public struct RootView: View {
             }
         }
         .animation(.default, value: navigator.state.phase)
+        // No scroll bars anywhere: on iPhone Duo's large screen they showed at the
+        // edge of every column. Content that fits stays put instead of bouncing (a
+        // shelf of one album, a short page); only what overflows scrolls. Sheets
+        // presented below inherit both.
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         // An item, not a flag: SwiftUI keeps the prompt's view model while the sheet animates out.
         .sheet(item: Binding(
             get: { navigator.loginPrompt },
@@ -50,6 +56,8 @@ public struct RootView: View {
         )) { prompt in
             LoginPromptView(viewModel: prompt)
                 .presentationDragIndicator(.visible)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         }
     }
 }

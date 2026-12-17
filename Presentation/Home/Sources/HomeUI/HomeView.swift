@@ -53,15 +53,16 @@ public struct HomeView: View {
                                     onSelect: { viewModel.send(action: .openAlbum(id: $0.id)) },
                                     onSeeAll: { viewModel.send(action: .seeAll(section: section.name)) }
                                 )
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                             }
                         }
                         .padding(.bottom, Spacing.lg)
                     }
                 }
                 .meshBackground()
+                // Pull to refresh needs the feed to bounce even when it fits the
+                // screen; everywhere else content that fits stays put.
+                .scrollBounceBehavior(.always, axes: .vertical)
                 .refreshable {
                     viewModel.send(action: .refresh)
                     // `.refreshable` wants to await: wait for Core, so the spinner stays until the feed is back.

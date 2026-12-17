@@ -27,6 +27,19 @@ public struct AccountView: View {
 
     private var state: AccountViewModel.State { viewModel.state }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var isWide = false
+
+    /// Profile and favorites side by side only with room for both: a regular width
+    /// that is also wider than tall (iPhone Duo opened wide). A compact width, in
+    /// landscape too, keeps them in one readable column.
+    private var cardsSideBySide: Bool { isWide && horizontalSizeClass == .regular }
+
+    private var topCardsLayout: AnyLayout {
+        cardsSideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+                        : AnyLayout(VStackLayout(spacing: Spacing.md))
+    }
+
     private var displayName: String { AccountViewModel.displayName(of: state.profile) }
 
     private var initials: String { AccountViewModel.initials(of: state.profile) }
@@ -36,37 +49,37 @@ public struct AccountView: View {
             ScrollView {
                 GlassEffectContainer(spacing: Spacing.md) {
                     LazyVStack(spacing: Spacing.md) {
-                        profileCard
-                            .padding(.horizontal, Spacing.md)
-                            .padding(.top, Spacing.xs)
+                        // Profile and favorites side by side in a wide, regular window;
+                        // otherwise a readable column. The shelves below run full width.
+                        topCardsLayout {
+                            profileCard
 
-                        if state.hasLoaded {
-                            FavoritesSectionView(
-                                albums: state.favorites,
-                                canShare: state.canShareFavorites,
-                                selectedAlbum: Binding(get: { nil }, set: { album in
-                                    album.map { viewModel.send(action: .openAlbum(id: $0.id, section: .favorites)) }
-                                }),
-                                onManage: { viewModel.send(action: .manageFavorites(source: "empty_slot")) },
-                                onShare: { viewModel.send(action: .shareFavorites) }
-                            )
-                            .padding(Spacing.lg)
-                            .roundedMaterialBackground()
-                            .padding(.horizontal, Spacing.md)
+                            if state.hasLoaded {
+                                FavoritesSectionView(
+                                    albums: state.favorites,
+                                    canShare: state.canShareFavorites,
+                                    selectedAlbum: Binding(get: { nil }, set: { album in
+                                        album.map { viewModel.send(action: .openAlbum(id: $0.id, section: .favorites)) }
+                                    }),
+                                    onManage: { viewModel.send(action: .manageFavorites(source: "empty_slot")) },
+                                    onShare: { viewModel.send(action: .shareFavorites) }
+                                )
+                                .padding(Spacing.lg)
+                                .roundedMaterialBackground()
+                            }
                         }
+                        .padding(.horizontal, Spacing.md)
+                        .padding(.top, Spacing.xs)
+                        .readableContentWidth(cardsSideBySide ? nil : Size.readableContent)
 
                         if !state.recentlyListened.isEmpty {
                             section(.recentlyListened)
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                         }
 
                         if !state.rated.isEmpty {
                             section(.ratings)
-                                .padding(Spacing.lg)
-                                .roundedMaterialBackground()
-                                .padding(.horizontal, Spacing.md)
+                                .sectionChrome()
                         }
                     }
                     .padding(.bottom, Spacing.lg)
@@ -77,6 +90,7 @@ public struct AccountView: View {
                 }
             }
             .softScrollEdges()
+            .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
 
             if state.phase == .loading {
                 ProgressView()
@@ -84,6 +98,9 @@ public struct AccountView: View {
                     .scaleEffect(1.3)
             }
         }
+        // Pull to refresh needs the page to bounce even when it fits the screen;
+        // everywhere else content that fits stays put.
+        .scrollBounceBehavior(.always, axes: .vertical)
         .refreshable {
             viewModel.send(action: .refresh)
             // `.refreshable` wants to await: wait for Core, so the spinner stays until the account is back.

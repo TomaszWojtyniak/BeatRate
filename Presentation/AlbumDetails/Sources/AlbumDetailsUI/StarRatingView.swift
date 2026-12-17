@@ -44,8 +44,24 @@ struct StarRatingView: View {
     @State private var lastTappedStar: Int = -1
     @State private var lastTapTime: Date = .distantPast
     @State private var containerWidth: CGFloat = 0
+    @State private var availableWidth: CGFloat = 0
+
+    /// Shrinks the row to the width it is given (a half of iPhone Duo beside its
+    /// tab bar) instead of overflowing it. Taps still map through `containerWidth`,
+    /// which is measured before the scale.
+    private var fitScale: CGFloat {
+        FitScale.toFit(natural: containerWidth, available: availableWidth)
+    }
 
     var body: some View {
+        stars
+            .fixedSize()
+            .scaleEffect(fitScale, anchor: .leading)
+            .frame(minWidth: .zero, maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+    }
+
+    private var stars: some View {
         HStack(spacing: Spacing.xs) {
             ForEach(0..<maxRating, id: \.self) { index in
                 StarView(index: index, rating: rating)

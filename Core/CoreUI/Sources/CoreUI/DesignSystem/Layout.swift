@@ -28,11 +28,27 @@ public enum Size {
     public static let thumbnailLarge: CGFloat = 138
     /// 280 — AlbumDetails hero cover.
     public static let coverHero:      CGFloat = 280
+    /// 340 — AlbumDetails hero cover beside the title on a wide window.
+    public static let coverHeroLarge: CGFloat = 340
+    /// 140 — narrowest cover in a shelf on a regular width; sets how many columns fit.
+    public static let shelfItemMin:   CGFloat = 140
+    /// 40 — how much of the next cover a shelf shows at its trailing edge.
+    public static let shelfPeek:      CGFloat = 40
     /// 54 — Sign-In-with-Apple button height (Apple HIG).
     public static let signInButton:   CGFloat = 54
     /// 22 — Width of the leading numeric column in tracklist rows
     /// (track number + matching alignment slot for the expand/collapse label).
     public static let trackNumberColumn: CGFloat = 22
+    /// 680 — widest a single column of cards and text grows on a wide screen
+    /// (iPhone Duo opened, landscape). Use through `.readableContentWidth()`.
+    public static let readableContent: CGFloat = 680
+    /// 560 — narrowest compact window that `AdaptiveSplit` still shows as two
+    /// halves: wider than any iPhone in portrait and iPhone Duo's outer display
+    /// (466), narrower than a sheet on iPhone Duo opened tall.
+    public static let splitMinWidth:  CGFloat = 560
+    /// Widest the wordmark draws; its artwork would otherwise fill a wide window
+    /// and push the splash past the bottom edge.
+    public static let wordmark:       CGFloat = 360
 }
 
 /// Decorative halo / blurred-circle dimensions.
@@ -49,6 +65,15 @@ public enum Halo {
     public static let meshSecondary: CGFloat = 360
     /// 420 — Mesh background primary (honey) halo.
     public static let meshPrimary:   CGFloat = 420
+    /// 402 × 874 — the window the mesh halos were tuned on (a portrait iPhone).
+    /// A larger window scales them up so they still reach its edges.
+    public static let meshReference = CGSize(width: 402, height: 874)
+    /// −160 × −240 — where the primary halo's centre sits from the window's centre
+    /// in `meshReference`; other windows stretch it along each axis.
+    public static let meshPrimaryOffset = CGSize(width: -160, height: -240)
+    /// 160 × 280 — where the secondary halo's centre sits from the window's centre
+    /// in `meshReference`; other windows stretch it along each axis.
+    public static let meshSecondaryOffset = CGSize(width: 160, height: 280)
 }
 
 /// Blur radii for halos and decorative softening.

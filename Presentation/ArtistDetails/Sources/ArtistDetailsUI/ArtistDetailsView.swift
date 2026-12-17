@@ -37,7 +37,6 @@ public struct ArtistDetailsView: View {
             GlassEffectContainer(spacing: Spacing.md) {
                 LazyVStack(spacing: Spacing.md) {
                     ArtistHeaderView(artist: artist)
-                        .padding(.horizontal, Spacing.md)
 
                     ForEach(sections, id: \.kind) { section in
                         HomeSectionView(
@@ -46,9 +45,7 @@ public struct ArtistDetailsView: View {
                             onSelect: { viewModel.send(action: .openAlbum(id: $0.id, section: section.kind)) },
                             onSeeAll: { viewModel.send(action: .seeAll(section.kind)) }
                         )
-                        .padding(Spacing.lg)
-                        .roundedMaterialBackground()
-                        .padding(.horizontal, Spacing.md)
+                        .sectionChrome()
                     }
                 }
                 .padding(.bottom, Spacing.lg)

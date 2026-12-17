@@ -80,11 +80,11 @@ struct EditProfileView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: .accountCancel)) { viewModel.send(action: .cancel) }
+                    Button(String(localized: .accountCancel), systemImage: "xmark") { viewModel.send(action: .cancel) }
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .editProfileSave)) { save() }
+                    Button(String(localized: .editProfileSave), systemImage: "checkmark") { save() }
                         .disabled(!canSave)
                 }
             }

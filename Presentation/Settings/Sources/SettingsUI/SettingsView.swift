@@ -73,7 +73,7 @@ public struct SettingsView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .settingsDone)) { viewModel.send(action: .close) }
+                    Button(String(localized: .settingsDone), systemImage: "checkmark") { viewModel.send(action: .close) }
                 }
             }
         }
@@ -201,6 +201,10 @@ private struct DeleteAccountSheet: View {
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.lg)
+        .readableContentWidth()
+        // Laid out for a portrait iPhone: in landscape, or with an error or larger
+        // text, it scrolls instead of pushing the buttons off screen.
+        .scrollsWhenTooTall()
         .presentationDetents([.large])
         .interactiveDismissDisabled(state.isDeleting)
     }

@@ -20,8 +20,8 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `signInButton` 54 | `Layout.swift` |
-| **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360 | `Layout.swift` |
+| **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420, `meshReference` 402×874, `meshPrimaryOffset` −160×−240, `meshSecondaryOffset` 160×280 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
 | **Typography** | 23 roles — see below | `Typography.swift` |
@@ -29,6 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift` |
 
 ---
 
@@ -94,6 +95,12 @@ thumbnails, touch targets, and hero artwork.
 | `Size.thumbnailLarge` | 138 | HomeSection grid album thumbnail. |
 | `Size.coverHero` | 280 | AlbumDetails hero cover. |
 | `Size.signInButton` | 54 | Sign-In-with-Apple button height (Apple HIG). |
+| `Size.coverHeroLarge` | 340 | AlbumDetails cover beside the title on a tall, regular-width window. |
+| `Size.shelfItemMin` | 140 | Narrowest cover in a regular-width shelf or a "See all" grid; decides how many columns fit (`ShelfLayout`, `SectionAlbumsGridView`). |
+| `Size.shelfPeek` | 40 | How much of the next cover a shelf shows at its edge. |
+| `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
+| `Size.splitMinWidth` | 560 | Narrowest compact window (a sheet on iPhone Duo opened tall) that `AdaptiveSplit` shows as two halves rather than the iPhone layout. |
+| `Size.wordmark` | 360 | Widest `WordmarkView` draws (splash), so a wide window doesn't push the splash past its bottom edge. |
 
 ## Halo
 
@@ -108,6 +115,9 @@ radius — see below.
 | `Halo.large` | 320 | Splash screen halo behind logomark. |
 | `Halo.meshSecondary` | 360 | Mesh background secondary (blue) halo. |
 | `Halo.meshPrimary` | 420 | Mesh background primary (honey) halo. |
+| `Halo.meshReference` | 402 × 874 | The window the mesh halos were tuned on (a portrait iPhone). `.meshBackground()` grows the halos and stretches their offsets from it. |
+| `Halo.meshPrimaryOffset` | −160 × −240 | Primary halo's centre from the window's centre in `meshReference`; stretched along each axis. |
+| `Halo.meshSecondaryOffset` | 160 × 280 | Secondary halo's centre from the window's centre in `meshReference`; stretched along each axis. |
 
 ## Blur
 
@@ -118,9 +128,10 @@ radius — see below.
 | `Blur.haloMedium` | 40 | Splash / Account halo blur. |
 | `Blur.meshStandard` | 80 | Mesh background halo blur. |
 
-Halo / mesh **offsets** (e.g. `offset(x: -160, y: -240)`) stay as raw numbers —
-2D positioning of decorative elements is per-screen tuning, not a reusable
-vocabulary entry.
+The mesh halos' **offsets** are tokens because `.meshBackground()` stretches
+them with the window. Any other halo offset (e.g. Account's `.offset(y: -80)`)
+stays a raw number: 2D positioning of a decorative element on one screen is
+per-screen tuning, not a reusable vocabulary entry.
 
 ---
 
@@ -204,7 +215,7 @@ Apply via `.appShadow(_:)`. Six tiers across three roles; do **not** hand-roll
 `.shadow(color:radius:x:y:)`.
 
 ```swift
-.appShadow(.medium)         // standard card depth
+.appShadow(.medium)         // a raised tile that is not glass
 .appShadow(.high)           // hero artwork
 .appShadow(.accentGlow)     // honey CTA glow
 .appShadow(.destructive)    // red logout
@@ -213,7 +224,7 @@ Apply via `.appShadow(_:)`. Six tiers across three roles; do **not** hand-roll
 | Tier | Use |
 |---|---|
 | `.low` | Search rows, chips, album thumbnails (subtle 1-layer). |
-| `.medium` | Cards, raised tiles, all material backgrounds (2-layer ambient + crisp). |
+| `.medium` | Raised tiles that are not glass (2-layer ambient + crisp). Glass cards carry no shadow. |
 | `.high` | Hero artwork, large featured surfaces (heavy 2-layer). |
 | `.accentGlow` | Honey-tinted lift for primary CTAs (Edit profile pill, Rate star chip, avatar ring). |
 | `.accentLift` | Large honey lift on dark backgrounds (splash/login logomark, home Hero card). |
@@ -282,7 +293,7 @@ variants via `UIColor`'s dynamic provider.
 
 ### `.roundedMaterialBackground(hi:)` — the universal section card
 
-Liquid Glass (iOS 26) backdrop with an outer drop shadow. Use this whenever
+Liquid Glass (iOS 26) backdrop, with no drop shadow. Use this whenever
 content needs to sit in a "card" — section containers, stat tiles, profile
 cards, anything that should feel like a raised surface.
 
@@ -296,8 +307,9 @@ content
 Pass `hi: true` to add a faint honey tint for hero/profile tiles (currently
 unused — most tiles use plain glass).
 
-The internal shadow is always `.appShadow(.medium)` — do not stack a separate
-shadow on top.
+Glass draws its own edge and depth, so the card has no shadow — do not add one.
+A drop shadow under glass reads as a grey smudge on the light mesh, and a wide
+one spreads far on a large screen (iPhone Duo).
 
 ### `.meshBackground()` — page backdrop with halos
 
@@ -332,6 +344,68 @@ renderer batch glass passes.
 ```swift
 GlassEffectContainer(spacing: Spacing.md) {
     LazyVStack(spacing: Spacing.md) { … }
+}
+```
+
+## Resizing — iPhone Duo, landscape, any window size
+
+The window can be any size: the compact outer display of iPhone Duo, its large
+inner display (opened tall or wide, partially folded), landscape on any iPhone.
+Lay screens out for the space they get, never for a device.
+
+- **Wide window, one column** → `.readableContentWidth()` on the column (inside
+  the `ScrollView`, outside the cards). Cards stop at `Size.readableContent` and
+  centre; nothing changes on a compact width.
+- **Fills a portrait iPhone** (hero + `Spacer`s, no scroll) → `.scrollsWhenTooTall()`
+  on the whole content, so it scrolls in a short window and stays as is otherwise.
+- **Two columns when there's room** → a regular width that is also wider than
+  tall (`@Environment(\.horizontalSizeClass)` plus the shape read with
+  `.onGeometryChange`), never the device, screen size or orientation. A compact
+  width stays one scrolling column even in landscape (iPhone, iPhone Duo closed
+  as a tent): two columns there squeeze the cards under the vertical tab bar. Put the columns in a
+  `FoldArrangement` (iOS 27.1+, an `HStack` before that): it places them side by
+  side or stacked by the shape of the window, splits the screen rather than the
+  safe area so each half stays clear of the fold, and hands each half the safe
+  area it overlaps. Each column scrolls on its own and clips, so stacked halves
+  never draw into each other.
+- **A screen of two parts that fills a portrait iPhone** (onboarding, login, guest)
+  → `AdaptiveSplit { compact } primary: { … } secondary: { … }`. Compact and tall:
+  `compact` as is, unless the window is at least `Size.splitMinWidth` wide (a sheet
+  on iPhone Duo opened tall), which gets one centred block. Wide: the two parts side
+  by side. Regular (iOS 27.1+): the two parts in a `FoldArrangement`, side by side
+  when wide and one above the other, split at the fold, when tall (the laptop pose).
+  A compact window that the fold crosses (that sheet, partially folded) puts the
+  two parts on either side of the fold.
+- **Controls or a title that must stay off the fold** in a view you lay out
+  yourself → read `GeometryProxy.reservedRegions(kind: .division)` (iOS 27.1+) and
+  keep the content on one side, as `AdaptiveSplit` does (`FoldSplit`). A scrolling
+  column may run across the fold.
+- **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
+  Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
+  scrolls on to the screen's edge (`.scrollClipDisabled()`).
+- **Grid of covers** ("See all") → `GridItem(.adaptive(minimum: Size.shelfItemMin))`,
+  never a fixed column count: two columns on an iPhone, more on a large screen,
+  with covers the size of a shelf's.
+- **Page backdrop** → `.meshBackground()` grows its halos with the window
+  (`Halo.meshReference`) and stretches their offsets along each axis on its own,
+  so a large or landscape screen is tinted to its corners.
+- **A cover or row that has to fit its column** → `CoverSize.hero(inColumn:)` /
+  `CoverSize.besideTitle(inColumn:)` for an album cover, `FitScale.toFit(natural:available:)`
+  to shrink a fixed-width row (the stars) rather than clip it. Measure the column with
+  `.onGeometryChange`; both fall back to the full size until it is measured.
+- **Scroll indicators and bounce** are set app-wide on `RootView`:
+  `.scrollIndicators(.hidden)` and `.scrollBounceBehavior(.basedOnSize)` on both
+  axes, so content that fits the screen doesn't move. Don't turn either back on in
+  a screen; the one exception is a vertical `.always` where `.refreshable` needs
+  to be pulled (Home, Account).
+- **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
+  iPhone Duo can show bars vertically, and an item without an icon is left out there.
+
+```swift
+ScrollView {
+    VStack(spacing: Spacing.md) { … }
+        .padding(.horizontal, Spacing.md)
+        .readableContentWidth()
 }
 ```
 
@@ -528,15 +602,15 @@ If you find yourself writing any of these, stop and pick a token instead.
 | `.frame(width: 138, height: 138)` | `.frame(width: Size.thumbnailLarge, height: Size.thumbnailLarge)` |
 | `lineWidth: 0.5` | `lineWidth: Stroke.hairline` |
 | `.font(.system(.subheadline, weight: .semibold))` | `.textStyle(.bodyEmphasis)` |
-| `.shadow(color: .black.opacity(0.18), radius: 14, …)` | `.appShadow(.medium)` |
+| `.shadow(color: .black.opacity(0.10), radius: 8, …)` | `.appShadow(.medium)` |
 | `.easeInOut(duration: 0.2)` | `AppAnimation.quick` |
 | `Task.sleep(nanoseconds: 1_400_000_000)` | `Task.sleep(for: .seconds(1.4))` |
 | `.background(Color(red: 0.5, green: 0.4, …))` | `.background(Color.accentPrimaryTint)` (or define a token) |
 | `.foregroundStyle(.gray)` | `.foregroundStyle(Color.secondaryText)` |
 | Chained `.foregroundStyle` after `.textStyle` | `.textStyle(.role, color: ...)` |
 
-When a value genuinely **doesn't** belong to the system (e.g. mesh halo
-positions, gradient tuning stops, icon glyph sizes inside chips), keep it as a
+When a value genuinely **doesn't** belong to the system (e.g. one screen's halo
+position, gradient tuning stops, icon glyph sizes inside chips), keep it as a
 raw number locally — but be honest with yourself: most magic numbers belong in
 the system.
 

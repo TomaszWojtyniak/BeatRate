@@ -19,6 +19,15 @@ public struct MusicPlayerPickerView: View {
 
     private var isOnboarding: Bool { viewModel.state.mode == .onboarding }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var windowHeight: CGFloat = 0
+    @State private var isWide = false
+
+    private var cardsLayout: AnyLayout {
+        isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+               : AnyLayout(VStackLayout(spacing: Spacing.md))
+    }
+
     public var body: some View {
         ZStack {
             OnboardingPickerBackground(isOnboarding: isOnboarding)
@@ -28,7 +37,9 @@ public struct MusicPlayerPickerView: View {
                     OnboardingPickerHeader(isOnboarding: isOnboarding)
 
                     GlassEffectContainer(spacing: Spacing.md) {
-                        VStack(spacing: Spacing.md) {
+                        // Side by side when the window is wide, so the cards use the
+                        // width without stretching their text.
+                        cardsLayout {
                             ForEach(MusicPlayer.allCases, id: \.self) { player in
                                 OnboardingPlayerCard(
                                     player: player,
@@ -63,6 +74,15 @@ public struct MusicPlayerPickerView: View {
                 }
                 .padding(.horizontal, Spacing.lg)
                 .padding(.top, Spacing.xl)
+                .readableContentWidth()
+                // A regular width centres the picker in the window instead of
+                // leaving it at the top of a large, empty screen.
+                .frame(minHeight: horizontalSizeClass == .regular ? windowHeight : nil)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                windowHeight = $0.height
+                isWide = $0.width > $0.height
             }
             .softScrollEdges()
         }

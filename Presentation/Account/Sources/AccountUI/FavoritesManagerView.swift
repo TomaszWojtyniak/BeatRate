@@ -36,10 +36,10 @@ struct FavoritesManagerView: View {
                         prompt: String(localized: .favoritesManagerSearchPrompt))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: .accountCancel)) { viewModel.send(action: .cancel) }
+                    Button(String(localized: .accountCancel), systemImage: "xmark") { viewModel.send(action: .cancel) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: .accountDone)) { viewModel.send(action: .save) }
+                    Button(String(localized: .accountDone), systemImage: "checkmark") { viewModel.send(action: .save) }
                 }
             }
         }

@@ -49,23 +49,55 @@ public struct LoginPromptView: View {
     }
 
     public var body: some View {
+        AdaptiveSplit {
+            VStack(spacing: 0) {
+                header
+                    .padding(.top, headerTopInset)
+                Spacer(minLength: Spacing.xl)
+                actions
+            }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.bottom, Spacing.lg)
+            .readableContentWidth()
+            .scrollsWhenTooTall()
+        } primary: {
+            header
+        } secondary: {
+            actions
+        }
+        .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
+                                         set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
+                    title: viewModel.state.failure?.title ?? "",
+                    message: viewModel.state.failure?.message ?? "")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.backgroundGradient)
+        .presentationDetents([.large])
+    }
+
+    private var header: some View {
         VStack(spacing: 0) {
             WordmarkView()
-                .padding(.top, headerTopInset)
+                .frame(maxWidth: Size.wordmark)
 
+            // Wraps rather than truncates when a short window measures it.
             Text(title)
                 .textStyle(.title, color: .primaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Spacing.lg)
 
             Text(subtitle)
                 .textStyle(.body, color: .secondaryTextOnDark)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Spacing.md)
                 .padding(.top, Spacing.sm)
+        }
+    }
 
-            Spacer(minLength: Spacing.xl)
-
+    @ViewBuilder
+    private var actions: some View {
+        VStack(spacing: 0) {
             if viewModel.state.isSigningIn {
                 VStack(spacing: Spacing.md) {
                     ProgressView()
@@ -94,15 +126,6 @@ public struct LoginPromptView: View {
             .buttonStyle(.plain)
             .padding(.top, Spacing.xs)
         }
-        .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
-                                         set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
-                    title: viewModel.state.failure?.title ?? "",
-                    message: viewModel.state.failure?.message ?? "")
-        .padding(.horizontal, Spacing.lg)
-        .padding(.bottom, Spacing.lg)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.backgroundGradient)
-        .presentationDetents([.large])
     }
 
     private var signInButton: some View {
