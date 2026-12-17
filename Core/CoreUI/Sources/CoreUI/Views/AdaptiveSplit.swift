@@ -14,7 +14,9 @@ import SwiftUI
 /// is compact but far wider than an iPhone). On iOS 27.1+ in a regular width the
 /// halves sit in a `FoldArrangement`, which keeps each on its own side of the fold
 /// of a partially folded iPhone Duo (book and laptop poses). A compact tall window
-/// (a sheet on iPhone Duo opened tall) shows the halves as one centred block.
+/// (a sheet on iPhone Duo opened tall) shows the halves as one centred block, and a
+/// compact window that the fold crosses (that sheet partially folded) puts the halves
+/// on either side of the fold.
 public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var size: CGSize = .zero
@@ -56,16 +58,64 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
                     }
                 }
             case .sideBySide:
-                HStack(spacing: .zero) {
+                aroundFold(HStack(spacing: .zero) {
                     pane(primary, anchor: .center)
                     pane(secondary, anchor: .center)
-                }
+                })
             case .centred:
                 // One centred block: the halves hug each other.
-                pane(VStack(spacing: Spacing.xl) { primary; secondary }, anchor: .center)
+                aroundFold(pane(VStack(spacing: Spacing.xl) { primary; secondary }, anchor: .center))
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+    }
+
+    /// `layout` as it is, unless the fold of a partially folded iPhone Duo crosses
+    /// this compact window (a sheet on the inner display): then the halves sit on
+    /// either side of the fold, as `FoldArrangement` places them in a regular width,
+    /// so no title or button lands on the crease. A compact `ArrangementView` shows
+    /// only its primary view, so the fold is read here instead.
+    @ViewBuilder
+    private func aroundFold(_ layout: some View) -> some View {
+        if #available(iOS 27.1, *) {
+            GeometryReader { proxy in
+                let divisions = proxy.reservedRegions(kind: .division).map(\.frame)
+                if let split = FoldSplit.around(divisions, in: proxy.size) {
+                    panes(around: split)
+                } else {
+                    layout
+                }
+            }
+        } else {
+            layout
+        }
+    }
+
+    /// The halves on either side of the fold, with the fold itself kept clear: side
+    /// by side when it runs from top to bottom (book), one above the other, hugging
+    /// it, when it runs across (laptop).
+    @ViewBuilder
+    private func panes(around split: FoldSplit) -> some View {
+        switch split.arrangement {
+        case .sideBySide:
+            HStack(spacing: .zero) {
+                pane(primary, anchor: .center)
+                    .frame(width: split.first)
+                Color.clear
+                    .frame(width: split.gap)
+                pane(secondary, anchor: .center)
+                    .frame(width: split.second)
+            }
+        case .stacked:
+            VStack(spacing: .zero) {
+                pane(primary, anchor: .bottom)
+                    .frame(height: split.first)
+                Color.clear
+                    .frame(height: split.gap)
+                pane(secondary, anchor: .top)
+                    .frame(height: split.second)
+            }
+        }
     }
 
     /// One half. It scrolls when its content is taller than the half (laptop pose,
@@ -113,6 +163,42 @@ enum AdaptiveSplitLayout: Equatable {
         if isWide { return .sideBySide }
         if size.width >= Size.splitMinWidth { return .centred }
         return .compact
+    }
+}
+
+/// How a view splits around a division (the fold of a partially folded iPhone Duo),
+/// in the view's own coordinates.
+struct FoldSplit: Equatable {
+    enum Arrangement: Equatable {
+        /// The fold runs from top to bottom (book pose): panes side by side.
+        case sideBySide
+        /// The fold runs across (laptop pose): one pane above the other.
+        case stacked
+    }
+
+    let arrangement: Arrangement
+    /// The leading or top pane's width or height.
+    let first: CGFloat
+    /// The fold's thickness, margins included, kept clear of content.
+    let gap: CGFloat
+    /// The trailing or bottom pane's width or height.
+    let second: CGFloat
+
+    /// The split around the first division that crosses a view of `size`, or nil
+    /// when none does. A division only touching an edge of the view, or leaving a
+    /// side thinner than a touch target, splits nothing: the view sits on one side
+    /// of the fold.
+    static func around(_ divisions: [CGRect], in size: CGSize) -> FoldSplit? {
+        for division in divisions {
+            let runsDown = division.height > division.width
+            let length = runsDown ? size.width : size.height
+            let start = min(max(runsDown ? division.minX : division.minY, .zero), length)
+            let end = min(max(runsDown ? division.maxX : division.maxY, .zero), length)
+            guard start >= Size.touchTarget, length - end >= Size.touchTarget else { continue }
+            return FoldSplit(arrangement: runsDown ? .sideBySide : .stacked,
+                             first: start, gap: end - start, second: length - end)
+        }
+        return nil
     }
 }
 

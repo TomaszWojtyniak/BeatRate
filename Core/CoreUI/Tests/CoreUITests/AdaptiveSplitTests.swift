@@ -74,3 +74,45 @@ struct PaneSafeAreaTests {
         #expect(PaneSafeArea.insets(pane: pane, safeFrame: safeFrame) == EdgeInsets())
     }
 }
+
+@MainActor
+struct FoldSplitTests {
+
+    @Test func `a window the fold doesn't cross keeps its layout`() {
+        #expect(FoldSplit.around([], in: CGSize(width: 600, height: 900)) == nil)
+    }
+
+    @Test func `a fold across a tall window puts one half above it and one below`() {
+        let fold = CGRect(x: -40, y: 430, width: 700, height: 40)
+
+        let split = FoldSplit.around([fold], in: CGSize(width: 600, height: 900))
+
+        #expect(split == FoldSplit(arrangement: .stacked, first: 430, gap: 40, second: 430))
+    }
+
+    @Test func `a fold from top to bottom puts the halves side by side around it`() {
+        let fold = CGRect(x: 430, y: -20, width: 40, height: 640)
+
+        let split = FoldSplit.around([fold], in: CGSize(width: 900, height: 600))
+
+        #expect(split == FoldSplit(arrangement: .sideBySide, first: 430, gap: 40, second: 430))
+    }
+
+    @Test(arguments: [
+        CGRect(x: 0, y: 380, width: 600, height: 40),
+        CGRect(x: 0, y: -30, width: 600, height: 40),
+        CGRect(x: 0, y: 20, width: 600, height: 40)
+    ])
+    func `a fold at or near the window's edge splits nothing`(fold: CGRect) {
+        #expect(FoldSplit.around([fold], in: CGSize(width: 600, height: 400)) == nil)
+    }
+
+    @Test func `the first fold that crosses the window decides the split`() {
+        let atEdge = CGRect(x: 0, y: -30, width: 600, height: 40)
+        let across = CGRect(x: 0, y: 200, width: 600, height: 40)
+
+        let split = FoldSplit.around([atEdge, across], in: CGSize(width: 600, height: 500))
+
+        #expect(split == FoldSplit(arrangement: .stacked, first: 200, gap: 40, second: 260))
+    }
+}

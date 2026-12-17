@@ -374,6 +374,12 @@ Lay screens out for the space they get, never for a device.
   on iPhone Duo opened tall), which gets one centred block. Wide: the two parts side
   by side. Regular (iOS 27.1+): the two parts in a `FoldArrangement`, side by side
   when wide and one above the other, split at the fold, when tall (the laptop pose).
+  A compact window that the fold crosses (that sheet, partially folded) puts the
+  two parts on either side of the fold.
+- **Controls or a title that must stay off the fold** in a view you lay out
+  yourself → read `GeometryProxy.reservedRegions(kind: .division)` (iOS 27.1+) and
+  keep the content on one side, as `AdaptiveSplit` does (`FoldSplit`). A scrolling
+  column may run across the fold.
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
   scrolls on to the screen's edge (`.scrollClipDisabled()`).
