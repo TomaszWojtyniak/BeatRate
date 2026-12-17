@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 15/06/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Models
 import CoreUI
@@ -16,10 +16,10 @@ import CoreUI
 struct ArtistHeaderView: View {
 
     let artist: AppleMusicArtistData
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isRegularWidth) private var isRegularWidth
 
     var body: some View {
-        if horizontalSizeClass == .regular {
+        if isRegularWidth {
             HStack(spacing: Spacing.lg) {
                 photo
                 name

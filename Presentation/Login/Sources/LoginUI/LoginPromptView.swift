@@ -3,7 +3,7 @@
 //  Login
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import AuthenticationServices
 import CoreApp

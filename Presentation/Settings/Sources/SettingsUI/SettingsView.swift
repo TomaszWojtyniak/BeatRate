@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 23/05/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import AuthenticationServices
 import CoreApp

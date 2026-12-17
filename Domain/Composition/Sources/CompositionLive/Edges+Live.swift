@@ -3,7 +3,7 @@
 //  CompositionLive
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AnalyticsFirebase
 import Composition
 import CoreApp

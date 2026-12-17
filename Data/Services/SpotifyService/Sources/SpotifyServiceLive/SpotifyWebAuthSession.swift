@@ -5,12 +5,16 @@
 //  Created by Tomasz Wojtyniak on 10/06/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import Foundation
 import AuthenticationServices
 import Analytics
 import SpotifyService
+#if os(macOS)
+import AppKit
+#else
 import UIKit
+#endif
 
 /// Drives the ASWebAuthenticationSession OAuth sheet on the main actor and keeps
 /// the session alive for the duration of the flow — the system does not retain it.
@@ -30,12 +34,17 @@ public final class SpotifyWebAuthSession: NSObject, ASWebAuthenticationPresentat
     /// Nil when there is no window scene to present on. A factory rather than a
     /// failable `init?()`, which cannot override `NSObject.init()`.
     public static func make() -> SpotifyWebAuthSession? {
+        #if os(macOS)
+        guard let window = NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first else { return nil }
+        return SpotifyWebAuthSession(anchor: window)
+        #else
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
             return nil
         }
         let window = scene.windows.first(where: \.isKeyWindow) ?? ASPresentationAnchor(windowScene: scene)
         return SpotifyWebAuthSession(anchor: window)
+        #endif
     }
 
     private init(anchor: ASPresentationAnchor) {

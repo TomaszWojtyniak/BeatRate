@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 30/06/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import Analytics
 import OSLog
 import MusicKit

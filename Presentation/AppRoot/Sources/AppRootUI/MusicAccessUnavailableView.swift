@@ -3,11 +3,10 @@
 //  AppRootUI
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AppRoot
 import CoreUI
 import SwiftUI
-import UIKit
 
 /// Home and Search without Apple Music access: why, and the way to Settings.
 /// Account stays open so logout and account deletion are always reachable (App Review 5.1.1(v)).
@@ -25,7 +24,7 @@ struct MusicAccessUnavailableView: View {
         } actions: {
             Button(String(localized: .musicAccessOpenSettings)) {
                 tabs.send(action: .openSystemSettings)
-                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                guard let url = URL.appSettings else { return }
                 openURL(url)
             }
             .buttonStyle(.borderedProminent)

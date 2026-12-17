@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 30/06/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Settings
 import SettingsUI
@@ -27,13 +27,13 @@ public struct AccountView: View {
 
     private var state: AccountViewModel.State { viewModel.state }
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isRegularWidth) private var isRegularWidth
     @State private var isWide = false
 
     /// Profile and favorites side by side only with room for both: a regular width
     /// that is also wider than tall (iPhone Duo opened wide). A compact width, in
     /// landscape too, keeps them in one readable column.
-    private var cardsSideBySide: Bool { isWide && horizontalSizeClass == .regular }
+    private var cardsSideBySide: Bool { isWide && isRegularWidth }
 
     private var topCardsLayout: AnyLayout {
         cardsSideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))

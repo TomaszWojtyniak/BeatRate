@@ -9,7 +9,7 @@ let package = Package(
     products: [
         // The player picker as a view model: builds and tests on macOS, drives the CLI.
         .library(name: "Onboarding", targets: ["Onboarding"]),
-        // The SwiftUI views (picker, Apple Music explainer); every file sits in `#if os(iOS)`.
+        // The SwiftUI views (picker, Apple Music explainer); every file sits in `#if !LOGIC_ONLY`, so `./test` leaves them out.
         .library(name: "OnboardingUI", targets: ["OnboardingUI"]),
     ],
     dependencies: [
@@ -30,7 +30,7 @@ let package = Package(
             name: "OnboardingUI",
             dependencies: [
                 "Onboarding",
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "CoreUI", package: "CoreUI"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

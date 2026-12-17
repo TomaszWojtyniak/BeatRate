@@ -3,7 +3,7 @@
 //  MusicKitServiceLive
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import MusicKit
 import MusicKitService
 

@@ -9,7 +9,7 @@ let package = Package(
     products: [
         // The sign-in prompt as a view model: builds and tests on macOS, drives the CLI.
         .library(name: "Login", targets: ["Login"]),
-        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        // The SwiftUI views; every file sits in `#if !LOGIC_ONLY`, so `./test` leaves them out.
         .library(name: "LoginUI", targets: ["LoginUI"]),
     ],
     dependencies: [
@@ -30,7 +30,7 @@ let package = Package(
             name: "LoginUI",
             dependencies: [
                 "Login",
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "CoreUI", package: "CoreUI"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

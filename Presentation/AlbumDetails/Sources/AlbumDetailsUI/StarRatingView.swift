@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 31/07/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AlbumDetails
 import SwiftUI
 import Models

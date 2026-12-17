@@ -3,7 +3,7 @@
 //  AppRootUI
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AppRoot
 import CoreApp
 import LoginUI

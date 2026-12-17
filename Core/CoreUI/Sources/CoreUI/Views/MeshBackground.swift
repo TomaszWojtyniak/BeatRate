@@ -30,7 +30,11 @@ public struct MeshBackground: View {
             let offsets = Self.haloOffsets(for: proxy.size)
             ZStack {
                 // Base color follows system light/dark
+                #if os(macOS)
+                Color(nsColor: .windowBackgroundColor)
+                #else
                 Color(uiColor: .systemBackground)
+                #endif
 
                 // Primary halo — top-left
                 Circle()

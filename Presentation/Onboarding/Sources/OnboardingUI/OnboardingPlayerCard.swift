@@ -3,7 +3,7 @@
 //  Onboarding
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Models
 import CoreUI

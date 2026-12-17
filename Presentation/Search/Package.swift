@@ -9,7 +9,7 @@ let package = Package(
     products: [
         // Search as a view model: builds and tests on macOS, drives the CLI.
         .library(name: "Search", targets: ["Search"]),
-        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        // The SwiftUI views; every file sits in `#if !LOGIC_ONLY`, so `./test` leaves them out.
         .library(name: "SearchUI", targets: ["SearchUI"]),
     ],
     dependencies: [
@@ -29,7 +29,7 @@ let package = Package(
             name: "SearchUI",
             dependencies: [
                 "Search",
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "CoreUI", package: "CoreUI"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

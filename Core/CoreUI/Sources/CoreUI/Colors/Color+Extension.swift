@@ -6,6 +6,19 @@
 //
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+
+private func dynamicColor(light: NSColor, dark: NSColor) -> Color {
+    Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+    })
+}
+
+private func rgb(_ r: Int, _ g: Int, _ b: Int, _ a: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat(r)/255, green: CGFloat(g)/255, blue: CGFloat(b)/255, alpha: a)
+}
+#else
 import UIKit
 
 private func dynamicColor(light: UIColor, dark: UIColor) -> Color {
@@ -17,6 +30,7 @@ private func dynamicColor(light: UIColor, dark: UIColor) -> Color {
 private func rgb(_ r: Int, _ g: Int, _ b: Int, _ a: CGFloat = 1) -> UIColor {
     UIColor(red: CGFloat(r)/255, green: CGFloat(g)/255, blue: CGFloat(b)/255, alpha: a)
 }
+#endif
 
 public extension Color {
 

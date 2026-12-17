@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 09/01/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Account
 import Models

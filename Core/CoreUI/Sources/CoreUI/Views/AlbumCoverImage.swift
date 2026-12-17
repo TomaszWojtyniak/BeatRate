@@ -6,7 +6,11 @@
 //
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
 import UIKit
+#endif
 
 /// Remote album artwork with the standard music-note placeholder.
 public struct AlbumCoverImage: View {
@@ -54,9 +58,14 @@ public struct AlbumCoverImage: View {
         guard image == nil, let url else { return }
         // URLSession.shared goes through the shared URLCache, so a retry
         // after scrolling back is usually served from cache.
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let uiImage = UIImage(data: data) else { return }
+        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
+        #if os(macOS)
+        guard let nsImage = NSImage(data: data) else { return }
+        image = Image(nsImage: nsImage)
+        #else
+        guard let uiImage = UIImage(data: data) else { return }
         image = Image(uiImage: uiImage)
+        #endif
         loadedUrl = url
     }
 }

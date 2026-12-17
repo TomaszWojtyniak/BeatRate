@@ -5,7 +5,7 @@
 //  Created by Claude on 22/07/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Account
 import Models
@@ -20,7 +20,7 @@ struct FavoritesShareView: View {
     private var name: String { viewModel.state.name }
     private var albums: [AlbumModel] { viewModel.state.albums }
     @State private var resolved: [ResolvedFavorite] = []
-    @State private var renderedImage: UIImage?
+    @State private var renderedImage: PlatformImage?
 
     var body: some View {
         ZStack {
@@ -71,7 +71,7 @@ struct FavoritesShareView: View {
     @ViewBuilder
     private var shareButton: some View {
         if let renderedImage {
-            let shareImage = Image(uiImage: renderedImage)
+            let shareImage = Image(platformImage: renderedImage)
             ShareLink(
                 item: shareImage,
                 preview: SharePreview(String(localized: .favoritesCardTitle), image: shareImage)
@@ -120,17 +120,21 @@ struct FavoritesShareView: View {
         return out
     }
 
-    private func loadImage(_ url: URL?) async -> UIImage? {
+    private func loadImage(_ url: URL?) async -> PlatformImage? {
         guard let url else { return nil }
         guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-        return UIImage(data: data)
+        return PlatformImage(data: data)
     }
 
     @MainActor
-    private func render() -> UIImage? {
+    private func render() -> PlatformImage? {
         let renderer = ImageRenderer(content: FavoritesShareCard(name: name, albums: resolved))
         renderer.scale = 3
+        #if os(macOS)
+        return renderer.nsImage
+        #else
         return renderer.uiImage
+        #endif
     }
 }
 #endif

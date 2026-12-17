@@ -9,7 +9,7 @@ let package = Package(
     products: [
         // The album screen as a view model: builds and tests on macOS, drives the CLI.
         .library(name: "AlbumDetails", targets: ["AlbumDetails"]),
-        // The SwiftUI views; every file sits in `#if os(iOS)`.
+        // The SwiftUI views; every file sits in `#if !LOGIC_ONLY`, so `./test` leaves them out.
         .library(name: "AlbumDetailsUI", targets: ["AlbumDetailsUI"]),
     ],
     dependencies: [
@@ -30,7 +30,7 @@ let package = Package(
             name: "AlbumDetailsUI",
             dependencies: [
                 "AlbumDetails",
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "CoreUI", package: "CoreUI"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
