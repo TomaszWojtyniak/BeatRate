@@ -91,6 +91,7 @@ public struct SettingsView: View {
         .sheet(isPresented: presenter.binding(.deleteAccount, over: .settings)) {
             if let deletion = presenter.model(.deleteAccount) as? DeleteAccountViewModel {
                 DeleteAccountSheet(viewModel: deletion)
+                    .sheetSizing()
             }
         }
     }

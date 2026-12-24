@@ -124,11 +124,13 @@ public struct AccountView: View {
         .sheet(isPresented: presenter.binding(.favoritesManager)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
                 FavoritesManagerView(viewModel: manager)
+                    .sheetSizing()
             }
         }
         .fullScreenCover(isPresented: presenter.binding(.favoritesShare)) {
             if let share = presenter.model(.favoritesShare) as? FavoritesShareViewModel {
                 FavoritesShareView(viewModel: share)
+                    .sheetSizing()
             }
         }
         .sheet(isPresented: presenter.binding(.editProfile)) {

@@ -63,6 +63,20 @@ public extension EnvironmentValues {
     var isCompactHeight: Bool { verticalSizeClass == .compact }
 }
 
+public extension View {
+    /// On the root of every sheet's content. A Mac sheet otherwise takes its content's
+    /// ideal height, which for a list or a scroll view is next to nothing (Settings
+    /// showed only its Done button); `.form` gives it a form's size instead. iOS
+    /// keeps its own sizing.
+    func sheetSizing() -> some View {
+        #if os(macOS)
+        presentationSizing(.form)
+        #else
+        self
+        #endif
+    }
+}
+
 #if !os(macOS)
 
 public typealias PlatformImage = UIImage

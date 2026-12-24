@@ -100,6 +100,7 @@ struct EditProfileView: View {
         .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
                 FavoritesManagerView(viewModel: manager)
+                    .sheetSizing()
             }
         }
     }

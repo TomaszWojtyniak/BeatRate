@@ -6,6 +6,7 @@
 #if !LOGIC_ONLY
 import AppRoot
 import CoreApp
+import CoreUI
 import LoginUI
 import OnboardingUI
 import SplashUI
@@ -43,6 +44,9 @@ public struct RootView: View {
             }
         }
         .animation(.default, value: navigator.state.phase)
+        #if os(macOS)
+        .frame(minWidth: Size.windowMin.width, minHeight: Size.windowMin.height)
+        #endif
         // No scroll bars anywhere: on iPhone Duo's large screen they showed at the
         // edge of every column. Content that fits stays put instead of bouncing (a
         // shelf of one album, a short page); only what overflows scrolls. Sheets
@@ -56,6 +60,7 @@ public struct RootView: View {
         )) { prompt in
             LoginPromptView(viewModel: prompt)
                 .presentationDragIndicator(.visible)
+                .sheetSizing()
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         }

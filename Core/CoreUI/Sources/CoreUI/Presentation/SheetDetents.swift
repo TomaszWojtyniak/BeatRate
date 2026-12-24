@@ -30,5 +30,6 @@ public extension View {
                        overRegularWidth isRegularWidth: Bool) -> some View {
         presentationDetents(SheetDetents.detents(compact, overRegularWidth: isRegularWidth))
             .presentationBackground(Color.backgroundColor)
+            .sheetSizing()
     }
 }
