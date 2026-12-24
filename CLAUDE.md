@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 BeatRate is a Swift iOS music discovery app built with SwiftUI and Clean Architecture. The app integrates with Apple Music (MusicKit) and Firebase for authentication, analytics, and remote database storage. It uses Swift 6.2 with modern concurrency patterns (actors, async/await) and SwiftData for local caching.
 
-**Platform**: iOS 27+ and macOS 27+ (native SwiftUI app, same target)
+**Platform**: iOS 27+ (iPhone and iPad) and macOS 27+ (native SwiftUI app, same target, not Catalyst)
 **Swift Version**: 6.2
 **Main Branch**: `development`
 
@@ -63,6 +63,10 @@ xcodebuild -scheme "BeatRate" -project BeatRate.xcodeproj \
 # Build development
 xcodebuild -scheme "BeatRate Development" -project BeatRate.xcodeproj \
   -destination 'generic/platform=iOS Simulator' -quiet build
+
+# Build the native macOS app (either scheme)
+xcodebuild -scheme "BeatRate Development" -project BeatRate.xcodeproj \
+  -destination 'platform=macOS' -quiet build
 
 # Run in Xcode (recommended)
 open BeatRate.xcodeproj
@@ -189,7 +193,7 @@ Core/
 
 **SDK code lives in `…Live` targets**: Firebase, MusicKit and UIKit are imported only by the `…Live` targets (`AnalyticsFirebase`, `FirebaseServiceLive`, `MusicKitServiceLive`, `SpotifyServiceLive`, `CompositionLive`) and by `App/`. Every file in a `…Live` or `…UI` target sits inside `#if !LOGIC_ONLY`, because `swift test` builds every target of a package: `./test` and `./cli` pass `-Xswiftc -DLOGIC_ONLY` and set `BEATRATE_LOGIC_ONLY`, which keeps the Firebase SDK out (`firebasePlatforms` in the Analytics and FirebaseService manifests). Xcode sets neither, so the app builds all of it for iOS and macOS. `./test` fails on an SDK or UI import in logic.
 
-**macOS**: the views build for both platforms. UIKit-only spellings go through `Core/CoreUI/.../Platform/Platform.swift` (`PlatformImage`, `URL.appSettings`, `isRegularWidth` / `isCompactHeight` instead of size classes, macOS stand-ins for `fullScreenCover`, `.navigationBar`, `.insetGrouped`); anything else gets an `#if os(iOS)` at the call site. A new `#available(iOS x, *)` needs `macOS x` too.
+**macOS**: the views build for both platforms. UIKit-only spellings go through `Core/CoreUI/.../Platform/Platform.swift` (`PlatformImage`, `URL.appSettings`, `isRegularWidth` / `isCompactHeight` instead of size classes, macOS stand-ins for `fullScreenCover`, `.navigationBar`, `.insetGrouped`); anything else gets an `#if os(iOS)` at the call site. A new `#available(iOS x, *)` needs `macOS x` too. A change to a view is checked on both: build the macOS destination as well as the iOS Simulator.
 
 **Three-Tier Caching Strategy** (HomeRepository pattern):
 1. SwiftData local cache (24-hour validity) - fastest

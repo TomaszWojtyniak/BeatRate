@@ -18,6 +18,7 @@ public struct AccountGuestView: View {
         self.viewModel = viewModel
     }
     @Environment(\.presenter) private var presenter
+    @Environment(\.isRegularWidth) private var isRegularWidth
 
     private let benefits: [(icon: String, title: String, detail: String)] = [
         ("star.fill",
@@ -62,7 +63,7 @@ public struct AccountGuestView: View {
         }
         .sheet(isPresented: presenter.binding(.settings)) {
             if let settings = presenter.model(.settings) as? SettingsViewModel {
-                SettingsView(viewModel: settings)
+                SettingsView(viewModel: settings, overRegularWidth: isRegularWidth)
             }
         }
     }

@@ -11,12 +11,14 @@ import CoreUI
 
 struct AlbumTracklistView: View {
     let tracks: [Track]
+    /// False where the whole list fits (iPad in landscape): no "Show all".
+    var collapses = true
     var onToggle: (Bool) -> Void = { _ in }
 
     @State private var isExpanded = false
 
     private var layout: TracklistLayout {
-        TracklistLayout(tracks: tracks, isExpanded: isExpanded)
+        TracklistLayout(tracks: tracks, isExpanded: isExpanded, collapses: collapses)
     }
 
     var body: some View {
@@ -63,14 +65,14 @@ struct AlbumTracklistView: View {
         } label: {
             HStack(spacing: Spacing.sm) {
                 Text(isExpanded ? LocalizedStringResource.tracklistShowLess : .tracklistShowAll)
-                    .textStyle(.bodyEmphasis, color: .accentPrimary)
+                    .textStyle(.bodyEmphasis, color: .accentPrimaryText)
                     .fixedSize()
                     .frame(width: Size.trackNumberColumn, alignment: .leading)
 
                 Spacer(minLength: Spacing.xs)
 
                 Image(systemName: "chevron.down")
-                    .textStyle(.iconRowAccessory, color: .accentPrimary)
+                    .textStyle(.iconRowAccessory, color: .accentPrimaryText)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
             .padding(.horizontal, Spacing.md)

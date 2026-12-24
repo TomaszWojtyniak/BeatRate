@@ -202,6 +202,18 @@ struct FoldSplit: Equatable {
     }
 }
 
+public extension GeometryProxy {
+    /// Whether a fold runs through this view, folded or flat (the inner display of
+    /// iPhone Duo). The fold counts while it is inactive too, so a layout that keeps
+    /// off it doesn't jump when the device is folded. Always false before iOS 27.1.
+    var hasFold: Bool {
+        if #available(iOS 27.1, macOS 27.1, *) {
+            return !reservedRegions(kind: .division, options: .includeInactive).isEmpty
+        }
+        return false
+    }
+}
+
 /// A split `ArrangementView` whose halves meet at the middle of the screen, not of
 /// its safe area: on iPhone Duo that middle is the fold, so the halves stay on
 /// either side of it both flat and partially folded. The arrangement ignores the

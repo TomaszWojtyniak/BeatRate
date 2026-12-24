@@ -20,7 +20,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360, `sidePanel` 440 | `Layout.swift` |
 | **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420, `meshReference` 402×874, `meshPrimaryOffset` −160×−240, `meshSecondaryOffset` 160×280 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
@@ -29,7 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
-| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `GeometryProxy.hasFold`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale`, `SheetDetents`, `.adaptiveSheet(_:overRegularWidth:)` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift`, `SheetDetents.swift` |
 
 ---
 
@@ -101,6 +101,7 @@ thumbnails, touch targets, and hero artwork.
 | `Size.readableContent` | 680 | Widest a single column grows on a wide window. Use through `.readableContentWidth()`, not in a `.frame` by hand. |
 | `Size.splitMinWidth` | 560 | Narrowest compact window (a sheet on iPhone Duo opened tall) that `AdaptiveSplit` shows as two halves rather than the iPhone layout. |
 | `Size.wordmark` | 360 | Widest `WordmarkView` draws (splash), so a wide window doesn't push the splash past its bottom edge. |
+| `Size.sidePanel` | 440 | A panel that stays put beside a scrolling list in a wide window (the album's cover, title, rating and play link beside its tracks on iPad in landscape). |
 
 ## Halo
 
@@ -268,6 +269,9 @@ variants via `UIColor`'s dynamic provider.
 ### Primary accent (honey yellow #E6B655 — same in both modes)
 - `accentPrimary` — stars, CTAs, brand highlights, "See all" / "Clear" links.
 - `accentPrimaryDeep` — gradient bottom stop, pressed states.
+- `accentPrimaryText` (adaptive) — honey **text and links** on light surfaces: a deep honey in light
+  mode (4.5:1 on the page background, where the brand honey reads at about 1.7:1), the brand honey in
+  dark mode. The album's artist link and "Show all" use it.
 - `accentPrimarySoft` (18%) — accent halos behind avatars/ratings.
 - `accentPrimaryTint` (10%) — subtle stat-tile background washes.
 - `accentPrimaryGlow` (50%) — drop-shadow glow under primary CTAs.
@@ -347,10 +351,11 @@ GlassEffectContainer(spacing: Spacing.md) {
 }
 ```
 
-## Resizing — iPhone Duo, landscape, any window size
+## Resizing — iPad, iPhone Duo, landscape, any window size
 
 The window can be any size: the compact outer display of iPhone Duo, its large
-inner display (opened tall or wide, partially folded), landscape on any iPhone.
+inner display (opened tall or wide, partially folded), landscape on any iPhone,
+an iPad full screen, in Split View, Slide Over or a resizable Stage Manager window.
 Lay screens out for the space they get, never for a device.
 
 - **Wide window, one column** → `.readableContentWidth()` on the column (inside
@@ -367,7 +372,7 @@ Lay screens out for the space they get, never for a device.
   side or stacked by the shape of the window, splits the screen rather than the
   safe area so each half stays clear of the fold, and hands each half the safe
   area it overlaps. Each column scrolls on its own and clips, so stacked halves
-  never draw into each other.
+  never draw into each other. Both columns start at the top, level with each other.
 - **A screen of two parts that fills a portrait iPhone** (onboarding, login, guest)
   → `AdaptiveSplit { compact } primary: { … } secondary: { … }`. Compact and tall:
   `compact` as is, unless the window is at least `Size.splitMinWidth` wide (a sheet
@@ -380,6 +385,17 @@ Lay screens out for the space they get, never for a device.
   yourself → read `GeometryProxy.reservedRegions(kind: .division)` (iOS 27.1+) and
   keep the content on one side, as `AdaptiveSplit` does (`FoldSplit`). A scrolling
   column may run across the fold.
+- **A layout that would cross the fold** (a header across the window) → only where
+  `GeometryProxy.hasFold` is false (read it with `.onGeometryChange`). It counts the
+  fold while it is flat too (`.includeInactive`), so the layout doesn't jump when
+  iPhone Duo is folded; where there is a fold, use the two columns in a `FoldArrangement`.
+- **A side panel beside a long list in a wide window** (the album on iPad in
+  landscape) → two scrolling columns in an `HStack`: the panel `.frame(width:
+  Size.sidePanel)` with the cover, title, the card and the main action; the list beside
+  it runs the rest of the width (`.readableContentWidth(nil)`) and shows everything
+  instead of collapsing. Each column scrolls on its own, so the panel stays in view. Where there is a
+  fold (`GeometryProxy.hasFold`), the panel and the list go into the two sides of a
+  `FoldArrangement` instead, and the panel measures its width for the cover.
 - **Sections of covers** → `HomeSectionView` + `.sectionChrome()`. Compact: a card.
   Regular: a full-width shelf, as Apple Music has, sized by `ShelfLayout`, that
   scrolls on to the screen's edge (`.scrollClipDisabled()`).
@@ -398,6 +414,12 @@ Lay screens out for the space they get, never for a device.
   axes, so content that fits the screen doesn't move. Don't turn either back on in
   a screen; the one exception is a vertical `.always` where `.refreshable` needs
   to be pulled (Home, Account).
+- **A sheet with a `.medium` detent** → `.adaptiveSheet([.medium, .large], overRegularWidth: isRegularWidth)`,
+  passing `isRegularWidth` of the view that presents it (inside the sheet it is the
+  sheet's own, which can be compact over a regular window). Over a regular window a `.medium` sheet
+  sits at the bottom of the screen, mostly empty glass; `[.large]` (`SheetDetents.detents`) makes it a
+  centred form sheet. The sheet gets the page background: the glass of a half-height card shows
+  what is under it through its rows (a yellow button as a blur behind a link).
 - **Toolbar buttons** get a title *and* a `systemImage` (`Button(title, systemImage:)`):
   iPhone Duo can show bars vertically, and an item without an icon is left out there.
 

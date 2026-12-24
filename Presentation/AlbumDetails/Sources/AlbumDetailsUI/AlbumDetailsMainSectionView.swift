@@ -28,6 +28,8 @@ struct AlbumDetailsMainSectionView: View {
     let album: AlbumModel
     /// `.leading` beside the cover on a wide window, `.center` under it.
     var alignment: HorizontalAlignment = .center
+    /// The release year beside the genre, where no "Released" tile shows it.
+    var showsYear = false
     let artistButtonTappped: () -> Void
 
     private var textAlignment: TextAlignment { alignment == .leading ? .leading : .center }
@@ -45,36 +47,55 @@ struct AlbumDetailsMainSectionView: View {
                 } label: {
                     HStack(spacing: Spacing.xxs) {
                         Text(album.appleMusicAlbumData.artist)
-                            .textStyle(.secondaryDetail, color: .accentPrimary)
+                            .textStyle(.secondaryDetail, color: .accentPrimaryText)
                             .multilineTextAlignment(textAlignment)
                             .lineLimit(2)
                         Image(systemName: "chevron.right")
-                            .textStyle(.iconRowAccessory, color: .accentPrimary)
+                            .textStyle(.iconRowAccessory, color: .accentPrimaryText)
                     }
                 }
             }
             .padding(.horizontal, alignment == .leading ? 0 : Spacing.md)
 
-            // Genre chip (if available)
-            if let genre = album.appleMusicAlbumData.genre {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "music.note.list")
-                        .textStyle(.iconChip, color: .accentSecondary)
-                    Text(genre)
-                        .textStyle(.captionEmphasis, color: .accentSecondary)
+            if genre != nil || releaseYear != nil {
+                HStack(spacing: Spacing.sm) {
+                    if let genre {
+                        genreChip(genre)
+                    }
+                    if let releaseYear {
+                        HStack(spacing: Spacing.xs) {
+                            Image(systemName: "calendar")
+                                .textStyle(.iconLabel, color: .accentSecondary)
+                            Text(releaseYear, format: .dateTime.year())
+                                .textStyle(.captionEmphasis, color: .secondaryText)
+                        }
+                    }
                 }
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xxs)
-                .background(
-                    Capsule()
-                        .fill(Color.accentSecondaryTint)
-                )
-                .overlay(
-                    Capsule()
-                        .stroke(Color.accentSecondary.opacity(0.25), lineWidth: Stroke.hairline)
-                )
             }
         }
+    }
+
+    private var genre: String? { album.appleMusicAlbumData.genre }
+
+    private var releaseYear: Date? { showsYear ? album.appleMusicAlbumData.releaseDate : nil }
+
+    private func genreChip(_ genre: String) -> some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: "music.note.list")
+                .textStyle(.iconChip, color: .accentSecondary)
+            Text(genre)
+                .textStyle(.captionEmphasis, color: .accentSecondary)
+        }
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xxs)
+        .background(
+            Capsule()
+                .fill(Color.accentSecondaryTint)
+        )
+        .overlay(
+            Capsule()
+                .stroke(Color.accentSecondary.opacity(0.25), lineWidth: Stroke.hairline)
+        )
     }
 }
 

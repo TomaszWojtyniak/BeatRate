@@ -18,13 +18,17 @@ import Settings
 
 public struct SettingsView: View {
     let viewModel: SettingsViewModel
+    /// The size class of the window that presents the sheet: a half-height card over
+    /// an iPhone, a form sheet over an iPad.
+    private let overRegularWidth: Bool
     @Environment(\.presenter) private var presenter
 
     private static let privacyPolicyUrl = URL(string: "https://www.beatrateapp.com/privacy")!
     private static let termsUrl = URL(string: "https://www.beatrateapp.com/terms")!
 
-    public init(viewModel: SettingsViewModel) {
+    public init(viewModel: SettingsViewModel, overRegularWidth: Bool = false) {
         self.viewModel = viewModel
+        self.overRegularWidth = overRegularWidth
     }
 
     private var state: SettingsViewModel.State { viewModel.state }
@@ -77,7 +81,7 @@ public struct SettingsView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .adaptiveSheet([.medium, .large], overRegularWidth: overRegularWidth)
         .presentationDragIndicator(.visible)
         .alert(String(localized: .settingsLogoutConfirmTitle), isPresented: presenter.binding(.logoutConfirm)) {
             Button(String(localized: .settingsCancel), role: .cancel) { presenter.answerAlert(false) }
