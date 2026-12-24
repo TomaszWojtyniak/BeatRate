@@ -3,6 +3,10 @@
 
 import PackageDescription
 
+/// The app builds the Firebase SDK for iOS and macOS; `./test` sets BEATRATE_LOGIC_ONLY so
+/// `swift test` on macOS leaves it out (the code using it sits in `#if !LOGIC_ONLY`).
+let firebasePlatforms: [Platform] = Context.environment["BEATRATE_LOGIC_ONLY"] == nil ? [.iOS, .macOS] : [.iOS]
+
 let package = Package(
     name: "Analytics",
     defaultLocalization: "en",
@@ -30,8 +34,8 @@ let package = Package(
             name: "AnalyticsFirebase",
             dependencies: [
                 "Analytics",
-                .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk", condition: .when(platforms: [.iOS])),
-                .product(name: "FirebaseAnalytics", package: "firebase-ios-sdk", condition: .when(platforms: [.iOS]))
+                .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk", condition: .when(platforms: firebasePlatforms)),
+                .product(name: "FirebaseAnalytics", package: "firebase-ios-sdk", condition: .when(platforms: firebasePlatforms))
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

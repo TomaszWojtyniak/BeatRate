@@ -3,7 +3,7 @@
 //  AppRootUI
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AccountUI
 import AlbumDetailsUI
 import AppRoot

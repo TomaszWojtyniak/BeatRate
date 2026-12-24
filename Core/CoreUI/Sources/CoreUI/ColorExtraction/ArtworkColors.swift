@@ -12,7 +12,6 @@
 
 import SwiftUI
 import CoreImage
-import UIKit
 
 public enum ArtworkColors {
 
@@ -27,10 +26,7 @@ public enum ArtworkColors {
     /// Picks the two accent colours from already-downloaded image bytes.
     /// Returns `nil` if the data isn't a decodable image or is too small to split.
     nonisolated static func extract(fromImageData data: Data) -> (primary: Color, secondary: Color)? {
-        guard let image = UIImage(data: data),
-              let cgImage = image.cgImage else { return nil }
-
-        let ciImage = CIImage(cgImage: cgImage)
+        guard let ciImage = CIImage(data: data) else { return nil }
         let extent = ciImage.extent
         guard extent.width > 1, extent.height > 1 else { return nil }
 

@@ -3,6 +3,10 @@
 
 import PackageDescription
 
+/// The app builds the Firebase SDK for iOS and macOS; `./test` sets BEATRATE_LOGIC_ONLY so
+/// `swift test` on macOS leaves it out (the code using it sits in `#if !LOGIC_ONLY`).
+let firebasePlatforms: [Platform] = Context.environment["BEATRATE_LOGIC_ONLY"] == nil ? [.iOS, .macOS] : [.iOS]
+
 let package = Package(
     name: "FirebaseService",
     defaultLocalization: "en",
@@ -47,9 +51,9 @@ let package = Package(
             name: "FirebaseServiceLive",
             dependencies: [
                 "FirebaseService",
-                .product(name: "FirebaseCore", package: "firebase-ios-sdk", condition: .when(platforms: [.iOS])),
-                .product(name: "FirebaseAuth", package: "firebase-ios-sdk", condition: .when(platforms: [.iOS])),
-                .product(name: "FirebaseDatabase", package: "firebase-ios-sdk", condition: .when(platforms: [.iOS]))
+                .product(name: "FirebaseCore", package: "firebase-ios-sdk", condition: .when(platforms: firebasePlatforms)),
+                .product(name: "FirebaseAuth", package: "firebase-ios-sdk", condition: .when(platforms: firebasePlatforms)),
+                .product(name: "FirebaseDatabase", package: "firebase-ios-sdk", condition: .when(platforms: firebasePlatforms))
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

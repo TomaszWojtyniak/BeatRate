@@ -3,7 +3,7 @@
 //  AlbumDetails
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AlbumDetails
 import SwiftUI
 import Models

@@ -5,6 +5,7 @@
 //  Created by Tomasz Wojtyniak on 23/05/2025.
 //
 
+import Analytics
 import AppRoot
 import AppRootUI
 import Composition
@@ -14,12 +15,11 @@ import SwiftUI
 import IntrospectionKit
 #endif
 
-/// The iOS host: builds the root on the real SDKs and shows it. The CLI is the other host.
+/// The iOS and macOS host: builds the root on the real SDKs and shows it. The CLI is the other host.
 @main
 struct BeatRateMain: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    /// Built in `init`, before `didFinishLaunching`: `Edges.live()` configures Firebase
-    /// first, and the root starts loading at once.
+    /// Built in `init`: `Edges.live()` configures Firebase first, and the root starts
+    /// loading at once.
     private let app: BeatRateApp
     #if DEBUG
     @State private var server: IntrospectionServer?
@@ -27,6 +27,7 @@ struct BeatRateMain: App {
 
     init() {
         app = BeatRateApp(edges: .live())
+        CrashLogger.shared.configure()
     }
 
     var body: some Scene {

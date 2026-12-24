@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 23/05/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import AuthenticationServices
 import CoreApp
@@ -20,15 +20,15 @@ public struct SettingsView: View {
     let viewModel: SettingsViewModel
     /// The size class of the window that presents the sheet: a half-height card over
     /// an iPhone, a form sheet over an iPad.
-    private let presentedFrom: UserInterfaceSizeClass?
+    private let overRegularWidth: Bool
     @Environment(\.presenter) private var presenter
 
     private static let privacyPolicyUrl = URL(string: "https://www.beatrateapp.com/privacy")!
     private static let termsUrl = URL(string: "https://www.beatrateapp.com/terms")!
 
-    public init(viewModel: SettingsViewModel, presentedFrom sizeClass: UserInterfaceSizeClass? = nil) {
+    public init(viewModel: SettingsViewModel, overRegularWidth: Bool = false) {
         self.viewModel = viewModel
-        self.presentedFrom = sizeClass
+        self.overRegularWidth = overRegularWidth
     }
 
     private var state: SettingsViewModel.State { viewModel.state }
@@ -81,7 +81,7 @@ public struct SettingsView: View {
                 }
             }
         }
-        .adaptiveSheet([.medium, .large], presentedFrom: presentedFrom)
+        .adaptiveSheet([.medium, .large], overRegularWidth: overRegularWidth)
         .presentationDragIndicator(.visible)
         .alert(String(localized: .settingsLogoutConfirmTitle), isPresented: presenter.binding(.logoutConfirm)) {
             Button(String(localized: .settingsCancel), role: .cancel) { presenter.answerAlert(false) }
@@ -91,6 +91,7 @@ public struct SettingsView: View {
         .sheet(isPresented: presenter.binding(.deleteAccount, over: .settings)) {
             if let deletion = presenter.model(.deleteAccount) as? DeleteAccountViewModel {
                 DeleteAccountSheet(viewModel: deletion)
+                    .sheetSizing()
             }
         }
     }

@@ -5,7 +5,7 @@
 //  Created by Claude on 22/07/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Account
 import Models
@@ -31,7 +31,7 @@ struct FavoritesManagerView: View {
                 }
             }
             .navigationTitle(String(localized: .favoritesTitle))
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.inline)
             .searchable(text: Binding(get: { model.query }, set: { viewModel.send(action: .query($0)) }),
                         prompt: String(localized: .favoritesManagerSearchPrompt))
             .toolbar {
@@ -55,7 +55,20 @@ struct FavoritesManagerView: View {
                         .textStyle(.caption)
                 } else {
                     ForEach(model.working) { album in
+                        #if os(macOS)
+                        // macOS has no edit mode, so no delete control: a button per row.
+                        HStack(spacing: Spacing.sm) {
+                            FavoriteAlbumRow(album: album.appleMusicAlbumData)
+                            Button(String(localized: .favoritesManagerRemove), systemImage: "minus.circle.fill") {
+                                model.working.firstIndex(of: album).map { viewModel.send(action: .remove(at: $0)) }
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.plain)
+                            .textStyle(.iconAction, color: .red)
+                        }
+                        #else
                         FavoriteAlbumRow(album: album.appleMusicAlbumData)
+                        #endif
                     }
                     .onMove { source, destination in
                         source.first.map { viewModel.send(action: .move(from: $0, to: destination)) }
@@ -70,7 +83,10 @@ struct FavoritesManagerView: View {
         }
         // Always-on edit mode surfaces both reorder handles and delete controls —
         // this list exists only to manage favorites, so there's nothing else to tap.
+        // macOS has no edit mode: rows drag to reorder there, and a button removes one.
+        #if os(iOS)
         .environment(\.editMode, .constant(.active))
+        #endif
     }
 
     // MARK: - Search results (tap to add)

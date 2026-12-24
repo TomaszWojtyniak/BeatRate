@@ -39,7 +39,7 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
 
     /// `FoldArrangement` needs iOS 27.1.
     private static var canFold: Bool {
-        if #available(iOS 27.1, *) { return true }
+        if #available(iOS 27.1, macOS 27.1, *) { return true }
         return false
     }
 
@@ -50,7 +50,7 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
             case .compact:
                 compact
             case .fold:
-                if #available(iOS 27.1, *) {
+                if #available(iOS 27.1, macOS 27.1, *) {
                     FoldArrangement {
                         pane(primary, anchor: isWide ? .center : .bottom)
                     } secondary: {
@@ -77,7 +77,7 @@ public struct AdaptiveSplit<Compact: View, Primary: View, Secondary: View>: View
     /// only its primary view, so the fold is read here instead.
     @ViewBuilder
     private func aroundFold(_ layout: some View) -> some View {
-        if #available(iOS 27.1, *) {
+        if #available(iOS 27.1, macOS 27.1, *) {
             GeometryReader { proxy in
                 let divisions = proxy.reservedRegions(kind: .division).map(\.frame)
                 if let split = FoldSplit.around(divisions, in: proxy.size) {
@@ -207,7 +207,7 @@ public extension GeometryProxy {
     /// iPhone Duo). The fold counts while it is inactive too, so a layout that keeps
     /// off it doesn't jump when the device is folded. Always false before iOS 27.1.
     var hasFold: Bool {
-        if #available(iOS 27.1, *) {
+        if #available(iOS 27.1, macOS 27.1, *) {
             return !reservedRegions(kind: .division, options: .includeInactive).isEmpty
         }
         return false
@@ -221,7 +221,7 @@ public extension GeometryProxy {
 /// overlaps (status bar, back button, the vertical tab bar). Partially folded, the
 /// arrangement places the halves on the display's halves whatever the safe area,
 /// so the overlap is measured, not assumed.
-@available(iOS 27.1, *)
+@available(iOS 27.1, macOS 27.1, *)
 public struct FoldArrangement<Primary: View, Secondary: View>: View {
     @State private var safeFrame: CGRect = .zero
 

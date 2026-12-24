@@ -3,7 +3,7 @@
 //  Onboarding
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Models
 import CoreUI
@@ -19,7 +19,7 @@ public struct MusicPlayerPickerView: View {
 
     private var isOnboarding: Bool { viewModel.state.mode == .onboarding }
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isRegularWidth) private var isRegularWidth
     @State private var windowHeight: CGFloat = 0
     @State private var isWide = false
 
@@ -63,7 +63,7 @@ public struct MusicPlayerPickerView: View {
                     if viewModel.state.offersSettings {
                         Button(String(localized: .pickerOpenSettings)) {
                             viewModel.send(action: .openSettings)
-                            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                            guard let url = URL.appSettings else { return }
                             openURL(url)
                         }
                         .buttonStyle(.borderedProminent)
@@ -77,7 +77,7 @@ public struct MusicPlayerPickerView: View {
                 .readableContentWidth()
                 // A regular width centres the picker in the window instead of
                 // leaving it at the top of a large, empty screen.
-                .frame(minHeight: horizontalSizeClass == .regular ? windowHeight : nil)
+                .frame(minHeight: isRegularWidth ? windowHeight : nil)
             }
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: CGSize.self) { $0.size } action: {

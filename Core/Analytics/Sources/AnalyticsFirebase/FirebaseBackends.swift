@@ -3,7 +3,7 @@
 //  AnalyticsFirebase
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import Analytics
 import FirebaseAnalytics
 import FirebaseCrashlytics

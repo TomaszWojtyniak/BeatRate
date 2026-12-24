@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 17/06/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import ArtistDetails
 import CoreUI
 import Models

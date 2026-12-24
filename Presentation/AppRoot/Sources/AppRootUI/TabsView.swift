@@ -3,7 +3,7 @@
 //  AppRootUI
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AppRoot
 import CoreApp
 import CoreUI
@@ -46,7 +46,7 @@ struct TabsView: View {
 }
 #endif
 
-#if os(iOS)
+#if !LOGIC_ONLY
 extension Presenter {
     /// Legacy screens' sheets and alerts, held by the tab navigator.
     init(tabs: TabNavigator) {

@@ -79,7 +79,7 @@ Spotify has no fixtures yet: any Spotify request is a violation.
 2. `<Name>ViewModel` in the package's logic target: `@Observable public final class`, `State` (Encodable, meanings not texts), public `Action`, internal `Message` (`.viewAction` + effect results), `update` as the only writer. Copy the internal `ViewModel` protocol into the module. Load in `init`. Effects are `Task`s that `send(message:)`; callbacks into a parent run from an effect, never inside `update` (a parent that redraws reads the state mid-write: exclusivity crash).
 3. `<Name>ViewModel+Introspection.swift`: one PascalCase action per `Action` case, always listed; inputs are `nonisolated struct <Action>Input: IntrospectionInput`.
 4. The parent creates it (today `AppNavigator`), never a view.
-5. Views in the `<Name>UI` target (`#if os(iOS)`), reading `state`, sending actions, built from design-system tokens.
+5. Views in the `<Name>UI` target (`#if !LOGIC_ONLY`, iOS and macOS), reading `state`, sending actions, built from design-system tokens.
 6. Tests of `update` (transitions and no-ops); add the package to `./test` and its logic sources to the guard. Delete the old DataModel and its tests once every case has moved.
 
 Reference: `Presentation/Splash` (screen) and `Presentation/AppRoot` (navigator, root).

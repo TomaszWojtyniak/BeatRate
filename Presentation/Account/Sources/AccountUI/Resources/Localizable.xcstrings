@@ -460,6 +460,24 @@
         }
       }
     },
+    "favorites.manager.remove" : {
+      "comment" : "A button that removes an album from the user's favorites.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from favorites"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń z ulubionych"
+          }
+        }
+      }
+    },
     "favorites.manager.searchPrompt" : {
       "extractionState" : "manual",
       "localizations" : {

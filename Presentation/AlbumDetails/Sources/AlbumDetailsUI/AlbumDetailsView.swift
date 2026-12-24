@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 30/06/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import AlbumDetails
 import CoreUI
 import Models
@@ -50,8 +50,8 @@ private struct AlbumContent: View {
     /// Cover colours for the backdrop: view-only state (decision 14).
     @State private var meshPrimary: Color?
     @State private var meshSecondary: Color?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.isRegularWidth) private var isRegularWidth
+    @Environment(\.isCompactHeight) private var isCompactHeight
     /// Wider than tall: the window's shape, read from its bounds, never from the device
     /// or its orientation. With a regular width too (iPhone Duo opened wide) the album
     /// takes two columns; a compact one stays a single scrolling column.
@@ -70,12 +70,12 @@ private struct AlbumContent: View {
             )
             .animation(AppAnimation.smooth, value: meshPrimary)
 
-            if isWide, horizontalSizeClass == .regular {
+            if isWide, isRegularWidth {
                 if hasFold {
                     // The same panel and tracks as on iPad, split at the fold
                     // (iPhone Duo opened wide or partially folded), which a panel of a
                     // fixed width would cross. A fold is only ever found on iOS 27.1+.
-                    if #available(iOS 27.1, *) {
+                    if #available(iOS 27.1, macOS 27.1, *) {
                         FoldArrangement {
                             panelColumn
                         } secondary: {
@@ -92,7 +92,7 @@ private struct AlbumContent: View {
                         musicColumn
                     }
                 }
-            } else if horizontalSizeClass == .regular {
+            } else if isRegularWidth {
                 // Tall and roomy: a large cover with the title beside it.
                 column {
                     HStack(alignment: .bottom, spacing: Spacing.lg) {
@@ -165,7 +165,7 @@ private struct AlbumContent: View {
     private var panel: some View {
         let state = viewModel.state
         return VStack(alignment: .leading, spacing: Spacing.lg) {
-            if verticalSizeClass == .compact {
+            if isCompactHeight {
                 // A short window (iPhone Pro Max in landscape): a small cover beside the title.
                 HStack(spacing: Spacing.md) {
                     AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
@@ -220,7 +220,7 @@ private struct AlbumContent: View {
     /// without scrolling.
     @ViewBuilder
     private func heading() -> some View {
-        if verticalSizeClass == .compact {
+        if isCompactHeight {
             HStack(spacing: Spacing.md) {
                 AlbumDetailsCoverView(album: album, size: CoverSize.besideTitle(inColumn: identitySize.width))
                 AlbumDetailsMainSectionView(album: album, alignment: .leading) {

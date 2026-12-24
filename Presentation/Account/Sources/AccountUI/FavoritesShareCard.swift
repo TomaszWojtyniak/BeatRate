@@ -5,16 +5,16 @@
 //  Created by Claude on 22/07/2026.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import CoreUI
 
 /// A single resolved favorite for the share card: artwork is pre-loaded into a
-/// `UIImage` because `ImageRenderer` snapshots synchronously and won't wait for
+/// `PlatformImage` because `ImageRenderer` snapshots synchronously and won't wait for
 /// async artwork loads.
 struct ResolvedFavorite: Identifiable {
     let id: String
-    let cover: UIImage?
+    let cover: PlatformImage?
     let title: String
     let artist: String
 }
@@ -105,9 +105,9 @@ struct FavoritesShareCard: View {
     }
 
     @ViewBuilder
-    private func cover(_ image: UIImage?) -> some View {
+    private func cover(_ image: PlatformImage?) -> some View {
         if let image {
-            Image(uiImage: image)
+            Image(platformImage: image)
                 .resizable()
         } else {
             Rectangle()

@@ -9,7 +9,7 @@ let package = Package(
     products: [
         // The root of the object tree and the app's navigation, without UI: the iOS app and the CLI both build it.
         .library(name: "AppRoot", targets: ["AppRoot"]),
-        // The SwiftUI root the iOS app shows; every file sits in `#if os(iOS)`.
+        // The SwiftUI root the app shows; every file sits in `#if !LOGIC_ONLY`, so `./test` leaves them out.
         .library(name: "AppRootUI", targets: ["AppRootUI"]),
     ],
     dependencies: [
@@ -75,7 +75,7 @@ let package = Package(
             dependencies: [
                 "AppRoot",
                 .product(name: "SplashUI", package: "Splash"),
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
+                .product(name: "CoreUI", package: "CoreUI"),
                 .product(name: "LoginUI", package: "Login"),
                 .product(name: "OnboardingUI", package: "Onboarding"),
                 .product(name: "AccountUI", package: "Account"),

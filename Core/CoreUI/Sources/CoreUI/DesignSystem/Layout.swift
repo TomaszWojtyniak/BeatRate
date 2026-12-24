@@ -53,6 +53,10 @@ public enum Size {
     /// album's cover, title, rating and play link beside its tracks on iPad in
     /// landscape). Room for the largest hero cover with its padding.
     public static let sidePanel:      CGFloat = 440
+    /// 800 × 600 — smallest Mac window. A Mac window always has a regular width, so
+    /// the album keeps its side panel (440) beside the tracks however narrow the
+    /// window gets; below this the tracks squeeze to a column of letters.
+    public static let windowMin = CGSize(width: 800, height: 600)
 }
 
 /// Decorative halo / blurred-circle dimensions.

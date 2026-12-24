@@ -70,10 +70,10 @@ let package = Package(
                 "SwiftDataManager",
                 "SplashUseCases",
                 "SpotifyService",
-                .product(name: "FirebaseServiceLive", package: "FirebaseService", condition: .when(platforms: [.iOS])),
-                .product(name: "MusicKitServiceLive", package: "MusicKitService", condition: .when(platforms: [.iOS])),
-                .product(name: "SpotifyServiceLive", package: "SpotifyService", condition: .when(platforms: [.iOS])),
-                .product(name: "AnalyticsFirebase", package: "Analytics", condition: .when(platforms: [.iOS])),
+                .product(name: "FirebaseServiceLive", package: "FirebaseService"),
+                .product(name: "MusicKitServiceLive", package: "MusicKitService"),
+                .product(name: "SpotifyServiceLive", package: "SpotifyService"),
+                .product(name: "AnalyticsFirebase", package: "Analytics"),
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

@@ -34,13 +34,13 @@ let package = Package(
                 .defaultIsolation(MainActor.self)
             ]
         ),
-        // The SwiftUI views. Every file sits in `#if os(iOS)`, because `swift test` builds every target.
+        // The SwiftUI views. Every file sits in `#if !LOGIC_ONLY`, because `swift test` builds every target.
         .target(
             name: "SplashUI",
             dependencies: [
                 "Splash",
-                .product(name: "CoreUI", package: "CoreUI", condition: .when(platforms: [.iOS])),
-                .product(name: "OnboardingUI", package: "Onboarding", condition: .when(platforms: [.iOS]))
+                .product(name: "CoreUI", package: "CoreUI"),
+                .product(name: "OnboardingUI", package: "Onboarding")
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)

@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 11/09/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import CoreUI
 import OnboardingUI

@@ -2,6 +2,8 @@
 # Logic packages on macOS, the architecture guard, then the behavior journeys. `./test Core/Models` runs one package.
 set -euo pipefail
 cd "$(dirname "$0")"
+# The logic only: no Firebase SDK (see firebasePlatforms) and no …UI / …Live code (`#if !LOGIC_ONLY`).
+export BEATRATE_LOGIC_ONLY=1
 PACKAGES=(Core/Models Core/IntrospectionKit Core/Analytics Core/CoreApp Data/Services/SwiftDataManager Data/Services/FirebaseService
   Data/Services/MusicKitService Data/Services/SpotifyService Data/Repositories/MusicRepository
   Data/Repositories/SearchRepository Data/Repositories/HomeRepository Data/Repositories/LoginRepository
@@ -13,7 +15,7 @@ if [ $# -gt 0 ]; then PACKAGES=("$@"); fi
 # Keep going past a failing package so one run reports all of them.
 failed=()
 for package in "${PACKAGES[@]}"; do
-  swift test --package-path "$package" --scratch-path .build/logic || failed+=("$package")
+  swift test --package-path "$package" --scratch-path .build/logic -Xswiftc -DLOGIC_ONLY || failed+=("$package")
 done
 
 # SDK and UI imports belong in …Live and …UI targets and App/ only: the logic must keep building headless.
@@ -34,7 +36,7 @@ release_leaks=$(find App -name '*.swift' -exec awk '
 [ -z "$release_leaks" ] || { echo "IntrospectionServer outside #if DEBUG:"; echo "$release_leaks"; failed+=("release guard"); }
 # Behavior tests: user journeys against the headless CLI, zero network. Built every run,
 # so a change to any logic package reaches the journeys.
-swift build -q --package-path Tools/BeatRateCLI --scratch-path .build/logic --product beatrate-cli || failed+=("beatrate-cli")
+swift build -q --package-path Tools/BeatRateCLI --scratch-path .build/logic -Xswiftc -DLOGIC_ONLY --product beatrate-cli || failed+=("beatrate-cli")
 # node passes on a glob that matches nothing, so an empty or moved behavior/ must fail here.
 if compgen -G 'behavior/*.test.mjs' >/dev/null; then
   node --test 'behavior/*.test.mjs' || failed+=("behavior")

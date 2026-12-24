@@ -5,7 +5,7 @@
 //  Created by Tomasz Wojtyniak on 30/06/2025.
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import SwiftUI
 import Settings
 import SettingsUI
@@ -27,13 +27,13 @@ public struct AccountView: View {
 
     private var state: AccountViewModel.State { viewModel.state }
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isRegularWidth) private var isRegularWidth
     @State private var isWide = false
 
     /// Profile and favorites side by side only with room for both: a regular width
     /// that is also wider than tall (iPhone Duo opened wide). A compact width, in
     /// landscape too, keeps them in one readable column.
-    private var cardsSideBySide: Bool { isWide && horizontalSizeClass == .regular }
+    private var cardsSideBySide: Bool { isWide && isRegularWidth }
 
     private var topCardsLayout: AnyLayout {
         cardsSideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
@@ -118,24 +118,26 @@ public struct AccountView: View {
         }
         .sheet(isPresented: presenter.binding(.settings)) {
             if let settings = presenter.model(.settings) as? SettingsViewModel {
-                SettingsView(viewModel: settings, presentedFrom: horizontalSizeClass)
+                SettingsView(viewModel: settings, overRegularWidth: isRegularWidth)
             }
         }
         .sheet(isPresented: presenter.binding(.favoritesManager)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {
                 FavoritesManagerView(viewModel: manager)
+                    .sheetSizing()
             }
         }
         .fullScreenCover(isPresented: presenter.binding(.favoritesShare)) {
             if let share = presenter.model(.favoritesShare) as? FavoritesShareViewModel {
                 FavoritesShareView(viewModel: share)
+                    .sheetSizing()
             }
         }
         .sheet(isPresented: presenter.binding(.editProfile)) {
             if let edit = presenter.model(.editProfile) as? EditProfileViewModel {
                 // The count follows the account: favorites saved from the manager on top show at once.
                 EditProfileView(viewModel: edit, favoritesCount: state.favorites.count,
-                                canEditFavorites: state.hasLoaded, presentedFrom: horizontalSizeClass)
+                                canEditFavorites: state.hasLoaded, overRegularWidth: isRegularWidth)
                     .environment(\.presenter, presenter)
             }
         }

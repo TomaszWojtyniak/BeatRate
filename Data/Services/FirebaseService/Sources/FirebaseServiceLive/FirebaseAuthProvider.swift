@@ -3,7 +3,7 @@
 //  FirebaseServiceLive
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import Foundation
 import FirebaseService
 // FIXME: Remove @preconcurrency once Firebase SDK adopts Swift 6 Sendable conformance

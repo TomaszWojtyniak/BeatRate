@@ -3,7 +3,7 @@
 //  FirebaseServiceLive
 //
 
-#if os(iOS)
+#if !LOGIC_ONLY
 import Foundation
 import FirebaseService
 // TODO: Remove @preconcurrency when Firebase SDK adds Sendable support

@@ -20,7 +20,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 |---|---|---|
 | **Spacing** | `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 32 | `DesignSystem.swift` |
 | **Radius** | `small` 12, `medium` 18, `large` 22, `logomark` 28, `signInButton` 14 | `DesignSystem.swift` |
-| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360, `sidePanel` 440 | `Layout.swift` |
+| **Size** | `connectorIcon` 25, `touchTarget` 44, `thumbnailSmall` 56, `avatar` 84, `logomark` 124, `logomarkInset` 22, `thumbnailLarge` 138, `coverHero` 280, `coverHeroLarge` 340, `shelfItemMin` 140, `shelfPeek` 40, `signInButton` 54, `readableContent` 680, `splitMinWidth` 560, `wordmark` 360, `sidePanel` 440, `windowMin` 800×600 | `Layout.swift` |
 | **Halo** | `small` 260, `medium` 300, `large` 320, `meshSecondary` 360, `meshPrimary` 420, `meshReference` 402×874, `meshPrimaryOffset` −160×−240, `meshSecondaryOffset` 160×280 | `Layout.swift` |
 | **Blur** | `contentDim` 2, `haloSmall` 36, `haloMedium` 40, `meshStandard` 80 | `Layout.swift` |
 | **Stroke** | `hairline` 0.5, `thin` 1, `thick` 3 | `Layout.swift` |
@@ -29,7 +29,7 @@ All tokens live in `Core/CoreUI/Sources/CoreUI/DesignSystem/`. Importing
 | **Animation** | `quick` 0.2s, `standard` 0.25s, `smooth` 0.4s | `AppAnimation.swift` |
 | **Colour** | adaptive + fixed accent set | `Color+Extension.swift` |
 | **Surface** | `.roundedMaterialBackground(hi:)`, `.meshBackground()`, `.softScrollEdges()` | `RoundedMaterialBackground.swift`, `MeshBackground.swift`, `SoftScrollEdges.swift` |
-| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `GeometryProxy.hasFold`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale`, `SheetDetents`, `.adaptiveSheet(_:presentedFrom:)` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift`, `SheetDetents.swift` |
+| **Resizing** | `.readableContentWidth()`, `.scrollsWhenTooTall()`, `AdaptiveSplit`, `FoldArrangement`, `GeometryProxy.hasFold`, `.sectionChrome()`, `ShelfLayout`, `CoverSize`, `FitScale`, `SheetDetents`, `.adaptiveSheet(_:overRegularWidth:)` | `ReadableContentWidth.swift`, `AdaptiveSplit.swift`, `HomeSectionView.swift`, `Fitting.swift`, `SheetDetents.swift` |
 
 ---
 
@@ -102,6 +102,7 @@ thumbnails, touch targets, and hero artwork.
 | `Size.splitMinWidth` | 560 | Narrowest compact window (a sheet on iPhone Duo opened tall) that `AdaptiveSplit` shows as two halves rather than the iPhone layout. |
 | `Size.wordmark` | 360 | Widest `WordmarkView` draws (splash), so a wide window doesn't push the splash past its bottom edge. |
 | `Size.sidePanel` | 440 | A panel that stays put beside a scrolling list in a wide window (the album's cover, title, rating and play link beside its tracks on iPad in landscape). |
+| `Size.windowMin` | 800×600 | Smallest Mac window (set once on `RootView`). A Mac window always has a regular width, so narrower would squeeze the album's tracks beside its side panel. |
 
 ## Halo
 
@@ -414,8 +415,8 @@ Lay screens out for the space they get, never for a device.
   axes, so content that fits the screen doesn't move. Don't turn either back on in
   a screen; the one exception is a vertical `.always` where `.refreshable` needs
   to be pulled (Home, Account).
-- **A sheet with a `.medium` detent** → `.adaptiveSheet([.medium, .large], presentedFrom: horizontalSizeClass)`,
-  passing the size class of the view that presents it (inside the sheet it is the
+- **A sheet with a `.medium` detent** → `.adaptiveSheet([.medium, .large], overRegularWidth: isRegularWidth)`,
+  passing `isRegularWidth` of the view that presents it (inside the sheet it is the
   sheet's own, which can be compact over a regular window). Over a regular window a `.medium` sheet
   sits at the bottom of the screen, mostly empty glass; `[.large]` (`SheetDetents.detents`) makes it a
   centred form sheet. The sheet gets the page background: the glass of a half-height card shows
