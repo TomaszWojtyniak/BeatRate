@@ -56,7 +56,11 @@ private struct AlbumContent: View {
     /// or its orientation. With a regular width too (iPhone Duo opened wide) the album
     /// takes two columns; a compact one stays a single scrolling column.
     @State private var isWide = false
+    /// A fold runs through the window, folded or flat: iPhone Duo's inner display.
+    @State private var hasFold = false
     @State private var identitySize: CGSize = .zero
+    /// The side panel's width, so its cover never overflows half of iPhone Duo.
+    @State private var panelWidth: CGFloat = .zero
 
     var body: some View {
         ZStack {
@@ -67,19 +71,25 @@ private struct AlbumContent: View {
             .animation(AppAnimation.smooth, value: meshPrimary)
 
             if isWide, horizontalSizeClass == .regular {
-                // Cover, title and artist beside everything else (iPhone Duo opened
-                // wide or partially folded). The arrangement keeps both columns clear
-                // of the fold.
-                if #available(iOS 27.1, *) {
-                    FoldArrangement {
-                        identity
-                    } secondary: {
-                        column { details }
+                if hasFold {
+                    // The same panel and tracks as on iPad, split at the fold
+                    // (iPhone Duo opened wide or partially folded), which a panel of a
+                    // fixed width would cross. A fold is only ever found on iOS 27.1+.
+                    if #available(iOS 27.1, *) {
+                        FoldArrangement {
+                            panelColumn
+                        } secondary: {
+                            musicColumn
+                        }
                     }
                 } else {
+                    // A panel that stays put on the left, every track beside it
+                    // (iPad in landscape). Each side scrolls on its own, so the cover,
+                    // the rating and the play link stay in view down a long album.
                     HStack(spacing: .zero) {
-                        identity
-                        column { details }
+                        panelColumn
+                            .frame(width: Size.sidePanel)
+                        musicColumn
                     }
                 }
             } else if horizontalSizeClass == .regular {
@@ -100,7 +110,7 @@ private struct AlbumContent: View {
                 // (iPhone, iPhone landscape, iPhone Duo closed). Two columns there
                 // squeeze the cards and push them under the vertical tab bar.
                 column {
-                    heading
+                    heading()
                         .padding(.top, Spacing.xxs)
                     details
                 }
@@ -108,6 +118,7 @@ private struct AlbumContent: View {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isWide = $0 }
+        .onGeometryChange(for: Bool.self) { $0.hasFold } action: { hasFold = $0 }
         .loading(!viewModel.state.hasLoadedRating)
         .task(id: album.appleMusicAlbumData.coverUrl) {
             // Two dominant cover colours, pre-softened so they work as mesh halos.
@@ -119,17 +130,82 @@ private struct AlbumContent: View {
     }
 
     /// A scrolling column. It clips what scrolls out of it, so columns side by side
-    /// or above and below the fold never draw into each other.
-    private func column(@ViewBuilder _ content: () -> some View) -> some View {
+    /// or above and below the fold never draw into each other. `readable` caps it at
+    /// the readable width; the side panel and the tracks beside it run their full width.
+    private func column(readable: Bool = true, @ViewBuilder _ content: () -> some View) -> some View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
                 content()
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.bottom, Spacing.xl)
-            .readableContentWidth()
+            .readableContentWidth(readable ? Size.readableContent : nil)
         }
         .softScrollEdges()
+    }
+
+    private var panelColumn: some View {
+        column(readable: false) {
+            panel
+                .padding(.top, Spacing.xxs)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { panelWidth = $0 }
+    }
+
+    private var musicColumn: some View {
+        column(readable: false) {
+            music
+                .padding(.top, Spacing.xxs)
+        }
+    }
+
+    /// The album's side panel in a wide window (iPad in landscape, iPhone Duo opened wide):
+    /// the cover, title, artist, genre with the year, the rating card with the
+    /// listeners' average in place of the tiles, and the play link.
+    private var panel: some View {
+        let state = viewModel.state
+        return VStack(alignment: .leading, spacing: Spacing.lg) {
+            if verticalSizeClass == .compact {
+                // A short window (iPhone Pro Max in landscape): a small cover beside the title.
+                HStack(spacing: Spacing.md) {
+                    AlbumDetailsCoverView(album: album, size: Size.thumbnailLarge)
+                    panelTitle
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                AlbumDetailsCoverView(album: album,
+                                      size: CoverSize.hero(inColumn: panelWidth, largest: Size.coverHeroLarge))
+                    .frame(maxWidth: .infinity)
+                panelTitle
+            }
+            RateAlbumView(rating: state.myRating, canSave: state.isLoggedIn,
+                          showsAverage: true, average: album.averageRating) {
+                viewModel.send(action: .rate($0))
+            }
+            AlbumPlayLink(url: state.playUrl, label: playLabel, player: state.player) {
+                viewModel.send(action: .play)
+            }
+        }
+    }
+
+    private var panelTitle: some View {
+        AlbumDetailsMainSectionView(album: album, alignment: .leading, showsYear: true) {
+            viewModel.send(action: .openArtist)
+        }
+    }
+
+    /// Beside the panel: every track, then the label and copyright.
+    @ViewBuilder
+    private var music: some View {
+        if let tracks = album.appleMusicAlbumData.tracks, !tracks.isEmpty {
+            AlbumTracklistView(tracks: tracks, collapses: false)
+        }
+        AlbumCreditsView(album: album.appleMusicAlbumData)
+    }
+
+    private var playLabel: String {
+        viewModel.state.player == .spotify
+            ? String(localized: .albumPlaySpotify) : String(localized: .albumPlayAppleMusic)
     }
 
     private var mainSection: some View {
@@ -138,22 +214,12 @@ private struct AlbumContent: View {
         }
     }
 
-    /// The album's face beside the details in a wide, regular window: cover, title
-    /// and artist, centred in their column.
-    private var identity: some View {
-        column {
-            heading
-        }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { identitySize = $0 }
-    }
-
     /// Cover, title and artist as one block, so padding on it moves the block, not
     /// each part. In a short window (iPhone landscape, iPhone Duo closed in
     /// landscape) the cover sits beside the title, so title, artist and genre show
     /// without scrolling.
     @ViewBuilder
-    private var heading: some View {
+    private func heading() -> some View {
         if verticalSizeClass == .compact {
             HStack(spacing: Spacing.md) {
                 AlbumDetailsCoverView(album: album, size: CoverSize.besideTitle(inColumn: identitySize.width))
@@ -195,8 +261,7 @@ private struct AlbumContent: View {
         AlbumDetailsFooterView(
             album: album.appleMusicAlbumData,
             playUrl: state.playUrl,
-            playLabel: state.player == .spotify
-                ? String(localized: .albumPlaySpotify) : String(localized: .albumPlayAppleMusic),
+            playLabel: playLabel,
             playPlayer: state.player
         ) {
             viewModel.send(action: .play)

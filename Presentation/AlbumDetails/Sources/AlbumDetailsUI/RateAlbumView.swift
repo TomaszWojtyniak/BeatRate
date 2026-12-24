@@ -15,6 +15,11 @@ struct RateAlbumView: View {
     let rating: Double
     /// A guest's stars go to Core too, which asks them to sign in: no "Saved" for them.
     let canSave: Bool
+    /// The listeners' average beside the stars, where no "Rating" tile shows it (the
+    /// side panel in a wide window). The user's own rating then sits under the title.
+    var showsAverage = false
+    /// That average, nil until someone has rated the album.
+    var average: Double?
     let onRate: (Double) -> Void
 
     /// The stars under a finger that has not let go yet (decision 14).
@@ -38,15 +43,17 @@ struct RateAlbumView: View {
                     if myRating == 0 {
                         Text(.ratingHint)
                             .textStyle(.caption)
+                    } else if showsAverage {
+                        myRatingValue
                     }
                 }
 
                 Spacer(minLength: 0)
 
-                if myRating > 0 {
-                    Text(myRating, format: .number.precision(.fractionLength(1)))
-                        .textStyle(.statValueCompact, color: .accentPrimary)
-                        .contentTransition(.numericText(value: myRating))
+                if showsAverage {
+                    averageValue
+                } else if myRating > 0 {
+                    myRatingValue
                 }
             }
 
@@ -65,6 +72,26 @@ struct RateAlbumView: View {
         }
         .padding(Spacing.lg)
         .roundedMaterialBackground()
+    }
+
+    private var myRatingValue: some View {
+        Text(myRating, format: .number.precision(.fractionLength(1)))
+            .textStyle(.statValueCompact, color: .accentPrimary)
+            .contentTransition(.numericText(value: myRating))
+    }
+
+    /// The "Rating" tile's label and value, moved into the card.
+    private var averageValue: some View {
+        VStack(alignment: .trailing, spacing: Spacing.xxs) {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "star.fill")
+                    .textStyle(.iconLabel, color: .accentPrimary)
+                Text(String(localized: .albumTileRating).uppercased())
+                    .textStyle(.label, foreground: .tertiary)
+            }
+            AverageRatingValue(average: average)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// Sends the final value to Core (0 means remove) and flashes a confirmation.

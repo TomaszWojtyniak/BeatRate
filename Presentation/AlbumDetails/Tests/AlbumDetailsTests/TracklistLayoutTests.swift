@@ -35,6 +35,13 @@ struct TracklistLayoutTests {
         #expect(double.groupedVisible.map(\.disc) == [1, 2])
     }
 
+    @Test func `a list with room for every track never collapses`() {
+        let layout = TracklistLayout(tracks: (1...12).map { Fixture.track($0) }, isExpanded: false, collapses: false)
+
+        #expect(!layout.canCollapse)
+        #expect(layout.visibleTracks.count == 12)
+    }
+
     @Test(arguments: [(0.0, "0:00"), (59.4, "0:59"), (59.5, "1:00"), (314.0, "5:14"), (3_725.0, "62:05")])
     func `durations read as minutes and seconds`(seconds: Double, text: String) {
         #expect(TracklistLayout.duration(seconds) == text)
