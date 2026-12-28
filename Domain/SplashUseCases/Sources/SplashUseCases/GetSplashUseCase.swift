@@ -269,12 +269,18 @@ public actor GetSplashUseCase: GetSplashUseCaseProtocol {
     }
     
     public nonisolated static func fetchAppleIDCredentialState(for userId: String) async -> ASAuthorizationAppleIDProvider.CredentialState {
-        await withCheckedContinuation { continuation in
+        #if targetEnvironment(simulator)
+        // The simulator is never a trusted device, so it answers `.revoked` (AKAuthenticationError
+        // -7084) for a valid account too, and every sign-in would end in a logout at once.
+        return .authorized
+        #else
+        return await withCheckedContinuation { continuation in
             let provider = ASAuthorizationAppleIDProvider()
             provider.getCredentialState(forUserID: userId) { state, _ in
                 continuation.resume(returning: state)
             }
         }
+        #endif
     }
 
     public func getCurrentNonce() async -> String {
