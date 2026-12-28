@@ -14,17 +14,17 @@ BeatRate is a Swift iOS music discovery app built with SwiftUI and Clean Archite
 
 Every spacing, radius, size, font, shadow, animation, and reusable colour the
 app uses is documented in **[Core/CoreUI/DesignSystem.md](Core/CoreUI/DesignSystem.md)**.
-It also contains copy-paste recipes for the common view shapes (section card,
-stat tile, primary CTA pill, list row, etc.) and an anti-pattern table.
+It also contains copy-paste recipes for the common view shapes (a page of sections,
+a screen that can fail, a brand screen) and an anti-pattern table.
 
 When building or modifying SwiftUI views in this codebase:
 - **Do not** type magic numbers into `.padding(...)`, `.frame(...)`, `cornerRadius:`,
   `lineWidth:`, `.font(.system(size:weight:))`, `.shadow(...)`, or animation duration.
-- **Do** pick a token — `Spacing.lg`, `Radius.large`, `Size.thumbnailLarge`,
-  `Stroke.hairline`, `.textStyle(.bodyEmphasis)`, `.appShadow(.medium)`,
+- **Do** use the native control first, then a token — `Spacing.lg`, `Radius.medium`,
+  `Size.rowCover`, `.textStyle(.headline)`, `Color.ink`, `.mainButton()`,
   `AppAnimation.quick`, etc.
-- For surfaces, use `.roundedMaterialBackground()` (Liquid Glass card) and
-  `.meshBackground()` (page backdrop) instead of building card chrome by hand.
+- Pages stand on the system's background, with no cards, glass or shadows around
+  content: Liquid Glass belongs to the bars and controls the system draws.
 - If no existing token fits, follow the "Adding to the system" section in the
   design-system doc — don't freelance.
 
@@ -193,7 +193,7 @@ Core/
 
 **SDK code lives in `…Live` targets**: Firebase, MusicKit and UIKit are imported only by the `…Live` targets (`AnalyticsFirebase`, `FirebaseServiceLive`, `MusicKitServiceLive`, `SpotifyServiceLive`, `CompositionLive`) and by `App/`. Every file in a `…Live` or `…UI` target sits inside `#if !LOGIC_ONLY`, because `swift test` builds every target of a package: `./test` and `./cli` pass `-Xswiftc -DLOGIC_ONLY` and set `BEATRATE_LOGIC_ONLY`, which keeps the Firebase SDK out (`firebasePlatforms` in the Analytics and FirebaseService manifests). Xcode sets neither, so the app builds all of it for iOS and macOS. `./test` fails on an SDK or UI import in logic.
 
-**macOS**: the views build for both platforms. UIKit-only spellings go through `Core/CoreUI/.../Platform/Platform.swift` (`PlatformImage`, `URL.appSettings`, `isRegularWidth` / `isCompactHeight` instead of size classes, macOS stand-ins for `fullScreenCover`, `.navigationBar`, `.insetGrouped`); anything else gets an `#if os(iOS)` at the call site. A new `#available(iOS x, *)` needs `macOS x` too. A change to a view is checked on both: build the macOS destination as well as the iOS Simulator.
+**macOS**: the views build for both platforms. UIKit-only spellings go through `Core/CoreUI/.../Platform/Platform.swift` (`PlatformImage`, `URL.appSettings`, `isRegularWidth` / `isCompactHeight` instead of size classes, macOS stand-ins for `fullScreenCover`, `.navigationBar`); anything else gets an `#if os(iOS)` at the call site. A new `#available(iOS x, *)` needs `macOS x` too. A change to a view is checked on both: build the macOS destination as well as the iOS Simulator.
 
 **Three-Tier Caching Strategy** (HomeRepository pattern):
 1. SwiftData local cache (24-hour validity) - fastest
@@ -264,8 +264,7 @@ and `Presentation/Splash` as the reference):
 5. **The view** in the `<Feature>UI` target (every file in `#if !LOGIC_ONLY`; it builds for iOS
    and macOS): reads `state`, sends actions, nothing
    else. **Build it entirely from design-system tokens** — `Spacing.*`, `Radius.*`,
-   `Size.*`, `.textStyle(...)`, `.appShadow(...)`, `.roundedMaterialBackground()`,
-   `.meshBackground()`, `AppAnimation.*`. See
+   `Size.*`, `.textStyle(...)`, `.mainButton()`, `AppAnimation.*`. See
    [Core/CoreUI/DesignSystem.md](Core/CoreUI/DesignSystem.md) for recipes.
 6. **Tests of `update`** in Swift Testing: transitions and no-ops; add the package to
    `./test` and its logic `Sources` to the guard.

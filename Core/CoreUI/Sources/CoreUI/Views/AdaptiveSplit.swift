@@ -150,19 +150,18 @@ enum AdaptiveSplitLayout: Equatable {
 
     /// A regular width splits at the fold where the system can arrange views
     /// (`canFold`, iOS 27.1+) and otherwise by the window's shape. A compact width
-    /// splits only with room: side by side when wider than tall (iPhone landscape,
-    /// iPhone Duo closed as a tent), one centred block when at least
-    /// `Size.splitMinWidth` wide (a sheet on iPhone Duo opened tall); a portrait
-    /// iPhone, or a window not measured yet, keeps `compact`.
+    /// splits only when at least `Size.splitMinWidth` wide: side by side when wider than
+    /// tall (iPhone landscape, iPhone Duo closed as a tent), one centred block otherwise (a
+    /// sheet on iPhone Duo opened tall). A portrait iPhone, a half-height sheet on it (which
+    /// can be wider than tall), or a window not measured yet keeps `compact`.
     static func choose(size: CGSize, horizontalSizeClass: UserInterfaceSizeClass?, canFold: Bool) -> Self {
         let isWide = size.width > size.height
         if horizontalSizeClass == .regular {
             if canFold { return .fold }
             return isWide ? .sideBySide : .centred
         }
-        if isWide { return .sideBySide }
-        if size.width >= Size.splitMinWidth { return .centred }
-        return .compact
+        guard size.width >= Size.splitMinWidth else { return .compact }
+        return isWide ? .sideBySide : .centred
     }
 }
 
@@ -206,7 +205,7 @@ public extension GeometryProxy {
     /// Whether a fold runs through this view, folded or flat (the inner display of
     /// iPhone Duo). The fold counts while it is inactive too, so a layout that keeps
     /// off it doesn't jump when the device is folded. Always false before iOS 27.1.
-    var hasFold: Bool {
+    nonisolated var hasFold: Bool {
         if #available(iOS 27.1, macOS 27.1, *) {
             return !reservedRegions(kind: .division, options: .includeInactive).isEmpty
         }

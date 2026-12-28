@@ -23,13 +23,12 @@ public enum SheetDetents {
 
 public extension View {
     /// A sheet that is a half-height card over a compact window and a centred form
-    /// sheet over a regular one (`SheetDetents.detents`), on the page background: the
-    /// glass of a half-height card lets what is under the sheet show through its rows
-    /// (a yellow button as a blur behind a link).
+    /// sheet over a regular one (`SheetDetents.detents`), on a thick material: the glass of
+    /// a half-height card lets what is under the sheet show through its rows.
     func adaptiveSheet(_ compact: Set<PresentationDetent>,
                        overRegularWidth isRegularWidth: Bool) -> some View {
         presentationDetents(SheetDetents.detents(compact, overRegularWidth: isRegularWidth))
-            .presentationBackground(Color.backgroundColor)
+            .presentationBackground(.thickMaterial)
             .sheetSizing()
     }
 }

@@ -1,152 +1,75 @@
 //
 //  HomeSectionView.swift
-//  Home
+//  CoreUI
 //
 //  Created by Tomasz Wojtyniak on 26/06/2025.
 //
 
-import SwiftUI
 import Models
+import SwiftUI
 
-public struct HomeSectionView: View {
-
-    static let seeAllThreshold = 10
-
+/// A shelf of albums as Apple Music draws one: the title leads to "See all", the covers run
+/// on to the screen's edges. Put it in a page with `.scenePadding(.horizontal)`.
+public struct HomeSectionView<Extra: View>: View {
     let name: String
+    let showsTitle: Bool
     let albums: [AlbumModel]
     let onSelect: (AlbumModel) -> Void
     let onSeeAll: (() -> Void)?
+    let extra: Extra
 
-    public init(name: String, albums: [AlbumModel], onSelect: @escaping (AlbumModel) -> Void, onSeeAll: (() -> Void)? = nil) {
+    @ScaledMetric(relativeTo: .subheadline) private var cover = Size.shelfCover
+    @Environment(\.isRegularWidth) private var isRegularWidth
+
+    /// - Parameters:
+    ///   - showsTitle: Pass `false` when the caller draws the title with its own buttons.
+    ///   - extra: Drawn after the last album, as wide as one.
+    public init(name: String, showsTitle: Bool = true, albums: [AlbumModel], onSelect: @escaping (AlbumModel) -> Void,
+                onSeeAll: (() -> Void)? = nil, @ViewBuilder extra: () -> Extra) {
         self.name = name
+        self.showsTitle = showsTitle
         self.albums = albums
         self.onSelect = onSelect
         self.onSeeAll = onSeeAll
-    }
-
-    private var visibleAlbums: [AlbumModel] {
-        Self.visibleAlbums(albums, canSeeAll: onSeeAll != nil)
+        self.extra = extra()
     }
 
     /// With a "See all" destination the row is capped; without one it shows everything.
     static func visibleAlbums(_ albums: [AlbumModel], canSeeAll: Bool) -> [AlbumModel] {
-        canSeeAll ? Array(albums.prefix(seeAllThreshold)) : albums
+        canSeeAll ? Array(albums.prefix(SectionTitle.seeAllThreshold)) : albums
     }
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var shelfWidth: CGFloat = 0
-
-    private var canSeeAll: Bool { albums.count > Self.seeAllThreshold && onSeeAll != nil }
+    private var coverWidth: CGFloat {
+        min(isRegularWidth ? cover * Size.shelfRegularScale : cover, Size.shelfCoverMax)
+    }
 
     public var body: some View {
-        if horizontalSizeClass == .regular {
-            shelf
-        } else {
-            card
-        }
-    }
-
-    /// Compact width: the row inside its card (`.sectionChrome()` draws the card).
-    private var card: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(name)
-                    .textStyle(.titleSection)
-
-                Spacer()
-
-                if canSeeAll, let onSeeAll {
-                    Button(action: onSeeAll) {
-                        Text(.homeSectionSeeAll)
-                            .textStyle(.captionEmphasis, color: .accentPrimary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
+            if showsTitle { SectionTitle(name: name, count: albums.count, onSeeAll: onSeeAll) }
             ScrollView(.horizontal) {
-                row(size: Size.thumbnailLarge)
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    /// Regular width: a shelf as Apple Music draws one, without a card. The title
-    /// leads to "See all", and the covers fill whole columns of the window with the
-    /// next one peeking in at the edge. The covers run on to the screen's edge, under
-    /// a vertical tab bar too (iPhone Duo opened wide), as Apple Music's shelves do,
-    /// rather than stopping short at the safe area.
-    private var shelf: some View {
-        let layout = ShelfLayout.fitting(width: shelfWidth)
-        return VStack(alignment: .leading, spacing: Spacing.sm) {
-            Group {
-                if canSeeAll, let onSeeAll {
-                    Button(action: onSeeAll) {
-                        HStack(spacing: Spacing.xxs) {
-                            Text(name)
-                                .textStyle(.titleSection)
-                            Image(systemName: "chevron.right")
-                                .textStyle(.iconRowAccessory, color: .secondaryText)
-                        }
+                LazyHStack(alignment: .top, spacing: Spacing.md) {
+                    ForEach(Self.visibleAlbums(albums, canSeeAll: onSeeAll != nil)) { album in
+                        SectionAlbumView(album: album, source: "\(name)-\(album.id)") { onSelect(album) }
+                            .frame(width: coverWidth)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(String(localized: .homeSectionSeeAll))
-                } else {
-                    Text(name)
-                        .textStyle(.titleSection)
+                    extra.frame(width: coverWidth)
                 }
+                .scrollTargetLayout()
             }
-            .padding(.horizontal, Spacing.lg)
-
-            ScrollView(.horizontal) {
-                row(size: layout.itemWidth)
-            }
-            .contentMargins(.horizontal, Spacing.lg, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }
-    }
-
-    private func row(size: CGFloat) -> some View {
-        LazyHStack(spacing: Spacing.sm) {
-            ForEach(visibleAlbums) { album in
-                Button {
-                    onSelect(album)
-                } label: {
-                    SectionAlbumView(album: album, size: size)
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 }
 
-public extension View {
-    /// The chrome around a `HomeSectionView` in a page of sections: a card on a
-    /// compact width, nothing on a regular one, where the section is a full-width
-    /// shelf.
-    func sectionChrome() -> some View {
-        modifier(SectionChrome())
-    }
-}
-
-private struct SectionChrome: ViewModifier {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    func body(content: Content) -> some View {
-        if horizontalSizeClass == .regular {
-            content
-                .padding(.vertical, Spacing.xs)
-        } else {
-            content
-                .padding(Spacing.lg)
-                .roundedMaterialBackground()
-                .padding(.horizontal, Spacing.md)
-        }
+public extension HomeSectionView where Extra == EmptyView {
+    init(name: String, albums: [AlbumModel], onSelect: @escaping (AlbumModel) -> Void, onSeeAll: (() -> Void)? = nil) {
+        self.init(name: name, albums: albums, onSelect: onSelect, onSeeAll: onSeeAll) { EmptyView() }
     }
 }
 
 #Preview {
-    HomeSectionView(name: "New Releases", albums: [AlbumModel.albumPlaceholder], onSelect: { _ in })
+    HomeSectionView(name: "New Releases", albums: [.albumPlaceholder], onSelect: { _ in })
+        .scenePadding()
 }

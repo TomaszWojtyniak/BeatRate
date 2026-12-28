@@ -65,22 +65,20 @@ struct EditProfileView: View {
                         // The view model logs the tap and opens the manager over this sheet.
                         viewModel.send(action: .editFavorites)
                     } label: {
-                        HStack {
-                            Text(.editProfileEditFavorites)
-                                .foregroundStyle(.primary)
-                            
-                            Spacer()
-                            
-                            Text(verbatim: "\(favoritesCount)/\(AccountViewModel.maxFavorites)")
-                                .foregroundStyle(.primary)
-                            
+                        HStack(spacing: Spacing.xs) {
+                            LabeledContent(String(localized: .editProfileEditFavorites),
+                                           value: "\(favoritesCount)/\(AccountViewModel.maxFavorites)")
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
-                                .textStyle(.iconRowAccessory, foreground: .tertiary)
+                                .textStyle(.captionEmphasis, color: .tertiary)
                         }
+                        .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
                     .disabled(isSaving || !canEditFavorites)
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle(String(localized: .editProfileTitle))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -90,12 +88,13 @@ struct EditProfileView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: .editProfileSave), systemImage: "checkmark") { save() }
+                        .tint(Color.inkFill)
                         .disabled(!canSave)
                 }
             }
             .disabled(isSaving)
         }
-        .adaptiveSheet([.medium], overRegularWidth: overRegularWidth)
+        .adaptiveSheet([.medium, .large], overRegularWidth: overRegularWidth)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: presenter.binding(.favoritesManager, over: .editProfile)) {
             if let manager = presenter.model(.favoritesManager) as? FavoritesManagerViewModel {

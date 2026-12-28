@@ -10,6 +10,7 @@ import AppRoot
 import AppRootUI
 import Composition
 import CompositionLive
+import CoreUI
 import SwiftUI
 #if DEBUG
 import IntrospectionKit
@@ -37,6 +38,10 @@ struct BeatRateMain: App {
                 .task { startServer() }
             #endif
         }
+        #if os(macOS)
+        .defaultSize(Size.windowDefault)
+        .windowResizability(.contentMinSize)
+        #endif
     }
 
     #if DEBUG

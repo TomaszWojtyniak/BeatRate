@@ -15,81 +15,51 @@ public struct MusicLibraryPermissionExplainerView: View {
     }
 
     public var body: some View {
-        ZStack {
-            Color.backgroundGradient
-                .ignoresSafeArea()
-
-            AdaptiveSplit {
-                VStack(spacing: 0) {
-                    Spacer()
-                    intro
-                    bullets
-                        .padding(.top, Spacing.xl)
-                    Spacer()
-                    continueButton
-                        .padding(.bottom, Spacing.xl)
-                }
-                .readableContentWidth()
-                .scrollsWhenTooTall()
-            } primary: {
-                intro
-            } secondary: {
-                bullets
-                continueButton
+        AdaptiveSplit {
+            ScrollView {
+                VStack(spacing: Spacing.xl) { intro; benefits }
+                    .padding(Spacing.lg)
             }
+            .safeAreaInset(edge: .bottom) { continueButton.padding(Spacing.lg) }
+        } primary: {
+            intro
+        } secondary: {
+            benefits
+            continueButton
+                .padding(.top, Spacing.md)
         }
+        .onSleeve()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { Color.brand.ignoresSafeArea() }
     }
 
     private var intro: some View {
-        VStack(spacing: 0) {
-            LogomarkView(style: .yellow)
-
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            LogomarkView()
             Text(.libraryAccessTitle)
-                .textStyle(.title, color: .primaryTextOnDark)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Spacing.xl)
-
-            Text(.libraryAccessMessage)
-                .textStyle(.body, color: .secondaryTextOnDark)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Spacing.lg)
-                .padding(.top, Spacing.sm)
+                .textStyle(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
+            Text(.libraryAccessMessage).textStyle(.body)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var bullets: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            MusicLibraryPermissionBullet(
-                icon: "magnifyingglass",
-                text: String(localized: .libraryAccessBulletSearch)
-            )
-            MusicLibraryPermissionBullet(
-                icon: "star.fill",
-                text: String(localized: .libraryAccessBulletRate)
-            )
-            MusicLibraryPermissionBullet(
-                icon: "music.note",
-                text: String(localized: .libraryAccessBulletOpen)
-            )
+    private var benefits: some View {
+        VStack(spacing: Spacing.lg) {
+            BenefitRow(systemImage: "magnifyingglass", title: .libraryAccessBulletSearch, tint: .white)
+            BenefitRow(systemImage: "star.fill", title: .libraryAccessBulletRate, tint: .white)
+            BenefitRow(systemImage: "music.note", title: .libraryAccessBulletOpen, tint: .white)
         }
-        .padding(.horizontal, Spacing.lg)
     }
 
     private var continueButton: some View {
         Button(action: onContinue) {
             Text(.libraryAccessContinue)
-                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .textStyle(.headline, color: Color.brand)
                 .frame(maxWidth: .infinity)
-                .frame(height: Size.signInButton)
-                .background(Capsule().fill(Color.accentPrimaryGradient))
-                .appShadow(.accentGlow)
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.lg)
+        .mainButton(fill: .white)
     }
-
 }
 
 #Preview {

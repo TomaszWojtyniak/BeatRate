@@ -19,11 +19,8 @@ import Login
 /// Dismissal on success is implicit: signing in changes the session, and the root closes
 /// this sheet. The view only turns the Apple sheet's result into an action.
 public struct LoginPromptView: View {
-    /// Drops the wordmark below the sheet's top chrome. A one-off offset for this
-    /// screen, so it stays local rather than joining the shared `Spacing` scale.
-    private let headerTopInset: CGFloat = 100
-
     let viewModel: LoginPromptViewModel
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(viewModel: LoginPromptViewModel) {
         self.viewModel = viewModel
@@ -50,16 +47,11 @@ public struct LoginPromptView: View {
 
     public var body: some View {
         AdaptiveSplit {
-            VStack(spacing: 0) {
-                header
-                    .padding(.top, headerTopInset)
-                Spacer(minLength: Spacing.xl)
-                actions
+            ScrollView {
+                VStack(spacing: Spacing.xl) { header; actions }
+                    .padding(Spacing.lg)
+                    .padding(.top, Spacing.lg)
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.bottom, Spacing.lg)
-            .readableContentWidth()
-            .scrollsWhenTooTall()
         } primary: {
             header
         } secondary: {
@@ -70,61 +62,38 @@ public struct LoginPromptView: View {
                     title: viewModel.state.failure?.title ?? "",
                     message: viewModel.state.failure?.message ?? "")
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.backgroundGradient)
-        .presentationDetents([.large])
     }
 
     private var header: some View {
-        VStack(spacing: 0) {
-            WordmarkView()
-                .frame(maxWidth: Size.wordmark)
-
-            // Wraps rather than truncates when a short window measures it.
+        VStack(spacing: Spacing.sm) {
+            LogomarkView()
+                .foregroundStyle(Color.ink)
             Text(title)
-                .textStyle(.title, color: .primaryTextOnDark)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Spacing.lg)
-
+                .textStyle(.title)
+                .accessibilityAddTraits(.isHeader)
             Text(subtitle)
-                .textStyle(.body, color: .secondaryTextOnDark)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Spacing.md)
-                .padding(.top, Spacing.sm)
+                .textStyle(.body, color: .secondary)
         }
+        .multilineTextAlignment(.center)
+        // Wraps rather than truncates when a short window measures it.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder
     private var actions: some View {
-        VStack(spacing: 0) {
-            if viewModel.state.isSigningIn {
-                VStack(spacing: Spacing.md) {
+        VStack(spacing: Spacing.xs) {
+            Group {
+                if viewModel.state.isSigningIn {
+                    ProgressView(String(localized: .promptSigningIn))
+                } else if viewModel.state.hashedNonce == nil {
                     ProgressView()
-                        .scaleEffect(1.5)
-                        .tint(.white)
-                    Text(.promptSigningIn)
-                        .textStyle(.body, color: .primaryTextOnDark)
+                } else {
+                    signInButton
                 }
-                .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
-                .padding(Spacing.md)
-            } else if viewModel.state.hashedNonce == nil {
-                ProgressView()
-                    .tint(.white)
-                    .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
-            } else {
-                signInButton
             }
+            .frame(maxWidth: .infinity, minHeight: Size.signInButton)
 
-            Button {
-                viewModel.send(action: .maybeLater)
-            } label: {
-                Text(.promptLater)
-                    .textStyle(.bodyEmphasis, color: .secondaryTextOnDark)
-                    .padding(.vertical, Spacing.sm)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, Spacing.xs)
+            Button(String(localized: .promptLater)) { viewModel.send(action: .maybeLater) }
+                .frame(minHeight: Size.touchTarget)
         }
     }
 
@@ -145,9 +114,10 @@ public struct LoginPromptView: View {
                 viewModel.send(action: .sheetFailed(SignInFailure(error)))
             }
         })
-        .signInWithAppleButtonStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.signInButton, style: .continuous))
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        .id(colorScheme) // the button keeps the style it was made with
+        .frame(height: Size.signInButton)
+        .clipShape(.capsule)
     }
 }
 

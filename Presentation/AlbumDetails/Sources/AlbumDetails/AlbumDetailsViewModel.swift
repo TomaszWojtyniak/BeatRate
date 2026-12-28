@@ -20,9 +20,9 @@ public final class AlbumDetailsViewModel: ViewModel {
         public var albumId: String
         public var phase: Phase
         public var album: AlbumModel?
-        /// What the stars show.
+        /// What the page shows.
         public var myRating: Double = 0
-        /// What is stored; a failed save rolls the stars back to it.
+        /// What is stored; a failed save rolls the shown rating back to it.
         public var savedRating: Double = 0
         public var hasLoadedRating = false
         public var isLoggedIn: Bool
@@ -39,7 +39,7 @@ public final class AlbumDetailsViewModel: ViewModel {
     }
 
     public enum Action {
-        /// The stars' final value; 0 removes the rating.
+        /// The final value; 0 removes the rating.
         case rate(Double)
         case openArtist
         case toggleTracklist(expanded: Bool)
@@ -120,14 +120,14 @@ public final class AlbumDetailsViewModel: ViewModel {
         case .tracksLoaded(let album):
             state.album = album
         case .viewAction(.rate(let rating)):
-            guard StarRatingScale.isValid(rating), let album = state.album else { return }
+            guard RatingScale.isValid(rating), let album = state.album else { return }
             guard state.isLoggedIn else {
-                // A guest sees the stars but cannot rate: Core asks them to sign in.
+                // A guest cannot rate: Core asks them to sign in.
                 analytics.log(.rateLoginRequiredTap(albumId: state.albumId))
                 pending = Task { [requestLogin] in requestLogin(.rating) }
                 return
             }
-            // Before the stored rating is known, or for what the stars already show, a save
+            // Before the stored rating is known, or for the rating already shown, a save
             // would cost a write and an aggregate recompute for nothing.
             guard state.hasLoadedRating, rating != state.myRating else { return }
             state.myRating = rating
@@ -177,7 +177,7 @@ public final class AlbumDetailsViewModel: ViewModel {
         }
     }
 
-    /// The rating first, for the stars; then the tracks, if the album came without them.
+    /// The rating first; then the tracks, if the album came without them.
     private func loadRatingAndTracks(_ album: AlbumModel) {
         pending = Task { [details] in
             await readRating(album.id)

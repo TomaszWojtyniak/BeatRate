@@ -10,52 +10,25 @@ import CoreUI
 struct SplashContentView: View {
     /// Why the sections are being fetched again, or nil on the first attempt.
     let retryMessage: String?
-    @Environment(\.isCompactHeight) private var isCompactHeight
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-
-            LogomarkView(
-                style: .yellow,
-                halo: Halo.large,
-                haloBlur: Blur.haloMedium
-            )
-            // In a short window (iPhone Duo closed as a tent, iPhone landscape) the
-            // glow spills past the mark instead of taking its height, so the
-            // wordmark, tagline and spinner still fit.
-            .frame(height: isCompactHeight ? Size.logomark : nil)
-
+        VStack(spacing: Spacing.sm) {
+            LogomarkView(size: Size.markLarge)
             WordmarkView()
-                .frame(maxWidth: Size.wordmark)
-                .padding(.top, Spacing.xl)
-
-            Text(.splashTagline)
-                .textStyle(.body, color: .secondaryTextOnDark)
-                .padding(.top, Spacing.xxs)
-
-            Spacer()
-
-            if let retryMessage {
-                VStack(spacing: Spacing.xs) {
-                    ProgressView()
-                        .tint(Color.accentPrimary)
-                    Text(retryMessage)
-                        .textStyle(.caption, color: .primaryTextOnDark)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.bottom, Spacing.lg)
-            } else {
-                ProgressView()
-                    .tint(Color.accentPrimary)
-                    .padding(.bottom, Spacing.lg)
+            Text(.splashTagline).textStyle(.body)
+            VStack(spacing: Spacing.sm) {
+                ProgressView().tint(.white)
+                // Its line is there from the start, so the mark doesn't jump when it fills.
+                Text(retryMessage ?? " ").textStyle(.caption)
             }
+            .padding(.top, Spacing.xl)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.xl)
+        .multilineTextAlignment(.center)
+        .onSleeve()
+        .padding(Spacing.lg)
         .scrollsWhenTooTall()
-        .background(Color.backgroundGradient)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { Color.brand.ignoresSafeArea() }
     }
 }
 #endif

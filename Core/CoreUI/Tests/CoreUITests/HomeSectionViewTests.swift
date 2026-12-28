@@ -1,4 +1,5 @@
 import Models
+import SwiftUI
 import Testing
 @testable import CoreUI
 
@@ -14,12 +15,12 @@ struct HomeSectionViewTests {
     }
 
     @Test func `row with a see all destination is capped at the threshold`() {
-        let visible = HomeSectionView.visibleAlbums(Self.albums, canSeeAll: true)
+        let visible = HomeSectionView<EmptyView>.visibleAlbums(Self.albums, canSeeAll: true)
 
-        #expect(visible == Array(Self.albums.prefix(HomeSectionView.seeAllThreshold)))
+        #expect(visible == Array(Self.albums.prefix(SectionTitle.seeAllThreshold)))
     }
 
     @Test func `row without a see all destination shows every album`() {
-        #expect(HomeSectionView.visibleAlbums(Self.albums, canSeeAll: false) == Self.albums)
+        #expect(HomeSectionView<EmptyView>.visibleAlbums(Self.albums, canSeeAll: false) == Self.albums)
     }
 }

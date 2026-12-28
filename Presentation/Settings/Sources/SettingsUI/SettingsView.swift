@@ -35,7 +35,7 @@ public struct SettingsView: View {
 
     public var body: some View {
         NavigationStack {
-            List {
+            Form {
                 if state.isLoggedIn {
                     accountSections
                 }
@@ -45,6 +45,7 @@ public struct SettingsView: View {
                         get: { state.analyticsEnabled },
                         set: { viewModel.send(action: .setAnalytics($0)) }
                     ))
+                    .tint(Color.inkFill)
                 } header: {
                     Text(.settingsPrivacyTitle)
                 } footer: {
@@ -62,7 +63,7 @@ public struct SettingsView: View {
                     accountButtons
                 }
             }
-            .listStyle(.insetGrouped)
+            .formStyle(.grouped)
             // By item: SwiftUI keeps the picker it pushed while it slides out after a pick.
             .navigationDestination(item: Binding(
                 get: {
@@ -78,6 +79,7 @@ public struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: .settingsDone), systemImage: "checkmark") { viewModel.send(action: .close) }
+                        .tint(Color.inkFill)
                 }
             }
         }
@@ -91,7 +93,7 @@ public struct SettingsView: View {
         .sheet(isPresented: presenter.binding(.deleteAccount, over: .settings)) {
             if let deletion = presenter.model(.deleteAccount) as? DeleteAccountViewModel {
                 DeleteAccountSheet(viewModel: deletion)
-                    .sheetSizing()
+                    .adaptiveSheet([.medium, .large], overRegularWidth: overRegularWidth)
             }
         }
     }
@@ -102,19 +104,16 @@ public struct SettingsView: View {
             Button {
                 viewModel.send(action: .changePlayer)
             } label: {
-                HStack(spacing: Spacing.sm) {
-                    Text(.settingsPlayerLabel)
-                        .textStyle(.bodyEmphasis, foreground: .primary)
-
-                    Spacer(minLength: Spacing.xs)
-
-                    Text(state.player?.displayName ?? String(localized: .settingsPlayerNotSet))
-                        .foregroundStyle(.secondary)
-
+                HStack(spacing: Spacing.xs) {
+                    LabeledContent(String(localized: .settingsPlayerLabel),
+                                   value: state.player?.displayName ?? String(localized: .settingsPlayerNotSet))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .textStyle(.iconRowAccessory, foreground: .tertiary)
+                        .textStyle(.captionEmphasis, color: .tertiary)
                 }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
         } header: {
             Text(.settingsPlayerTitle)
         } footer: {
@@ -151,67 +150,64 @@ private struct DeleteAccountSheet: View {
     let viewModel: DeleteAccountViewModel
 
     private var state: DeleteAccountViewModel.State { viewModel.state }
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: Spacing.lg) {
-            Spacer(minLength: Spacing.xl)
-
-            Image(systemName: "exclamationmark.triangle.fill")
-                .textStyle(.iconPlaceholder, color: Color.errorRed)
-
-            Text(.settingsDeleteAccount)
-                .textStyle(.title)
-
-            Text(.settingsDeleteAccountMessage)
-                .textStyle(.body, color: .secondaryText)
-                .multilineTextAlignment(.center)
-
-            if let failure = state.failure {
-                Text(failure.message)
-                    .textStyle(.caption, color: Color.errorRed)
-                    .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: Spacing.sm) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .textStyle(.iconPlaceholder, color: Color.errorRed)
+                    .accessibilityHidden(true)
+                Text(.settingsDeleteAccount)
+                    .textStyle(.title)
+                    .accessibilityAddTraits(.isHeader)
+                Text(.settingsDeleteAccountMessage)
+                    .textStyle(.body, color: .secondary)
+                if let failure = state.failure {
+                    Text(failure.message).textStyle(.caption, color: Color.errorRed)
+                }
+                confirmation
+                    .frame(maxWidth: .infinity, minHeight: Size.signInButton)
+                    .padding(.top, Spacing.md)
+                Button(String(localized: .settingsCancel)) { viewModel.send(action: .cancel) }
+                    .frame(minHeight: Size.touchTarget)
+                    .disabled(state.isDeleting)
             }
-
-            Spacer()
-
-            if state.isDeleting || state.hashedNonce == nil {
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
-            } else {
-                SignInWithAppleButton(.continue, onRequest: { request in
-                    viewModel.send(action: .appleSheetOpened)
-                    request.requestedScopes = [.fullName, .email]
-                    request.nonce = state.hashedNonce
-                }, onCompletion: { result in
-                    switch result {
-                    case .success(let authorization):
-                        if let credential = AppleSignInCredential(authorization) {
-                            viewModel.send(action: .reauthenticated(credential))
-                        } else {
-                            viewModel.send(action: .reauthFailed(.authentication))
-                        }
-                    case .failure(let error):
-                        let canceled = (error as? ASAuthorizationError)?.code == .canceled
-                        viewModel.send(action: .reauthFailed(canceled ? .canceled : .appleFailed))
-                    }
-                })
-                .signInWithAppleButtonStyle(.black)
-                .frame(maxWidth: .infinity, minHeight: Size.signInButton, maxHeight: Size.signInButton)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.signInButton, style: .continuous))
-            }
-
-            Button(String(localized: .settingsCancel)) { viewModel.send(action: .cancel) }
-                .disabled(state.isDeleting)
-                .padding(.bottom, Spacing.xs)
+            .multilineTextAlignment(.center)
+            .padding(Spacing.lg)
+            .padding(.top, Spacing.lg)
+            .readableContentWidth()
         }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.bottom, Spacing.lg)
-        .readableContentWidth()
-        // Laid out for a portrait iPhone: in landscape, or with an error or larger
-        // text, it scrolls instead of pushing the buttons off screen.
-        .scrollsWhenTooTall()
-        .presentationDetents([.large])
         .interactiveDismissDisabled(state.isDeleting)
+    }
+
+    /// Apple asks who is deleting the account.
+    @ViewBuilder private var confirmation: some View {
+        if state.isDeleting || state.hashedNonce == nil {
+            ProgressView()
+        } else {
+            SignInWithAppleButton(.continue, onRequest: { request in
+                viewModel.send(action: .appleSheetOpened)
+                request.requestedScopes = [.fullName, .email]
+                request.nonce = state.hashedNonce
+            }, onCompletion: { result in
+                switch result {
+                case .success(let authorization):
+                    if let credential = AppleSignInCredential(authorization) {
+                        viewModel.send(action: .reauthenticated(credential))
+                    } else {
+                        viewModel.send(action: .reauthFailed(.authentication))
+                    }
+                case .failure(let error):
+                    let canceled = (error as? ASAuthorizationError)?.code == .canceled
+                    viewModel.send(action: .reauthFailed(canceled ? .canceled : .appleFailed))
+                }
+            })
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .id(colorScheme) // the button keeps the style it was made with
+            .frame(height: Size.signInButton)
+            .clipShape(.capsule)
+        }
     }
 }
 

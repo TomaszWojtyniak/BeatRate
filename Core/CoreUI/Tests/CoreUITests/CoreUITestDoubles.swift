@@ -11,6 +11,24 @@ extension Color {
     }
 }
 
+extension Color.Resolved {
+    /// WCAG relative luminance.
+    private var luminance: Double {
+        0.2126 * Double(linearRed) + 0.7152 * Double(linearGreen) + 0.0722 * Double(linearBlue)
+    }
+
+    func contrast(with other: Color.Resolved) -> Double {
+        (max(luminance, other.luminance) + 0.05) / (min(luminance, other.luminance) + 0.05)
+    }
+
+    /// What this colour looks like drawn over an opaque one.
+    func over(_ background: Color.Resolved) -> Color.Resolved {
+        func mix(_ top: Float, _ bottom: Float) -> Float { top * opacity + bottom * (1 - opacity) }
+        return Color.Resolved(red: mix(red, background.red), green: mix(green, background.green),
+                              blue: mix(blue, background.blue))
+    }
+}
+
 enum ArtworkFixture {
     /// PNG bytes of a square cover split into four flat quadrants:
     /// top-left, top-right, bottom-left, bottom-right.

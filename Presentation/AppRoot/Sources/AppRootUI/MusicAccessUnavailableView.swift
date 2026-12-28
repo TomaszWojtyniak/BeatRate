@@ -15,23 +15,12 @@ struct MusicAccessUnavailableView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ContentUnavailableView {
-            Label(String(localized: .musicAccessTitle), systemImage: "music.note")
-                .foregroundStyle(Color.primaryText)
-        } description: {
-            Text(.musicAccessMessage)
-                .textStyle(.body, color: .secondaryText)
-        } actions: {
-            Button(String(localized: .musicAccessOpenSettings)) {
-                tabs.send(action: .openSystemSettings)
-                guard let url = URL.appSettings else { return }
-                openURL(url)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.accentPrimary)
+        NoticeView(title: .musicAccessTitle, systemImage: "music.note", message: .musicAccessMessage,
+                   button: .musicAccessOpenSettings) {
+            tabs.send(action: .openSystemSettings)
+            guard let url = URL.appSettings else { return }
+            openURL(url)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .meshBackground()
     }
 }
 #endif
