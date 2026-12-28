@@ -80,7 +80,7 @@ public struct MusicLibraryPermissionExplainerView: View {
     private var continueButton: some View {
         Button(action: onContinue) {
             Text(.libraryAccessContinue)
-                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .textStyle(.bodyEmphasis, color: .onAccentPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: Size.signInButton)
                 .background(Capsule().fill(Color.accentPrimaryGradient))

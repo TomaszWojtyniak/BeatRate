@@ -198,7 +198,7 @@ public struct AccountView: View {
                     viewModel.send(action: .editProfile)
                 } label: {
                     Text(.accountEditProfile)
-                        .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                        .textStyle(.bodyEmphasis, color: .onAccentPrimary)
                         .padding(.horizontal, Spacing.lg)
                         .padding(.vertical, Spacing.xs)
                         .background(

@@ -61,8 +61,11 @@ public struct ArtistDetailsView: View {
         } description: {
             Text(.artistErrorMessage)
         } actions: {
-            Button(String(localized: .artistErrorRetry)) {
+            Button {
                 viewModel.send(action: .retry)
+            } label: {
+                Text(String(localized: .artistErrorRetry))
+                    .foregroundStyle(Color.onAccentPrimary)
             }
             .buttonStyle(.borderedProminent)
         }

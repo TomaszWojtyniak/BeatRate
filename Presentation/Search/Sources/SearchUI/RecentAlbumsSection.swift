@@ -40,7 +40,7 @@ struct RecentAlbumsSection: View {
                             onClear?()
                         } label: {
                             Text(.searchRecentClear)
-                                .textStyle(.captionEmphasis, color: .accentPrimary)
+                                .textStyle(.captionEmphasis, color: .accentPrimaryText)
                         }
                     }
                 }

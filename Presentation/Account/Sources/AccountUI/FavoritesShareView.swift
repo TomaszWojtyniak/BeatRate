@@ -80,7 +80,7 @@ struct FavoritesShareView: View {
                     Image(systemName: "square.and.arrow.up")
                     Text(.favoritesShareImage)
                 }
-                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .textStyle(.bodyEmphasis, color: .onAccentPrimary)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.md)
                 .background(Capsule().fill(Color.accentPrimaryGradient))

@@ -58,7 +58,7 @@ public struct HomeSectionView: View {
                 if canSeeAll, let onSeeAll {
                     Button(action: onSeeAll) {
                         Text(.homeSectionSeeAll)
-                            .textStyle(.captionEmphasis, color: .accentPrimary)
+                            .textStyle(.captionEmphasis, color: .accentPrimaryText)
                     }
                     .buttonStyle(.plain)
                 }

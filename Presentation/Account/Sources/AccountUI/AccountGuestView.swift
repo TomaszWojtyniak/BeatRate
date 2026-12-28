@@ -102,7 +102,7 @@ public struct AccountGuestView: View {
             viewModel.send(action: .signIn)
         } label: {
             Text(.guestSignIn)
-                .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+                .textStyle(.bodyEmphasis, color: .onAccentPrimary)
                 .padding(.horizontal, Spacing.lg)
                 .padding(.vertical, Spacing.xs)
                 .background(Capsule().fill(Color.accentPrimaryGradient))

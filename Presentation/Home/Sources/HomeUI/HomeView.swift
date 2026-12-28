@@ -84,8 +84,11 @@ public struct HomeView: View {
             Text(message)
                 .textStyle(.body, color: .secondaryText)
         } actions: {
-            Button(String(localized: button)) {
+            Button {
                 viewModel.send(action: .retry)
+            } label: {
+                Text(String(localized: button))
+                    .foregroundStyle(Color.onAccentPrimary)
             }
             .buttonStyle(.borderedProminent)
             .tint(Color.accentPrimary)

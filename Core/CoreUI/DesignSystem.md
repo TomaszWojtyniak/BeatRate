@@ -165,8 +165,8 @@ one place.
 
 ```swift
 Text("New Releases").textStyle(.titleSection)
-Text("See all").textStyle(.captionEmphasis, color: .accentPrimary)
-Text("Edit profile").textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+Text("See all").textStyle(.captionEmphasis, color: .accentPrimaryText)
+Text("Edit profile").textStyle(.bodyEmphasis, color: .onAccentPrimary)
 
 // For ShapeStyle values (.secondary, .tertiary, materials, gradients):
 Text("GENRE").textStyle(.label, foreground: .tertiary)
@@ -263,16 +263,17 @@ variants via `UIColor`'s dynamic provider.
 - `Color.backgroundColor` — page background.
 - `Color.primaryText` / `Color.secondaryText` — main / supporting text.
 - `Color.primaryTextOnDark` / `Color.secondaryTextOnDark` — **fixed-light** text
-  for permanently-dark surfaces (splash/login on dark gradient, accent-filled
-  CTA pills). Use these whenever the surface beneath is fixed-dark, since the
+  for permanently-dark surfaces (splash/login on dark gradient). Use these whenever the surface beneath is fixed-dark, since the
   adaptive `primaryText` would turn dark in light mode and vanish.
 
 ### Primary accent (honey yellow #E6B655 — same in both modes)
-- `accentPrimary` — stars, CTAs, brand highlights, "See all" / "Clear" links.
+- `accentPrimary` — stars, CTAs, brand highlights. Not for links or a label on honey.
 - `accentPrimaryDeep` — gradient bottom stop, pressed states.
 - `accentPrimaryText` (adaptive) — honey **text and links** on light surfaces: a deep honey in light
   mode (4.5:1 on the page background, where the brand honey reads at about 1.7:1), the brand honey in
-  dark mode. The album's artist link and "Show all" use it.
+  dark mode. The album's artist link, "Show all", "See all", "Clear" and "Share" use it.
+- `onAccentPrimary` — the **label on a honey fill**, brand navy in both modes (6.7:1 or more; cream or white
+  stays near 2:1). Honey pills use it, and so does the label of a honey `.borderedProminent` button.
 - `accentPrimarySoft` (18%) — accent halos behind avatars/ratings.
 - `accentPrimaryTint` (10%) — subtle stat-tile background washes.
 - `accentPrimaryGlow` (50%) — drop-shadow glow under primary CTAs.
@@ -474,7 +475,7 @@ ScrollView {
 HStack(alignment: .firstTextBaseline) {
     Text(title).textStyle(.titleSection)
     Spacer()
-    Text("See all").textStyle(.captionEmphasis, color: .accentPrimary)
+    Text("See all").textStyle(.captionEmphasis, color: .accentPrimaryText)
 }
 ```
 
@@ -496,7 +497,7 @@ The label is uppercased and rendered in `.label` style automatically.
 ```swift
 Button(action: action) {
     Text("Edit profile")
-        .textStyle(.bodyEmphasis, color: .primaryTextOnDark)
+        .textStyle(.bodyEmphasis, color: .onAccentPrimary)
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.xs)
         .background(Capsule().fill(Color.accentPrimaryGradient))

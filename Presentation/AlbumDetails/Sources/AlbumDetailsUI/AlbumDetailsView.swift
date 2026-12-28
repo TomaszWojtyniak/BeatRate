@@ -31,8 +31,11 @@ public struct AlbumDetailsView: View {
             } description: {
                 Text(.albumErrorMessage)
             } actions: {
-                Button(String(localized: .albumErrorRetry)) {
+                Button {
                     viewModel.send(action: .retry)
+                } label: {
+                    Text(String(localized: .albumErrorRetry))
+                        .foregroundStyle(Color.onAccentPrimary)
                 }
                 .buttonStyle(.borderedProminent)
             }

@@ -22,10 +22,13 @@ struct MusicAccessUnavailableView: View {
             Text(.musicAccessMessage)
                 .textStyle(.body, color: .secondaryText)
         } actions: {
-            Button(String(localized: .musicAccessOpenSettings)) {
+            Button {
                 tabs.send(action: .openSystemSettings)
                 guard let url = URL.appSettings else { return }
                 openURL(url)
+            } label: {
+                Text(String(localized: .musicAccessOpenSettings))
+                    .foregroundStyle(Color.onAccentPrimary)
             }
             .buttonStyle(.borderedProminent)
             .tint(Color.accentPrimary)

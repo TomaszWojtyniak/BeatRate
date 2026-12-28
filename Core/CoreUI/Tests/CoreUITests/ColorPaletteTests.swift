@@ -41,6 +41,13 @@ struct ColorPaletteTests {
         #expect(ratio >= 4.5)
     }
 
+    @Test(arguments: await [Color.accentPrimary, .accentPrimaryDeep], [ColorScheme.light, .dark])
+    func `label on honey reads at 4.5 to 1 or more on both gradient stops`(fill: Color, scheme: ColorScheme) {
+        let ratio = Self.contrast(Color.onAccentPrimary.resolved(in: scheme), fill.resolved(in: scheme))
+
+        #expect(ratio >= 4.5)
+    }
+
     /// WCAG relative luminance of an sRGB colour.
     private static func luminance(_ color: Color.Resolved) -> Double {
         func linear(_ channel: Float) -> Double {

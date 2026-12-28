@@ -91,6 +91,11 @@ public extension Color {
         dark:  rgb(230, 182, 85)
     )
 
+    /// Label on a honey fill (`accentPrimaryGradient`, a honey-tinted prominent button):
+    /// the brand navy, in both modes. Reads at 6.7:1 or more, where cream or white stays
+    /// near 2:1. The website sets its honey buttons the same way.
+    static let onAccentPrimary: Color = Color(red: 6/255, green: 18/255, blue: 52/255)
+
     /// 18% honey tint. Used for soft accent halos behind avatars and ratings.
     static let accentPrimarySoft: Color = .accentPrimary.opacity(0.18)
 

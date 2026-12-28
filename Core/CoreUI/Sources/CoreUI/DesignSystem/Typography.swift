@@ -7,7 +7,7 @@
 //
 //  Each style bundles font + default colour. Apply via `.textStyle(.title)`.
 //  To override the colour for a call site, pass it via the `color:` parameter:
-//  `.textStyle(.bodyEmphasis, color: .accentPrimary)`. Do NOT chain a trailing
+//  `.textStyle(.bodyEmphasis, color: .accentPrimaryText)`. Do NOT chain a trailing
 //  `.foregroundStyle` — chaining can render unpredictably under certain modifier
 //  orderings (e.g. on dark backgrounds where the role's adaptive default would
 //  resolve to a dark colour). The `color:` slot keeps colour logic in one place.

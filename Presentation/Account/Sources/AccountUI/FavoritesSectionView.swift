@@ -45,7 +45,7 @@ struct FavoritesSectionView: View {
             if canShare {
                 Button(action: onShare) {
                     Text(.favoritesShare)
-                        .textStyle(.captionEmphasis, color: .accentPrimary)
+                        .textStyle(.captionEmphasis, color: .accentPrimaryText)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: .favoritesShareAccessibility))

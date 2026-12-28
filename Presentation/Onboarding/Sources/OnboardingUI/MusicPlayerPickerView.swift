@@ -61,10 +61,13 @@ public struct MusicPlayerPickerView: View {
                     }
 
                     if viewModel.state.offersSettings {
-                        Button(String(localized: .pickerOpenSettings)) {
+                        Button {
                             viewModel.send(action: .openSettings)
                             guard let url = URL.appSettings else { return }
                             openURL(url)
+                        } label: {
+                            Text(String(localized: .pickerOpenSettings))
+                                .foregroundStyle(Color.onAccentPrimary)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Color.accentPrimary)
