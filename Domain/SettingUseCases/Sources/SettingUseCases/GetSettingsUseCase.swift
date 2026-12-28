@@ -49,9 +49,10 @@ public actor GetSettingsUseCase: GetSettingsUseCaseProtocol {
     /// Local only — no network. Settings must not fire a Spotify request every
     /// time it opens. The Firebase flag says the user connected; the Keychain
     /// says we still hold credentials for them.
+    /// A guest has no profile, so for them the credentials alone say it.
     public func loadSpotifyStatus() async throws -> Bool {
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
-            return false
+            return await musicRepository.hasStoredSpotifySession()
         }
         let profile = try await getLoginUseCase.getUserProfile(userId: userId)
         let firebaseFlag = profile?.hasSpotifyConnection == true
@@ -64,7 +65,7 @@ public actor GetSettingsUseCase: GetSettingsUseCaseProtocol {
     /// hydrates UserDefaults + `musicPlayerManager` so subsequent reads are local.
     public func getMainMusicPlayer() async throws -> MusicPlayer? {
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
-            return nil
+            return userDefaultsManager.mainMusicPlayer(for: UserDefaultsManager.guestId)
         }
 
         if let local = userDefaultsManager.mainMusicPlayer(for: userId) {

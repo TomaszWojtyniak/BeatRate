@@ -1,5 +1,6 @@
 import AccountRepository
 import Foundation
+import HomeRepository
 import Models
 
 struct StubError: Error {}
@@ -26,9 +27,33 @@ final class StubAccountRepository: AccountRepositoryProtocol {
         return (rated, recentlyListened)
     }
 
+    private(set) var shelfLimits: [Int] = []
+    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+        shelfLimits.append(limit)
+        return (recentlyListened, rated)
+    }
+
     func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
 
     func setFavoriteAlbums(albumIds: [String]) async throws {
         savedFavorites.append(albumIds)
     }
+}
+
+/// Knows some albums from the cache and some only from the catalog.
+@MainActor
+final class StubHomeRepository: HomeRepositoryProtocol {
+    var cachedAlbums: [String: AlbumModel] = [:]
+    var remoteAlbums: [String: AlbumModel] = [:]
+
+    func getCachedAlbum(albumId: String) async throws -> AlbumModel? { cachedAlbums[albumId] }
+    func fetchAndCacheAlbum(albumId: String) async throws -> AlbumModel {
+        guard let album = remoteAlbums[albumId] else { throw StubError() }
+        return album
+    }
+    func fetchHomeSections() async throws -> [HomeSection] { [] }
+    func getUserRating(albumId: String) async throws -> Double? { nil }
+    func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {}
+    func getFirebaseAlbumData(albumId: String) async throws -> FirebaseAlbumData? { nil }
+    func invalidateUserCache() async {}
 }

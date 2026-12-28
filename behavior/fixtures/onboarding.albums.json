@@ -1,0 +1,8 @@
+{
+  "knownAlbums": ["1440935467"],
+  "music": {
+    "recentlyPlayed": [
+      { "id": "1", "title": "Homework", "artist": "Daft Punk", "coverUrl": null, "releaseDate": null, "genre": "Electronic" }
+    ]
+  }
+}

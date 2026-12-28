@@ -10,7 +10,7 @@ extension AppNavigator: IntrospectionProviding {
     public var introspectionNode: any IntrospectionNode { Node(navigator: self) }
 
     /// The app's top level. Below it: the login sheet while it is up, else the consent
-    /// alert while it covers the tabs, else the splash, the player picker or the tabs.
+    /// alert while it covers the tabs, else the splash, the onboarding, the player picker or the tabs.
     private struct Node: IntrospectionNode {
         let navigator: AppNavigator
         var name: String { "App" }
@@ -22,6 +22,7 @@ extension AppNavigator: IntrospectionProviding {
             if state.phase == .tabs && state.isAskingAnalyticsConsent { return AnalyticsConsent(navigator: navigator) }
             switch state.phase {
             case .splash: return navigator.splash.introspectionNode
+            case .onboarding: return navigator.onboarding?.introspectionNode
             case .playerPicker: return navigator.playerPicker?.introspectionNode
             case .tabs: return navigator.tabs.introspectionNode
             }

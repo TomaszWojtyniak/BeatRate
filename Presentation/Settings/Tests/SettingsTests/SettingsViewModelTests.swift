@@ -61,11 +61,21 @@ struct SettingsViewModelTests {
         #expect(viewModel.state.spotifyExpired == false)
     }
 
-    @Test func `a guest's settings load nothing about spotify`() async {
-        let viewModel = viewModel(isLoggedIn: false)
+    @Test(arguments: [(MusicPlayer.appleMusic, 0), (.spotify, 1)])
+    func `a guest's settings ask about spotify only when it is their player`(player: MusicPlayer, loads: Int) async {
+        let viewModel = viewModel(isLoggedIn: false, player: player)
         await viewModel.settled()
 
-        #expect(settings.statusLoads == 0)
+        #expect(settings.statusLoads == loads)
+    }
+
+    @Test func `a guest can change their player`() async {
+        let viewModel = viewModel(isLoggedIn: false)
+
+        viewModel.send(action: .changePlayer)
+        await viewModel.settled()
+
+        #expect(requests.sheets == [.playerPicker])
     }
 
     @Test func `a new player shows and the spotify notice follows it`() async {
@@ -114,10 +124,9 @@ struct SettingsViewModelTests {
         #expect(viewModel.state.isLoggingOut == false)
     }
 
-    @Test func `a guest has no player, logout or deletion`() async {
+    @Test func `a guest has no logout or deletion`() async {
         let viewModel = viewModel(isLoggedIn: false)
 
-        viewModel.send(action: .changePlayer)
         viewModel.send(action: .logout)
         viewModel.send(action: .deleteAccount)
         viewModel.logoutConfirmed()

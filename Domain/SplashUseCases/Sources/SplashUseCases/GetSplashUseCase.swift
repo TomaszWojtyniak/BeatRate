@@ -25,6 +25,8 @@ public protocol GetSplashUseCaseProtocol: Sendable {
     func fetchHomeSections() async throws -> [HomeSection]
     func authorizeMusicKit() async -> Bool
     func isMusicKitAuthorizationDetermined() async -> Bool
+    /// Moves what a guest chose and rated on this device to the account they signed in to.
+    func adoptGuestData() async
     func hydrateMainMusicPlayer() async -> Bool
     func verifySpotifyConnection() async -> SpotifyConnectionState
     func refreshSpotifyPremium(_ premium: SpotifyPremiumStatus) async
@@ -129,10 +131,64 @@ public actor GetSplashUseCase: GetSplashUseCaseProtocol {
         }
     }
 
+    /// Nothing happens for a guest, or when there is nothing to move. What fails to upload
+    /// stays on the device for the next launch.
+    public func adoptGuestData() async {
+        guard let userId = (try? await swiftDataManager.getCurrentUserId()) ?? nil else { return }
+        await adoptGuestPlayer(userId: userId)
+        await uploadGuestRatings()
+    }
+
+    /// The player picked on this device just now wins over an older one in the profile.
+    private func adoptGuestPlayer(userId: String) async {
+        guard let player = userDefaultsManager.mainMusicPlayer(for: UserDefaultsManager.guestId) else { return }
+        userDefaultsManager.removeMainMusicPlayer(for: UserDefaultsManager.guestId)
+        await musicPlayerManager.set(player, for: userId)
+        do {
+            let existing = try await getLoginUseCase.getUserProfile(userId: userId)
+            let music = await musicRepository.requestMusicAuthorization()
+            let hasSpotify = await musicRepository.hasStoredSpotifySession()
+            let profile = await FirebaseUserProfile(
+                email: existing?.email,
+                firstName: existing?.firstName,
+                lastName: existing?.lastName,
+                hasAppleMusicSubscription: music.isAuthorized ? music.hasSubscription : existing?.hasAppleMusicSubscription,
+                hasSpotifyConnection: hasSpotify ? true : existing?.hasSpotifyConnection,
+                hasSpotifyPremium: existing?.hasSpotifyPremium,
+                mainMusicPlayer: player.rawValue
+            )
+            try await loginRepository.saveUserProfile(userId: userId, profile: profile)
+        } catch {
+            // As in Settings: the device has the choice, the profile is only its copy.
+            CrashLogger.log("Failed to sync the guest's player: \(error)", to: .splash)
+        }
+    }
+
+    /// A rating the account already has wins: the user gave it with the album's page open,
+    /// maybe long ago, and the onboarding must not replace it silently.
+    private func uploadGuestRatings() async {
+        // Oldest first, so the account lists them in the order they were given.
+        for guest in userDefaultsManager.guestRatings.reversed() {
+            let album = guest.album
+            do {
+                if try await homeRepository.getUserRating(albumId: album.id) == nil {
+                    try await homeRepository.saveAlbumRating(albumId: album.id, rating: guest.rating,
+                                                             albumMetadata: (artist: album.artist, title: album.title))
+                }
+                userDefaultsManager.guestRatings.removeAll { $0.album.id == album.id }
+            } catch {
+                CrashLogger.report("GuestRatings", "upload of \(album.id) failed: \(error)", to: .splash)
+            }
+        }
+    }
+
     public func hydrateMainMusicPlayer() async -> Bool {
         let userId: String
         do {
-            guard let id = try await swiftDataManager.getCurrentUserId() else { return false }
+            guard let id = try await swiftDataManager.getCurrentUserId() else {
+                await musicPlayerManager.hydrate(for: UserDefaultsManager.guestId)
+                return await musicPlayerManager.current != nil
+            }
             userId = id
         } catch {
             return false

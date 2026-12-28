@@ -37,6 +37,7 @@ public final class SplashViewModel: ViewModel {
 
     enum Message {
         case viewAction(Action)
+        case onboardingNeeded
         case credentialsChecked(isValid: Bool)
         case musicAccessChecked(isDetermined: Bool)
         case cacheChecked(isUsable: Bool)
@@ -56,16 +57,21 @@ public final class SplashViewModel: ViewModel {
     private let retryDelay: Duration
     private let maxRetries: Int
     private let onFinish: () -> Void
+    /// Set on a first launch: a guest goes to the onboarding, which asks for music access
+    /// itself, and nothing is loaded yet.
+    private let onNeedsOnboarding: (() -> Void)?
 
     /// Starts the launch at once: without a view's lifecycle the CLI behaves like the app.
     public init(getSplash: any GetSplashUseCaseProtocol, players: MusicPlayerManager, analytics: AnalyticsManager,
-         retryDelay: Duration, maxRetries: Int = 3, onFinish: @escaping () -> Void) {
+         retryDelay: Duration, maxRetries: Int = 3, onNeedsOnboarding: (() -> Void)? = nil,
+         onFinish: @escaping () -> Void) {
         self.getSplash = getSplash
         self.players = players
         self.analytics = analytics
         self.retryDelay = retryDelay
         self.maxRetries = maxRetries
         self.onFinish = onFinish
+        self.onNeedsOnboarding = onNeedsOnboarding
         analytics.log(.screenView(.splash))
         checkCredentials()
     }
@@ -75,6 +81,9 @@ public final class SplashViewModel: ViewModel {
     func update(state: inout State, message: Message) {
         guard state.phase != .finished else { return }
         switch message {
+        case .onboardingNeeded:
+            state.phase = .finished
+            pending = Task { [onNeedsOnboarding] in onNeedsOnboarding?() }
         case .credentialsChecked(isValid: false):
             // forceLogout() already ran in the use case; the login stream drops the app to guest mode.
             finish(&state)
@@ -131,7 +140,10 @@ public final class SplashViewModel: ViewModel {
         // `areCredentialsValid()` would treat that as a revoked login and call
         // `setUserLoggedOut()`, wiping the cached sections/albums on every launch.
         effect {
-            guard await self.getSplash.isUserLoggedIn() else { return .credentialsChecked(isValid: true) }
+            // After the check, not before: it also restores a signed-in user after a reinstall.
+            guard await self.getSplash.isUserLoggedIn() else {
+                return self.onNeedsOnboarding == nil ? .credentialsChecked(isValid: true) : .onboardingNeeded
+            }
             let isValid = await self.getSplash.areCredentialsValid()
             Logger.splash.info("User credentials \(isValid ? "valid" : "invalid or not logged in")")
             return .credentialsChecked(isValid: isValid)
@@ -150,6 +162,8 @@ public final class SplashViewModel: ViewModel {
             CrashLogger.report("Connect.appleMusic", "splash: authorization not granted", to: .splash)
             Logger.splash.notice("MusicKit not authorized — continuing in reduced mode")
         }
+
+        await getSplash.adoptGuestData()
 
         // `AppNavigator` decides whether to show the picker from `MusicPlayerManager.current`,
         // which this hydration populates.

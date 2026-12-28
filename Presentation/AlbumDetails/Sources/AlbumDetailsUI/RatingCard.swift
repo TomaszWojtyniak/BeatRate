@@ -10,13 +10,15 @@ import SwiftUI
 
 /// The user's rating beside the listeners' average, and the slider that sets it: slide, lift,
 /// saved. It sits on the sleeve's colour. A guest gets a button that asks them to sign in.
-struct RatingCard: View {
+public struct RatingCard: View {
     /// What Core holds: the stored rating, or the one being saved. 0 is not rated.
     let rating: Double
     let average: Double?
     let isLoggedIn: Bool
     /// False until the stored rating is known.
     let isLoaded: Bool
+    /// False where nothing is saved yet, in the onboarding.
+    let saysSaved: Bool
     let onRate: (Double) -> Void
 
     /// What the slider shows while a finger is on it (decision 14).
@@ -24,7 +26,17 @@ struct RatingCard: View {
     @State private var isShowingSaved = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+    public init(rating: Double, average: Double?, isLoggedIn: Bool, isLoaded: Bool, saysSaved: Bool = true,
+                onRate: @escaping (Double) -> Void) {
+        self.rating = rating
+        self.average = average
+        self.isLoggedIn = isLoggedIn
+        self.isLoaded = isLoaded
+        self.saysSaved = saysSaved
+        self.onRate = onRate
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top) { mine; Spacer(minLength: Spacing.md); listeners }
@@ -123,6 +135,7 @@ struct RatingCard: View {
     private func save(_ value: Double) {
         guard value != rating else { return }
         onRate(value)
+        guard saysSaved else { return }
         withAnimation(AppAnimation.quick) { isShowingSaved = true }
         AccessibilityNotification.Announcement(String(localized: value == 0 ? .ratingRemoved : .ratingSaved)).post()
         Task {

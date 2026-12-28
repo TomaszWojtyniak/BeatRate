@@ -15,15 +15,18 @@ import Observation
 import OSLog
 import Splash
 
-/// What the app shows at its top level: the splash, the player picker or the tabs,
+/// What the app shows at its top level: the splash, the onboarding, the player picker or the tabs,
 /// with the analytics consent alert and the login sheet over them. Owns the one
 /// subscription to the login state and mirrors it into `SessionManager`.
 @Observable
 public final class AppNavigator: ViewModel {
     public struct State: Encodable, Equatable {
-        public enum Phase: String, Encodable { case splash, playerPicker, tabs }
+        public enum Phase: String, Encodable { case splash, onboarding, playerPicker, tabs }
         public var phase = Phase.splash
         public var isShowingSplash = true
+        /// A first launch: a guest goes from the splash to the onboarding.
+        public var needsOnboarding: Bool
+        public var isOnboarding = false
         public var isLoggedIn = false
         public var hasPlayer: Bool
         /// The signed-in user analytics and crash reports are attributed to.
@@ -46,6 +49,8 @@ public final class AppNavigator: ViewModel {
         case initialLoginStatus(Bool)
         case loginStateChanged(Bool)
         case splashFinished
+        case onboardingNeeded
+        case onboardingFinished
         case userLoaded(userId: String?)
         case playerChanged(hasPlayer: Bool)
         case loginRequested(LoginPromptReason)
@@ -61,6 +66,8 @@ public final class AppNavigator: ViewModel {
     public private(set) var loginPrompt: LoginPromptViewModel?
     /// The onboarding player picker while the user has no player.
     public private(set) var playerPicker: MusicPlayerPickerViewModel?
+    /// The first-run onboarding while it is up.
+    public private(set) var onboarding: OnboardingViewModel?
     /// ponytail: handles of the long-lived observations (M5); they end with the navigator.
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
 
@@ -69,23 +76,27 @@ public final class AppNavigator: ViewModel {
     private let analytics: AnalyticsManager
     private let crashLogger: CrashLogger
     private var screens: Screens
-    private let makeSplash: (@escaping () -> Void) -> SplashViewModel
+    private let userDefaults: UserDefaultsManager
+    private let makeSplash: (_ onNeedsOnboarding: (() -> Void)?, _ onFinish: @escaping () -> Void) -> SplashViewModel
 
     init(getApp: any GetAppUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, screens: Screens,
-         analytics: AnalyticsManager, crashLogger: CrashLogger,
-         makeSplash: @escaping (_ onFinish: @escaping () -> Void) -> SplashViewModel) {
+         analytics: AnalyticsManager, crashLogger: CrashLogger, userDefaults: UserDefaultsManager,
+         makeSplash: @escaping (_ onNeedsOnboarding: (() -> Void)?, _ onFinish: @escaping () -> Void) -> SplashViewModel) {
         self.getApp = getApp
         self.session = session
         self.analytics = analytics
         self.crashLogger = crashLogger
+        self.userDefaults = userDefaults
         self.makeSplash = makeSplash
         self.screens = screens
-        state = State(hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
+        // Whoever answered the consent question was in the app before there was an onboarding.
+        state = State(needsOnboarding: !userDefaults.hasFinishedOnboarding && analytics.consent == nil,
+                      hasPlayer: players.current != nil, isAskingAnalyticsConsent: analytics.consent == nil,
                       analyticsConsent: analytics.consent)
         // Every screen asks this navigator for the sign-in prompt, through `Screens`.
         self.screens.requestLogin = { [weak self] in self?.requestLogin($0) }
         tabs = TabNavigator(getApp: getApp, session: session, screens: self.screens, analytics: analytics)
-        startSplash()
+        startSplash(needsOnboarding: state.needsOnboarding)
         observations = [
             Task { [weak self, getApp] in
                 let isLoggedIn = await getApp.isUserLoggedIn()
@@ -110,9 +121,9 @@ public final class AppNavigator: ViewModel {
 
     public convenience init(graph: Graph) {
         self.init(getApp: graph.getApp, session: graph.session, players: graph.players, screens: Screens(graph: graph),
-                  analytics: graph.analytics, crashLogger: .shared) { onFinish in
+                  analytics: graph.analytics, crashLogger: .shared, userDefaults: graph.userDefaults) { onNeedsOnboarding, onFinish in
             SplashViewModel(getSplash: graph.getSplash, players: graph.players, analytics: graph.analytics,
-                            retryDelay: graph.retryDelay, onFinish: onFinish)
+                            retryDelay: graph.retryDelay, onNeedsOnboarding: onNeedsOnboarding, onFinish: onFinish)
         }
     }
 
@@ -147,6 +158,8 @@ public final class AppNavigator: ViewModel {
             // Not while a splash runs: restoring a lost login row inside it reports a
             // login, and a second splash would check, authorize and fetch all over again.
             if isLoggedIn && wasLoggedOut && !state.isShowingSplash {
+                // Also from the onboarding: the splash moves its ratings to the account.
+                if state.isOnboarding { endOnboarding(&state) }
                 state.isShowingSplash = true
                 startSplash()
                 Logger.app.debug("User logged in - showing splash screen")
@@ -154,6 +167,15 @@ public final class AppNavigator: ViewModel {
             Logger.app.debug("Login state changed: \(isLoggedIn)")
         case .splashFinished:
             state.isShowingSplash = false
+        case .onboardingNeeded:
+            state.isShowingSplash = false
+            state.isOnboarding = true
+        case .onboardingFinished:
+            guard state.isOnboarding else { return }
+            endOnboarding(&state)
+            // The first one stopped before loading anything.
+            state.isShowingSplash = true
+            startSplash()
         case .userLoaded(let userId):
             guard let userId else {
                 Logger.app.debug("No user id to set - browsing as guest")
@@ -183,12 +205,19 @@ public final class AppNavigator: ViewModel {
             state.loginPrompt = nil
             loginPrompt = nil
         }
-        let phase: State.Phase = state.isShowingSplash ? .splash : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
+        let phase: State.Phase = state.isShowingSplash ? .splash
+            : state.isOnboarding ? .onboarding
+            : state.isLoggedIn && !state.hasPlayer ? .playerPicker : .tabs
         if phase != state.phase && (phase == .tabs || state.phase == .tabs) {
             let tabs = tabs!
             Task { phase == .tabs ? tabs.cameIntoView() : tabs.wentOutOfView() }
         }
         state.phase = phase
+        if phase != .onboarding {
+            onboarding = nil
+        } else if onboarding == nil {
+            onboarding = screens.onboarding { [weak self] in self?.send(message: .onboardingFinished) }
+        }
         if phase != .playerPicker {
             playerPicker = nil
         } else if playerPicker == nil {
@@ -197,9 +226,16 @@ public final class AppNavigator: ViewModel {
         }
     }
 
+    private func endOnboarding(_ state: inout State) {
+        state.isOnboarding = false
+        state.needsOnboarding = false
+        userDefaults.hasFinishedOnboarding = true
+    }
+
     /// A new splash, and who the user is for analytics and crash reports.
-    private func startSplash() {
-        splash = makeSplash { [weak self] in self?.send(message: .splashFinished) }
+    private func startSplash(needsOnboarding: Bool = false) {
+        let showOnboarding: () -> Void = { [weak self] in self?.send(message: .onboardingNeeded) }
+        splash = makeSplash(needsOnboarding ? showOnboarding : nil) { [weak self] in self?.send(message: .splashFinished) }
         Task { [weak self, getApp] in
             var userId: String?
             do {

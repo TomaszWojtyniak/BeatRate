@@ -265,6 +265,40 @@
         }
       }
     },
+    "prompt.onboarding.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With an account they are on every device and count towards the average."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z kontem będą na każdym urządzeniu i policzą się do średniej."
+          }
+        }
+      }
+    },
+    "prompt.onboarding.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep your ratings"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj swoje oceny"
+          }
+        }
+      }
+    },
     "prompt.rating.subtitle" : {
       "comment" : "A description of the benefits of signing in to rate albums.",
       "extractionState" : "manual",
@@ -299,6 +333,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oceń ten album"
+          }
+        }
+      }
+    },
+    "prompt.returning.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to get back to your ratings and library."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się, aby wrócić do swoich ocen i biblioteki."
+          }
+        }
+      }
+    },
+    "prompt.returning.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome back"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witaj ponownie"
           }
         }
       }

@@ -1,3 +1,4 @@
+import CoreApp
 import Foundation
 import Models
 import SwiftDataManager
@@ -10,11 +11,12 @@ struct HomeRatingTests {
     private let music = StubMusicRepository()
     private let cache = SwiftDataManager.inMemory()
     private let clock = StubClock()
+    private let userDefaults = UserDefaultsManager(defaults: UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "HomeRatingTests.\(UUID())").path)!)
     private let repository: HomeRepository
 
     init() {
         let clock = clock
-        repository = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: cache, now: { clock.now() })
+        repository = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: cache, userDefaults: userDefaults, now: { clock.now() })
         music.albums = ["a": Fixture.appleMusic("a")]
     }
 
@@ -27,6 +29,13 @@ struct HomeRatingTests {
 
         #expect(try await repository.getUserRating(albumId: "a") == nil)
         #expect(database.ratingReads == 0)
+    }
+
+    @Test func `a guest's own rating from the onboarding is theirs to see`() async throws {
+        userDefaults.guestRatings = [GuestRating(album: Fixture.appleMusic("a"), rating: 7)]
+
+        #expect(try await repository.getUserRating(albumId: "a") == 7)
+        #expect(try await repository.getUserRating(albumId: "b") == nil)
     }
 
     @Test func `cached rating is served without asking firebase`() async throws {

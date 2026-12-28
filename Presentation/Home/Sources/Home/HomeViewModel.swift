@@ -3,7 +3,9 @@
 //  Home
 //
 
+import AccountUseCases
 import Analytics
+import CoreApp
 import HomeUseCases
 import Models
 import Observation
@@ -16,6 +18,10 @@ public final class HomeViewModel: ViewModel {
     public struct State: Encodable, Equatable {
         public enum Phase: String, Encodable { case idle, loading, ready, failed, empty }
         public var phase = Phase.idle
+        /// Listened to lately and not rated yet: the first shelf.
+        public var unrated: [AlbumModel] = []
+        /// The user's latest ratings; a guest's are the ones from the onboarding.
+        public var rated: [AlbumModel] = []
         public var sections: [HomeSection] = []
         public var isRefreshing = false
     }
@@ -33,6 +39,7 @@ public final class HomeViewModel: ViewModel {
         case focused
         case loaded([HomeSection])
         case loadFailed
+        case shelvesLoaded(unrated: [AlbumModel]?, rated: [AlbumModel]?)
     }
 
     public internal(set) var state = State()
@@ -41,16 +48,21 @@ public final class HomeViewModel: ViewModel {
 
     private let getHome: any GetHomeUseCaseProtocol
     private let setHome: any SetHomeUseCaseProtocol
+    private let getShelves: any GetHomeShelvesUseCaseProtocol
+    private let players: MusicPlayerManager
     private let analytics: AnalyticsManager
     private let crashLogger: CrashLogger
     private let openAlbum: (AlbumModel) -> Void
     private let openSection: (HomeSection) -> Void
 
-    public init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol, analytics: AnalyticsManager,
+    public init(getHome: any GetHomeUseCaseProtocol, setHome: any SetHomeUseCaseProtocol,
+                getShelves: any GetHomeShelvesUseCaseProtocol, players: MusicPlayerManager, analytics: AnalyticsManager,
                 crashLogger: CrashLogger, openAlbum: @escaping (AlbumModel) -> Void,
                 openSection: @escaping (HomeSection) -> Void) {
         self.getHome = getHome
         self.setHome = setHome
+        self.getShelves = getShelves
+        self.players = players
         self.analytics = analytics
         self.crashLogger = crashLogger
         self.openAlbum = openAlbum
@@ -78,6 +90,10 @@ public final class HomeViewModel: ViewModel {
             // user can still read. An empty answer that succeeded is `.empty`, not an outage.
             state.phase = state.sections.isEmpty ? .failed : .ready
             state.isRefreshing = false
+        case .shelvesLoaded(let unrated, let rated):
+            // Nil is a failed read: what is on screen stays.
+            state.unrated = unrated ?? state.unrated
+            state.rated = rated ?? state.rated
         case .viewAction(.retry):
             analytics.log(.retryTap(screen: .home))
             state.phase = .loading
@@ -94,9 +110,11 @@ public final class HomeViewModel: ViewModel {
                 fetch()
             }
         case .viewAction(.openAlbum(let id)):
-            guard let section = state.sections.first(where: { $0.albums.contains { $0.id == id } }),
-                  let album = section.albums.first(where: { $0.id == id }) else { return }
-            analytics.log(.albumTap(source: .homeSection, albumId: id, section: section.analyticsName))
+            let shelves = state.sections.map { ($0.analyticsName, $0.albums) }
+                + [("Listened, not rated", state.unrated), ("Your ratings", state.rated)]
+            guard let (name, albums) = shelves.first(where: { $0.1.contains { $0.id == id } }),
+                  let album = albums.first(where: { $0.id == id }) else { return }
+            analytics.log(.albumTap(source: .homeSection, albumId: id, section: name))
             pending = Task { [openAlbum] in openAlbum(album) }
         case .viewAction(.seeAll(let name)):
             guard let section = state.sections.first(where: { $0.name == name }) else { return }
@@ -105,7 +123,7 @@ public final class HomeViewModel: ViewModel {
     }
 
     private func fetch() {
-        pending = Task { [getHome, crashLogger] in
+        pending = Task { [getHome, getShelves, players, crashLogger] in
             do {
                 send(message: .loaded(try await getHome.fetchHomeSections()))
             } catch {
@@ -113,6 +131,8 @@ public final class HomeViewModel: ViewModel {
                 crashLogger.reportToCrashlytics(error: error)
                 send(message: .loadFailed)
             }
+            let shelves = await getShelves.fetchShelves(for: players.current)
+            send(message: .shelvesLoaded(unrated: shelves.unrated, rated: shelves.rated))
         }
     }
 }

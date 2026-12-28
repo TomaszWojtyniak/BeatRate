@@ -33,6 +33,7 @@ public actor HomeRepository: HomeRepositoryProtocol {
     let databaseFirebaseService: DatabaseFirebaseServiceProtocol
     let musicRepository: MusicRepositoryProtocol
     let swiftDataManager: SwiftDataManager
+    private let userDefaults: UserDefaultsManager
 
     private var homeSections: [HomeSection] = []
 
@@ -45,10 +46,12 @@ public actor HomeRepository: HomeRepositoryProtocol {
     public init(databaseFirebaseService: DatabaseFirebaseServiceProtocol,
                 musicRepository: MusicRepositoryProtocol,
                 swiftDataManager: SwiftDataManager,
+                userDefaults: UserDefaultsManager,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.databaseFirebaseService = databaseFirebaseService
         self.musicRepository = musicRepository
         self.swiftDataManager = swiftDataManager
+        self.userDefaults = userDefaults
         self.now = now
     }
     
@@ -77,8 +80,7 @@ public actor HomeRepository: HomeRepositoryProtocol {
     public func getUserRating(albumId: String) async throws -> Double? {
         // Use cached user ID to avoid MainActor hop
         guard let currentUserId = try await getCurrentUserId(), !currentUserId.isEmpty else {
-            Logger.homeRepository.info("Cannot get rating: User not logged in")
-            return nil
+            return guestRatings[albumId]
         }
 
         // Check cache first (7-day validity)
@@ -123,6 +125,11 @@ public actor HomeRepository: HomeRepositoryProtocol {
 
     // MARK: - Private Helper Methods
 
+    /// What a guest rated in the onboarding, still waiting on the device for an account.
+    private var guestRatings: [String: Double] {
+        Dictionary(userDefaults.guestRatings.map { ($0.album.id, $0.rating) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Get current user ID with caching to reduce MainActor hops
     /// Performance: Caches user ID for 5 minutes to avoid repeated SwiftDataManager calls
     private func getCurrentUserId() async throws -> String? {
@@ -164,7 +171,7 @@ public actor HomeRepository: HomeRepositoryProtocol {
 
     private func applyUserRatings(to sections: [HomeSection]) async -> [HomeSection] {
         guard let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty else {
-            return applying(nil, to: sections)
+            return applying(guestRatings, to: sections)
         }
 
         // One read for the whole map; on failure (e.g. offline) keep cache values.
@@ -179,9 +186,8 @@ public actor HomeRepository: HomeRepositoryProtocol {
     }
 
     /// Rebuilds `sections` with each album's `userRating` taken from `ratings`.
-    /// A `nil` map clears every rating; the map is authoritative either way, so
-    /// albums missing from it come back unrated.
-    private func applying(_ ratings: [String: Double]?, to sections: [HomeSection]) -> [HomeSection] {
+    /// The map is authoritative: albums missing from it come back unrated.
+    private func applying(_ ratings: [String: Double], to sections: [HomeSection]) -> [HomeSection] {
         sections.map { section in
             HomeSection(
                 name: section.name,
@@ -192,7 +198,7 @@ public actor HomeRepository: HomeRepositoryProtocol {
                         id: album.id,
                         appleMusicAlbumData: album.appleMusicAlbumData,
                         firebaseAlbumData: album.firebaseAlbumData,
-                        userRating: ratings?[album.id]
+                        userRating: ratings[album.id]
                     )
                 }
             )

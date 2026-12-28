@@ -97,6 +97,7 @@ let package = Package(
                 "SettingUseCases",
                 "AccountUseCases",
                 "SplashUseCases",
+                .product(name: "Onboarding", package: "Onboarding"),
                 "FirebaseService",
                 "MusicKitService",
                 "SpotifyService",

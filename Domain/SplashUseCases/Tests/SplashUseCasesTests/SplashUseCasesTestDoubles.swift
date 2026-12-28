@@ -64,6 +64,8 @@ final class StubHomeRepository: HomeRepositoryProtocol {
     var fetchedAlbum: Result<AlbumModel, StubError> = .failure(StubError())
     var firebaseAlbum: Result<FirebaseAlbumData?, StubError> = .success(nil)
     var userRating: Double?
+    /// Albums whose rating cannot be saved.
+    var failingSaves: Set<String> = []
     private(set) var savedRatings: [(albumId: String, rating: Double, title: String?)] = []
     private(set) var invalidateCount = 0
 
@@ -71,6 +73,7 @@ final class StubHomeRepository: HomeRepositoryProtocol {
     func getUserRating(albumId: String) async throws -> Double? { userRating }
 
     func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {
+        if failingSaves.contains(albumId) { throw StubError() }
         savedRatings.append((albumId, rating, albumMetadata?.title))
     }
 

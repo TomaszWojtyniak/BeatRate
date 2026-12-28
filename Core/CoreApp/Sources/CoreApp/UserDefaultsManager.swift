@@ -33,4 +33,25 @@ public nonisolated final class UserDefaultsManager: Sendable {
     public func removeMainMusicPlayer(for userId: String) {
         defaults.removeObject(forKey: mainMusicPlayerKey(for: userId))
     }
+
+    // MARK: - Before an account
+
+    /// Stands in for a user id while nobody is signed in, so a guest's player is kept too.
+    public static let guestId = "guest"
+
+    /// Whether the first-run onboarding was finished or skipped on this device.
+    public var hasFinishedOnboarding: Bool {
+        get { defaults.bool(forKey: "hasFinishedOnboarding") }
+        set { defaults.set(newValue, forKey: "hasFinishedOnboarding") }
+    }
+
+    /// What a guest rated, newest first. Here and not in SwiftData: that store is a cache,
+    /// rebuilt when it will not open, and these ratings exist nowhere else until sign-in.
+    public var guestRatings: [GuestRating] {
+        get {
+            guard let data = defaults.data(forKey: "guestRatings") else { return [] }
+            return (try? JSONDecoder().decode([GuestRating].self, from: data)) ?? []
+        }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "guestRatings") }
+    }
 }

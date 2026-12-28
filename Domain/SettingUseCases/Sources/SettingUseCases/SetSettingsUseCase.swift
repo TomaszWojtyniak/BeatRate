@@ -48,8 +48,8 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
         }
 
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
-            CrashLogger.report("Connect.appleMusic", "no user id when saving status", to: .settings)
-            return .refused
+            // A guest, in the onboarding: the profile gets this once they sign in.
+            return .granted
         }
 
         let hasSubscription = await authResult.hasSubscription
@@ -79,8 +79,7 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
         }
 
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
-            CrashLogger.report("Connect.spotify", "no user id when saving status", to: .settings)
-            return false
+            return true
         }
 
         let isPremium = await authResult.premium.isPremium
@@ -107,7 +106,8 @@ public actor SetSettingsUseCase: SetSettingsUseCaseProtocol {
     /// Local write is the source of truth; Firebase failures are logged but do not throw.
     public func setMainMusicPlayer(_ player: MusicPlayer) async throws {
         guard let userId = try await swiftDataManager.getCurrentUserId() else {
-            Logger.settings.error("No user ID found when saving main music player")
+            // A guest's choice stays on the device and moves to the account on sign-in.
+            await musicPlayerManager.set(player, for: UserDefaultsManager.guestId)
             return
         }
 

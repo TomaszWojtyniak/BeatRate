@@ -20,10 +20,19 @@ struct GetSettingsUseCaseTests {
         GetSettingsUseCase(getLoginUseCase: login, swiftDataManager: cache, musicRepository: music, musicPlayerManager: player, userDefaultsManager: defaults)
     }
 
-    @Test func `guest has nothing connected and no player`() async throws {
+    @Test func `a fresh guest has nothing connected and no player`() async throws {
+        music.storedSpotifySession = false
+
         #expect(try await !useCase.loadAppleMusicStatus())
         #expect(try await !useCase.loadSpotifyStatus())
         #expect(try await useCase.getMainMusicPlayer() == nil)
+    }
+
+    @Test func `a guest who connected spotify keeps it and their player`() async throws {
+        defaults.setMainMusicPlayer(.spotify, for: UserDefaultsManager.guestId)
+
+        #expect(try await useCase.loadSpotifyStatus())
+        #expect(try await useCase.getMainMusicPlayer() == .spotify)
     }
 
     @Test(arguments: [(true, true, true), (true, false, false), (false, true, false)])

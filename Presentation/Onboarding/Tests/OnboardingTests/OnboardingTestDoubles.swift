@@ -1,7 +1,12 @@
+import AccountUseCases
 import Analytics
 import CoreApp
+import FirebaseService
 import Foundation
+import Login
+import LoginUseCases
 import Models
+import SearchUse
 import SettingUseCases
 @testable import Onboarding
 
@@ -76,6 +81,59 @@ final class Chosen {
 }
 
 extension MusicPlayerPickerViewModel {
+    /// Waits for the effects in flight, including ones they start in turn.
+    func settled() async {
+        var awaited: Task<Void, Never>?
+        while let effect = pending, effect != awaited {
+            awaited = effect
+            await effect.value
+        }
+    }
+}
+
+@MainActor
+final class StubOnboardingUseCase: OnboardingUseCaseProtocol {
+    var recent: Result<[AlbumModel], StubError> = .success([])
+    var known: [AlbumModel] = []
+    /// What the listeners say, by album.
+    var listeners: [String: AlbumModel] = [:]
+    private(set) var historyPlayers: [MusicPlayer] = []
+    private(set) var listenerLoads: [String] = []
+    private(set) var savedRatings: [[GuestRating]] = []
+
+    func recentlyListened(on player: MusicPlayer) async throws -> [AlbumModel] {
+        historyPlayers.append(player)
+        return try recent.get()
+    }
+    func knownAlbums() async -> [AlbumModel] { known }
+    func ratedByListeners(albumId: String) async -> AlbumModel? {
+        listenerLoads.append(albumId)
+        return listeners[albumId]
+    }
+    func saveRatings(_ ratings: [GuestRating]) async { savedRatings.append(ratings) }
+}
+
+/// Finds the same albums for every term.
+@MainActor
+final class StubSearchUseCase: GetSearchUseCaseProtocol {
+    var albums: [AppleMusicAlbumData] = []
+    private(set) var terms: [String] = []
+
+    func search(searchTerm: String) async throws -> MusicSearchResults {
+        terms.append(searchTerm)
+        return MusicSearchResults(albums: albums, artists: [])
+    }
+}
+
+@MainActor
+final class StubLoginUseCases: GetLoginUseCaseProtocol, SetLoginUseCaseProtocol {
+    func getCurrentNonce() async -> String { "nonce" }
+    func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
+    func performCompleteLogin(credential: AppleSignInCredential) async throws -> String { "u1" }
+    func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
+}
+
+extension OnboardingViewModel {
     /// Waits for the effects in flight, including ones they start in turn.
     func settled() async {
         var awaited: Task<Void, Never>?

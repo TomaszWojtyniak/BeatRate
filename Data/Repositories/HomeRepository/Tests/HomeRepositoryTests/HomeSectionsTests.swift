@@ -1,3 +1,4 @@
+import CoreApp
 import Foundation
 import Models
 import SwiftDataManager
@@ -9,11 +10,21 @@ struct HomeSectionsTests {
     private let database = StubDatabaseFirebaseService()
     private let music = StubMusicRepository()
     private let cache = SwiftDataManager.inMemory()
+    private let userDefaults = UserDefaultsManager(defaults: UserDefaults(
+        suiteName: FileManager.default.temporaryDirectory.appending(path: "HomeSectionsTests.\(UUID())").path)!)
     private let repository: HomeRepository
 
     init() {
-        repository = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: cache)
+        repository = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: cache,
+                                    userDefaults: userDefaults)
         music.albums = ["a": Fixture.appleMusic("a"), "b": Fixture.appleMusic("b"), "c": Fixture.appleMusic("c")]
+    }
+
+    @Test func `a guest's ratings from the onboarding show on the feed`() async throws {
+        database.sections = [Fixture.section("1", albums: ["b", "a"])]
+        userDefaults.guestRatings = [GuestRating(album: Fixture.appleMusic("a"), rating: 7)]
+
+        #expect(try await repository.fetchHomeSections().first?.albums.map(\.userRating) == [nil, 7])
     }
 
     @Test func `sections are built from firebase in order with their albums`() async throws {

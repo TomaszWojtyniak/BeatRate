@@ -14,8 +14,10 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(path: "../../Core/CoreApp"),
         .package(path: "../../Core/Models"),
         .package(path: "../../Data/Repositories/AccountRepository"),
+        .package(path: "../../Data/Repositories/HomeRepository"),
         .package(path: "../../Data/Services/SwiftDataManager"),
     ],
     targets: [
@@ -24,8 +26,10 @@ let package = Package(
         .target(
             name: "AccountUseCases",
             dependencies: [
+                "CoreApp",
                 "Models",
                 "AccountRepository",
+                "HomeRepository",
                 "SwiftDataManager"
             ],
             swiftSettings: [

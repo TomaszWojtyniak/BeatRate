@@ -19,6 +19,9 @@ public protocol AccountRepositoryProtocol: Sendable {
     func getUserRatedAlbums() async throws -> [AlbumModel]
     func getRecentlyListenedAlbums(for player: MusicPlayer) async throws -> [AlbumModel]
     func getAlbumSections(recentlyListenedFor player: MusicPlayer?) async throws -> (rated: [AlbumModel]?, recentlyListened: [AlbumModel]?)
+    /// Home's two personal shelves, at most `limit` albums each. A shelf that could not be
+    /// loaded is nil, so the caller can keep what it already shows.
+    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?)
     func getFavoriteAlbums() async throws -> [AlbumModel]
     func setFavoriteAlbums(albumIds: [String]) async throws
 }
@@ -29,15 +32,18 @@ public actor AccountRepository: AccountRepositoryProtocol {
     private let musicRepository: MusicRepositoryProtocol
     private let databaseFirebaseService: DatabaseFirebaseServiceProtocol
     private let swiftDataManager: SwiftDataManagerProtocol
+    private let userDefaults: UserDefaultsManager
 
     public init(homeRepository: HomeRepositoryProtocol,
                 musicRepository: MusicRepositoryProtocol,
                 databaseFirebaseService: DatabaseFirebaseServiceProtocol,
-                swiftDataManager: SwiftDataManagerProtocol) {
+                swiftDataManager: SwiftDataManagerProtocol,
+                userDefaults: UserDefaultsManager) {
         self.homeRepository = homeRepository
         self.musicRepository = musicRepository
         self.databaseFirebaseService = databaseFirebaseService
         self.swiftDataManager = swiftDataManager
+        self.userDefaults = userDefaults
     }
 
     public func getUserRatedAlbums() async throws -> [AlbumModel] {
@@ -76,6 +82,27 @@ public actor AccountRepository: AccountRepositoryProtocol {
         var rated: [AlbumModel]?
         if let entries { rated = await ratedAlbums(entries) }
         return (rated: rated, recentlyListened: try? await recentTask)
+    }
+
+    public func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+        guard let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty else {
+            let guestRatings = userDefaults.guestRatings
+            let rated = guestRatings.prefix(limit).map {
+                AlbumModel(id: $0.album.id, appleMusicAlbumData: $0.album, firebaseAlbumData: nil, userRating: $0.rating)
+            }
+            return (await unrated(for: player, ratedIds: Set(guestRatings.map(\.album.id)), limit: limit), rated)
+        }
+
+        // Without the ratings every album would look unrated, so neither shelf can be shown.
+        guard let entries = try? await databaseFirebaseService.getUserRatingsSorted(userId: userId) else { return (nil, nil) }
+        async let unrated = unrated(for: player, ratedIds: Set(entries.map(\.albumId)), limit: limit)
+        let rated = await ratedAlbums(Array(entries.prefix(limit)))
+        return (await unrated, rated)
+    }
+
+    private func unrated(for player: MusicPlayer?, ratedIds: Set<String>, limit: Int) async -> [AlbumModel]? {
+        guard let recents = try? await recentlyListened(for: player, ratings: [:]) else { return nil }
+        return Array(recents.filter { !ratedIds.contains($0.id) }.prefix(limit))
     }
 
     /// Albums for `entries`, in order, each carrying the user's own rating — the

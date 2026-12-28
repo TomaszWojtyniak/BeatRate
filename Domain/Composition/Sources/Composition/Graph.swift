@@ -42,6 +42,9 @@ public final class Graph {
     public let getSettings: any GetSettingsUseCaseProtocol
     public let setSettings: any SetSettingsUseCaseProtocol
     public let getSplash: any GetSplashUseCaseProtocol
+    public let getHomeShelves: any GetHomeShelvesUseCaseProtocol
+    public let onboarding: any OnboardingUseCaseProtocol
+    public let userDefaults: UserDefaultsManager
     public let retryDelay: Duration
 
     public init(edges: Edges) {
@@ -63,16 +66,22 @@ public final class Graph {
                                      makePresenter: edges.spotifyPresenter)
 
         let music = MusicRepository(musicKitService: musicKit, spotifyService: spotify)
-        let home = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: swiftData)
+        let home = HomeRepository(databaseFirebaseService: database, musicRepository: music, swiftDataManager: swiftData,
+                                  userDefaults: userDefaults)
         let login = LoginRepository(authFirebaseService: auth, databaseFirebaseService: database)
         let search = SearchRepository(swiftDataManager: swiftData)
         let account = AccountRepository(homeRepository: home, musicRepository: music,
-                                        databaseFirebaseService: database, swiftDataManager: swiftData)
+                                        databaseFirebaseService: database, swiftDataManager: swiftData,
+                                        userDefaults: userDefaults)
 
         let getLogin = GetLoginUseCase(loginRepository: login)
         let setLogin = SetLoginUseCase(loginRepository: login, swiftDataManager: swiftData)
 
         self.retryDelay = edges.retryDelay
+        self.userDefaults = userDefaults
+        self.getHomeShelves = GetHomeShelvesUseCase(accountRepository: account)
+        self.onboarding = OnboardingUseCase(accountRepository: account, homeRepository: home, userDefaults: userDefaults,
+                                            knownAlbumIds: edges.knownAlbumIds)
         self.analytics = analytics
         self.session = session
         self.players = players

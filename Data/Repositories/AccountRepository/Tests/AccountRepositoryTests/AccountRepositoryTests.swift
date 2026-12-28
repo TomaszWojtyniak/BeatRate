@@ -1,3 +1,4 @@
+import CoreApp
 import Foundation
 import Models
 import SwiftDataManager
@@ -10,9 +11,11 @@ struct AccountRepositoryTests {
     private let music = StubMusicRepository()
     private let database = StubDatabaseFirebaseService()
     private let cache = SwiftDataManager.inMemory()
+    private let userDefaults = UserDefaultsManager(defaults: UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "AccountRepositoryTests.\(UUID())").path)!)
 
     private var repository: AccountRepository {
-        AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache)
+        AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache,
+                          userDefaults: userDefaults)
     }
 
     private func signIn() async throws {
@@ -138,6 +141,52 @@ struct AccountRepositoryTests {
         let sections = try await repository.getAlbumSections(recentlyListenedFor: .appleMusic)
 
         #expect(sections.recentlyListened?.map(\.userRating) == [nil])
+    }
+
+    // MARK: - Home shelves
+
+    @Test func `home shows a signed-in user what they have not rated and what they rated last`() async throws {
+        try await signIn()
+        database.sortedRatings = [("b", 9), ("a", 6), ("old", 5)]
+        home.cachedAlbums = ["a": Fixture.album("a"), "b": Fixture.album("b"), "old": Fixture.album("old")]
+        music.recentlyPlayed = .success(["old", "c", "d", "e"].map(Fixture.appleMusic))
+
+        let shelves = await repository.getHomeShelves(for: .spotify, limit: 2)
+
+        #expect(shelves.unrated?.map(\.id) == ["c", "d"])
+        #expect(shelves.rated?.map(\.id) == ["b", "a"])
+        #expect(shelves.rated?.map(\.userRating) == [9, 6])
+    }
+
+    @Test func `home shows a guest the ratings waiting on the device`() async {
+        userDefaults.guestRatings = [GuestRating(album: Fixture.appleMusic("a"), rating: 8)]
+        music.recentlyPlayed = .success(["a", "b"].map(Fixture.appleMusic))
+
+        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
+
+        #expect(shelves.unrated?.map(\.id) == ["b"])
+        #expect(shelves.rated?.map(\.userRating) == [8])
+    }
+
+    // Without the ratings every album would look unrated.
+    @Test func `unreachable ratings leave both home shelves unknown`() async throws {
+        try await signIn()
+        database.failsToReadRatings = true
+        music.recentlyPlayed = .success([Fixture.appleMusic("a")])
+
+        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
+
+        #expect(shelves.unrated == nil)
+        #expect(shelves.rated == nil)
+    }
+
+    @Test func `an unreadable history leaves only its shelf unknown`() async {
+        music.recentlyPlayed = .failure(StubError())
+
+        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
+
+        #expect(shelves.unrated == nil)
+        #expect(shelves.rated?.isEmpty == true)
     }
 
     // MARK: - Favorites
