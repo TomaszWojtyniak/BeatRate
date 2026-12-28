@@ -19,81 +19,90 @@ public struct MusicPlayerPickerView: View {
 
     private var isOnboarding: Bool { viewModel.state.mode == .onboarding }
 
-    @Environment(\.isRegularWidth) private var isRegularWidth
-    @State private var windowHeight: CGFloat = 0
-    @State private var isWide = false
-
-    private var cardsLayout: AnyLayout {
-        isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
-               : AnyLayout(VStackLayout(spacing: Spacing.md))
-    }
-
     public var body: some View {
-        ZStack {
-            OnboardingPickerBackground(isOnboarding: isOnboarding)
-
-            ScrollView {
-                VStack(spacing: Spacing.xl) {
-                    OnboardingPickerHeader(isOnboarding: isOnboarding)
-
-                    GlassEffectContainer(spacing: Spacing.md) {
-                        // Side by side when the window is wide, so the cards use the
-                        // width without stretching their text.
-                        cardsLayout {
-                            ForEach(MusicPlayer.allCases, id: \.self) { player in
-                                OnboardingPlayerCard(
-                                    player: player,
-                                    isOnboarding: isOnboarding,
-                                    isSelected: viewModel.state.current == player,
-                                    isPending: viewModel.state.pending == player,
-                                    isDisabled: viewModel.state.pending != nil,
-                                    onTap: { viewModel.send(action: .choose(player)) }
-                                )
-                            }
-                        }
-                    }
-
-                    if let failure = viewModel.state.failure {
-                        Text(failure.message)
-                            .textStyle(.caption, color: Color.errorRed)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, Spacing.lg)
-                    }
-
-                    if viewModel.state.offersSettings {
-                        Button {
-                            viewModel.send(action: .openSettings)
-                            guard let url = URL.appSettings else { return }
-                            openURL(url)
-                        } label: {
-                            Text(String(localized: .pickerOpenSettings))
-                                .foregroundStyle(Color.onAccentPrimary)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.accentPrimary)
-                    }
-
-                    Spacer(minLength: Spacing.xl)
+        let state = viewModel.state
+        List {
+            Section {
+                ForEach(MusicPlayer.allCases, id: \.self) { player in
+                    Button { viewModel.send(action: .choose(player)) } label: { row(player) }
+                        .buttonStyle(.plain)
                 }
-                .padding(.horizontal, Spacing.lg)
-                .padding(.top, Spacing.xl)
-                .readableContentWidth()
-                // A regular width centres the picker in the window instead of
-                // leaving it at the top of a large, empty screen.
-                .frame(minHeight: isRegularWidth ? windowHeight : nil)
+                .disabled(state.pending != nil)
+            } header: {
+                header
+            } footer: {
+                if let failure = state.failure {
+                    Text(failure.message).textStyle(.caption, color: Color.errorRed)
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: {
-                windowHeight = $0.height
-                isWide = $0.width > $0.height
+
+            if state.offersSettings {
+                Button(String(localized: .pickerOpenSettings)) {
+                    viewModel.send(action: .openSettings)
+                    guard let url = URL.appSettings else { return }
+                    openURL(url)
+                }
             }
-            .softScrollEdges()
         }
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(isOnboarding ? .dark : nil, for: .navigationBar)
-        .toolbar(isOnboarding ? .hidden : .visible, for: .navigationBar)
+        // In Settings the bar names the page; on first launch the header does.
         .navigationTitle(isOnboarding ? "" : String(localized: .pickerTitle))
         .toolbarTitleDisplayMode(.inline)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            if isOnboarding {
+                Text(.pickerHeaderTitle)
+                    .textStyle(.pageTitle, color: Color.primary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Text(isOnboarding ? LocalizedStringResource.pickerHeaderSubtitleOnboarding : .pickerHeaderSubtitle)
+                .textStyle(.body, color: Color.secondary)
+        }
+        .textCase(nil)
+        .padding(.top, isOnboarding ? Spacing.lg : 0)
+        .padding(.bottom, Spacing.sm)
+    }
+
+    private func row(_ player: MusicPlayer) -> some View {
+        HStack(spacing: Spacing.sm) {
+            Image(player.logo, bundle: .module)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Size.playerLogo, height: Size.playerLogo)
+                .clipShape(.rect(cornerRadius: Radius.medium))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(player.displayName).textStyle(.headline)
+                Text(player.subtitle).textStyle(.detail)
+            }
+            Spacer(minLength: 0)
+            if viewModel.state.pending == player {
+                ProgressView()
+            } else if viewModel.state.current == player {
+                Image(systemName: "checkmark").textStyle(.headline, color: Color.ink)
+            }
+        }
+        .padding(.vertical, Spacing.xxs)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(viewModel.state.current == player ? .isSelected : [])
+    }
+}
+
+private extension MusicPlayer {
+    var logo: String {
+        switch self {
+        case .appleMusic: "apple_music_logo_icon"
+        case .spotify: "spotify_logo_icon"
+        }
+    }
+
+    var subtitle: LocalizedStringResource {
+        switch self {
+        case .appleMusic: .pickerAppleMusicSubtitle
+        case .spotify: .pickerSpotifySubtitle
+        }
     }
 }
 

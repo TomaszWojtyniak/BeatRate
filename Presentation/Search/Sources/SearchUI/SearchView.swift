@@ -9,12 +9,14 @@
 import SwiftUI
 import Models
 import CoreUI
+import Analytics
 import Search
 
-@MainActor
+/// The search Core holds: recents while the field is empty, else the results of its scope.
 public struct SearchView: View {
-
     let viewModel: SearchViewModel
+    /// The confirmation is Core state: the view model asks for it, this view draws it.
+    @Environment(\.presenter) private var presenter
 
     public init(viewModel: SearchViewModel) {
         self.viewModel = viewModel
@@ -22,105 +24,114 @@ public struct SearchView: View {
 
     public var body: some View {
         let state = viewModel.state
-        VStack(spacing: 0) {
-            // Only offer the album/artist toggle once a search returns
-            // something — it's meaningless over recents or an empty state.
-            if !state.albums.isEmpty || !state.artists.isEmpty {
-                Picker(String(localized: .searchScopeTitle), selection: Binding(get: { state.scope }, set: { viewModel.send(action: .scope($0)) })) {
-                    ForEach(SearchViewModel.Scope.allCases, id: \.self) { option in
-                        Text(option.title).tag(option)
+        List {
+            if state.query.isEmpty {
+                // Recents are always albums — we don't track recent artists.
+                if !state.recents.isEmpty {
+                    Section {
+                        ForEach(state.recents) { albumRow($0, source: .searchRecent) }
+                    } header: {
+                        recentsHeader
                     }
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, Spacing.md)
-                .padding(.top, Spacing.md)
-                .padding(.bottom, Spacing.sm)
-                .readableContentWidth()
+            } else {
+                switch state.scope {
+                case .albums: ForEach(state.albums) { albumRow($0, source: .searchResult) }
+                case .artists: ForEach(state.artists) { artistRow($0) }
+                }
             }
-
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .loading(state.isSearching, message: String(localized: .searchSearching))
         }
-        .meshBackground()
+        .listStyle(.plain)
+        .overlay { notice }
+        // Not `.searchScopes`: iOS 27 doesn't show them for a search tab.
+        .safeAreaBar(edge: .top) {
+            // Only once a search returns something: it means nothing over recents or no results.
+            if !state.albums.isEmpty || !state.artists.isEmpty { scopePicker }
+        }
         .navigationTitle(String(localized: .searchNavigationTitle))
-        .toolbarTitleDisplayMode(.inlineLarge)
-        .searchable(
-            text: Binding(get: { state.query }, set: { viewModel.send(action: .query($0)) }),
-            placement: .automatic,
-            prompt: state.scope.prompt
-        )
+        .searchable(text: Binding(get: { state.query }, set: { viewModel.send(action: .query($0)) }),
+                    prompt: state.scope.prompt)
+        .alert(String(localized: .searchRecentClearTitle), isPresented: presenter.binding(.clearRecents)) {
+            Button(String(localized: .searchRecentCancel), role: .cancel) { presenter.answerAlert(false) }
+            Button(String(localized: .searchRecentClear), role: .destructive) { presenter.answerAlert(true) }
+        } message: {
+            Text(.searchRecentClearMessage)
+        }
     }
 
-    // MARK: - Content
+    private var scopePicker: some View {
+        Picker(String(localized: .searchScopeTitle),
+               selection: Binding(get: { viewModel.state.scope }, set: { viewModel.send(action: .scope($0)) })) {
+            ForEach(SearchViewModel.Scope.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .readableContentWidth()
+        .scenePadding(.horizontal)
+        .padding(.vertical, Spacing.xs)
+    }
 
-    @ViewBuilder
-    private var content: some View {
+    private var recentsHeader: some View {
+        HStack {
+            Text(.searchRecentTitle)
+                .textStyle(.section)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button(String(localized: .searchRecentClear)) { viewModel.send(action: .askToClearRecents) }
+                .frame(minHeight: Size.touchTarget)
+        }
+        .textCase(nil)
+    }
+
+    private func albumRow(_ album: AppleMusicAlbumData, source: AlbumTapSource) -> some View {
+        Button {
+            viewModel.send(action: .openAlbum(id: album.id, source: source))
+        } label: {
+            AlbumRow(album: album, showsGenre: true)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func artistRow(_ artist: AppleMusicArtistData) -> some View {
+        Button {
+            viewModel.send(action: .openArtist(id: artist.id))
+        } label: {
+            HStack(spacing: Spacing.sm) {
+                AlbumCoverImage(url: artist.imageUrl, placeholderIconStyle: .icon)
+                    .frame(width: Size.rowCover, height: Size.rowCover)
+                    .clipShape(.circle)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(artist.name).textStyle(.headline)
+                    if !artist.genres.isEmpty {
+                        Text(artist.genres.joined(separator: ", ")).textStyle(.detail)
+                    }
+                }
+                .lineLimit(2)
+                Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// What stands in for an empty list.
+    @ViewBuilder private var notice: some View {
         let state = viewModel.state
         if state.query.isEmpty {
-            // Recents are always albums — we don't track recent artists.
-            RecentAlbumsSection(
-                albums: state.recents,
-                onAlbumTap: { viewModel.send(action: .openAlbum(id: $0.id, source: .searchRecent)) },
-                onClear: { viewModel.send(action: .askToClearRecents) }
-            )
-        } else {
-            switch state.scope {
-            case .albums: albumResults
-            case .artists: artistResults
+            if state.recents.isEmpty {
+                ContentUnavailableView(String(localized: .searchRecentEmptyTitle), systemImage: "magnifyingglass",
+                                       description: Text(.searchRecentEmptyMessage))
             }
-        }
-    }
-
-    @ViewBuilder
-    private var albumResults: some View {
-        if viewModel.state.albums.isEmpty {
-            if !viewModel.state.isSearching {
-                noResults(for: .albums, icon: "music.note.list")
+        } else if state.scope == .albums ? state.albums.isEmpty : state.artists.isEmpty {
+            if state.isSearching {
+                ProgressView(String(localized: .searchSearching))
+            } else {
+                ContentUnavailableView(String(localized: .searchNoResultsTitle),
+                                       systemImage: state.scope == .albums ? "music.note.list" : "person.2",
+                                       description: Text(state.scope.noResultsMessage(for: state.query)))
             }
-        } else {
-            List(viewModel.state.albums) { album in
-                Button {
-                    viewModel.send(action: .openAlbum(id: album.id, source: .searchResult))
-                } label: {
-                    SearchAlbumRow(album: album)
-                }
-                .buttonStyle(.plain)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
-    }
-
-    @ViewBuilder
-    private var artistResults: some View {
-        if viewModel.state.artists.isEmpty {
-            if !viewModel.state.isSearching {
-                noResults(for: .artists, icon: "person.2")
-            }
-        } else {
-            List(viewModel.state.artists) { artist in
-                Button {
-                    viewModel.send(action: .openArtist(id: artist.id))
-                } label: {
-                    SearchArtistRow(artist: artist)
-                }
-                .buttonStyle(.plain)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
-    }
-
-    private func noResults(for what: SearchViewModel.Scope, icon: String) -> some View {
-        ContentUnavailableView {
-            Label(String(localized: .searchNoResultsTitle), systemImage: icon)
-        } description: {
-            Text(what.noResultsMessage(for: viewModel.state.query))
         }
     }
 }

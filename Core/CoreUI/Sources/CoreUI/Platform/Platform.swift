@@ -44,10 +44,6 @@ public extension ToolbarPlacement {
     static var navigationBar: ToolbarPlacement { .windowToolbar }
 }
 
-public extension ListStyle where Self == InsetListStyle {
-    static var insetGrouped: InsetListStyle { .inset }
-}
-
 public extension URL {
     /// Privacy & Security › Media & Apple Music in System Settings.
     static let appSettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media")
@@ -64,6 +60,16 @@ public extension EnvironmentValues {
 }
 
 public extension View {
+    /// On the content of a scrolling page: room under the large title, and more on a Mac,
+    /// where there is none and the first section would touch the toolbar.
+    func pageTop() -> some View {
+        #if os(macOS)
+        padding(.top, Spacing.lg)
+        #else
+        padding(.top, Spacing.xs)
+        #endif
+    }
+
     /// On the root of every sheet's content. A Mac sheet otherwise takes its content's
     /// ideal height, which for a list or a scroll view is next to nothing (Settings
     /// showed only its Done button); `.form` gives it a form's size instead. iOS

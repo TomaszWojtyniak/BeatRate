@@ -5,59 +5,23 @@
 
 import SwiftUI
 
-/// The app logomark — the app icon artwork on its soft accent halo.
+/// The BeatRate mark: a lowercase b whose bowl is a record. It takes the foreground
+/// style, `ink` on a page and white on the brand blue.
 ///
-/// The artwork lives in the app target's asset catalog (`AppLogomark`), so it
-/// resolves from `Bundle.main` at runtime and will not render in a CoreUI-only
-/// SwiftUI preview.
+/// The artwork is a template vector in the app target's asset catalog (`AppLogomark`), the
+/// same drawing as the app icon's, so it doesn't render in a CoreUI-only preview.
 public struct LogomarkView: View {
-    /// Which piece of mark artwork to render.
-    public enum Style {
-        /// The app icon as shipped — gold star on its own opaque navy square.
-        case fullColor
-        /// Gold outline-and-star on transparency, for screens that want the mark
-        /// to sit on the backdrop rather than on its own tile.
-        case yellow
+    private let size: CGFloat
 
-        var assetName: String {
-            switch self {
-            case .fullColor: "AppLogomark"
-            case .yellow:    "AppYellowLogomark"
-            }
-        }
-    }
-
-    private let style: Style
-    private let halo: CGFloat
-    private let haloBlur: CGFloat
-
-    /// - Parameters:
-    ///   - style: Which mark artwork to render. Defaults to the app icon.
-    ///   - halo: Diameter of the blurred accent circle behind the mark.
-    ///   - haloBlur: Blur radius applied to that circle.
-    public init(
-        style: Style = .fullColor,
-        halo: CGFloat = Halo.small,
-        haloBlur: CGFloat = Blur.haloSmall
-    ) {
-        self.style = style
-        self.halo = halo
-        self.haloBlur = haloBlur
+    public init(size: CGFloat = Size.mark) {
+        self.size = size
     }
 
     public var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.accentPrimarySoft)
-                .frame(width: halo, height: halo)
-                .blur(radius: haloBlur)
-
-            Image(style.assetName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Size.logomark, height: Size.logomark)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.logomark, style: .continuous))
-                .appShadow(.accentLift)
-        }
+        Image("AppLogomark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

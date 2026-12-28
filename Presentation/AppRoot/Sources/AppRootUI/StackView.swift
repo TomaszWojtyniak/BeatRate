@@ -19,6 +19,9 @@ import SwiftUI
 struct StackView: View {
     let navigator: StackNavigator
     @State private var firstSeen = FirstSeen()
+    @Namespace private var namespace
+    @State private var taps: CoverTaps?
+    @State private var zoom: CoverZoom<Route>?
 
     var body: some View {
         NavigationStack(path: Binding(
@@ -41,7 +44,17 @@ struct StackView: View {
             }
         )) {
             screen(navigator.state.root)
-                .navigationDestination(for: Route.self) { screen($0) }
+                .navigationDestination(for: Route.self) { route in
+                    screen(route)
+                        .zoomed(from: zoom?.source(of: route, in: navigator.state.path), in: taps)
+                }
+        }
+        .environment(\.coverTaps, taps)
+        .onAppear {
+            guard taps == nil else { return }
+            let taps = CoverTaps(namespace)
+            self.taps = taps
+            zoom = CoverZoom(taps)
         }
     }
 

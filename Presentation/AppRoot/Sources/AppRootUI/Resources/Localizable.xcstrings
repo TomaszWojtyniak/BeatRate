@@ -126,23 +126,6 @@
         }
       }
     },
-    "tab.account" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konto"
-          }
-        }
-      }
-    },
     "tab.home" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -160,19 +143,19 @@
         }
       }
     },
-    "tab.search" : {
+    "tab.library" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search"
+            "value" : "Library"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szukaj"
+            "value" : "Biblioteka"
           }
         }
       }

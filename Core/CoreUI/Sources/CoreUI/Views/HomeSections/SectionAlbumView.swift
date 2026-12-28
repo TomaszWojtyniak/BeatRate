@@ -1,64 +1,46 @@
 //
 //  SectionAlbumView.swift
-//  Home
+//  CoreUI
 //
 //  Created by Tomasz Wojtyniak on 26/06/2025.
 //
 
-import SwiftUI
 import Models
+import SwiftUI
 
-public struct SectionAlbumView: View {
-
+/// An album in a shelf or a grid: its cover with the user's rating, title and artist.
+/// It is as wide as its container makes it.
+struct SectionAlbumView: View {
     let album: AlbumModel
-    let size: CGFloat?
+    /// Names this cover among all on screen, so the album page can grow out of it.
+    let source: String
+    let onSelect: () -> Void
+    @Environment(\.coverTaps) private var taps
 
-    public init(album: AlbumModel, size: CGFloat? = Size.thumbnailLarge) {
-        self.album = album
-        self.size = size
-    }
+    private var data: AppleMusicAlbumData { album.appleMusicAlbumData }
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            artwork
-                .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-                .overlay(alignment: .topTrailing) {
-                    // Show the user's own rating only; a rating of 0 means unrated.
-                    if let userRating = album.userRating, userRating > 0 {
-                        RatingChip(rating: userRating)
-                            .padding(Spacing.xs)
-                    }
-                }
-                .appShadow(.low)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(album.appleMusicAlbumData.title)
-                    .textStyle(.bodyEmphasis)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: size, alignment: .leading)
-
-                Text(album.appleMusicAlbumData.artist)
-                    .textStyle(.caption)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: size, alignment: .leading)
+    var body: some View {
+        Button {
+            taps?.last = source
+            onSelect()
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                AlbumCover(url: data.coverUrl, rating: album.userRating)
+                    .zoomSource(source, in: taps)
+                    .padding(.bottom, Spacing.xs)
+                Text(data.title).textStyle(.itemTitle)
+                Text(data.artist).textStyle(.caption)
             }
+            .lineLimit(1)
+            .contentShape(.rect)
         }
-    }
-
-    @ViewBuilder
-    private var artwork: some View {
-        let cover = AlbumCoverImage(url: album.appleMusicAlbumData.coverUrl)
-
-        if let size {
-            cover.frame(width: size, height: size)
-        } else {
-            cover.aspectRatio(1, contentMode: .fit)
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(data.title), \(data.artist)")
+        .accessibilityValue(album.userRating.flatMap { $0 > 0 ? $0.score : nil } ?? "")
     }
 }
 
 #Preview {
-    SectionAlbumView(album: AlbumModel.albumPlaceholder)
+    SectionAlbumView(album: .albumPlaceholder, source: "preview") {}
+        .frame(width: Size.shelfCover)
 }

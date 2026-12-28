@@ -5,112 +5,67 @@
 
 #if !LOGIC_ONLY
 import AlbumDetails
-import SwiftUI
-import Models
 import CoreUI
+import Models
+import SwiftUI
 
+/// The tracks, then the label and copyright, on the sleeve's colour.
 struct AlbumTracklistView: View {
     let tracks: [Track]
-    /// False where the whole list fits (iPad in landscape): no "Show all".
-    var collapses = true
-    var onToggle: (Bool) -> Void = { _ in }
+    /// False where the list has a column of its own: no "Show all".
+    let collapses: Bool
+    let credits: [String]
+    let onToggle: (Bool) -> Void
 
     @State private var isExpanded = false
 
-    private var layout: TracklistLayout {
-        TracklistLayout(tracks: tracks, isExpanded: isExpanded, collapses: collapses)
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            header
-            card
-        }
-    }
+        let layout = TracklistLayout(tracks: tracks, isExpanded: isExpanded, collapses: collapses)
+        VStack(alignment: .leading, spacing: 0) {
+            if !tracks.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(.tracklistTitle).textStyle(.section).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Text(verbatim: "\(tracks.count)").textStyle(.detail).monospacedDigit()
+                }
+                .padding(.vertical, Spacing.sm)
+            }
 
-    private var header: some View {
-        HStack(spacing: Spacing.xs) {
-            Text(.tracklistTitle)
-                .textStyle(.titleSection)
-            Spacer()
-            Text(verbatim: "\(tracks.count)")
-                .textStyle(.caption, color: .secondaryText)
-                .monospacedDigit()
-        }
-        .padding(.horizontal, Spacing.md)
-    }
-
-    private var card: some View {
-        VStack(spacing: 0) {
-            TracklistContent(
-                groups: layout.groupedVisible,
-                showsDiscHeaders: layout.showsDiscHeaders
-            )
+            ForEach(layout.groupedVisible, id: \.disc) { group in
+                if layout.showsDiscHeaders {
+                    Label(String(localized: .tracklistDisc(number: group.disc)), systemImage: "opticaldisc")
+                        .textStyle(.itemTitle, color: .secondary)
+                        .padding(.top, Spacing.md)
+                        .padding(.bottom, Spacing.xs)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                ForEach(group.tracks) { track in
+                    TrackRow(track: track)
+                    // The system's own line is near white on a Mac: only its shape is kept.
+                    Divider().hidden().overlay(Color.sleeveDivider)
+                }
+            }
 
             if layout.canCollapse {
-                Divider().padding(.leading, Spacing.md)
-                toggleButton
-            }
-        }
-        .padding(.vertical, Spacing.xs)
-        .roundedMaterialBackground()
-    }
-
-    private var toggleButton: some View {
-        Button {
-            withAnimation(AppAnimation.smooth) {
-                isExpanded.toggle()
-            }
-            onToggle(isExpanded)
-        } label: {
-            HStack(spacing: Spacing.sm) {
-                Text(isExpanded ? LocalizedStringResource.tracklistShowLess : .tracklistShowAll)
-                    .textStyle(.bodyEmphasis, color: .accentPrimaryText)
-                    .fixedSize()
-                    .frame(width: Size.trackNumberColumn, alignment: .leading)
-
-                Spacer(minLength: Spacing.xs)
-
-                Image(systemName: "chevron.down")
-                    .textStyle(.iconRowAccessory, color: .accentPrimaryText)
-                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
-            }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-private struct TracklistContent: View {
-    let groups: [(disc: Int, tracks: [Track])]
-    let showsDiscHeaders: Bool
-
-    var body: some View {
-        ForEach(Array(groups.enumerated()), id: \.offset) { groupIndex, group in
-            if showsDiscHeaders {
-                if groupIndex > 0 {
-                    Divider().padding(.vertical, Spacing.xs)
+                Button {
+                    withAnimation(AppAnimation.smooth) { isExpanded.toggle() }
+                    onToggle(isExpanded)
+                } label: {
+                    Text(isExpanded ? LocalizedStringResource.tracklistShowLess : .tracklistShowAll)
+                        .textStyle(.headline)
+                        .frame(maxWidth: .infinity, minHeight: Size.trackRow, alignment: .leading)
+                        .contentShape(.rect)
                 }
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "opticaldisc")
-                        .textStyle(.iconChip, color: .secondaryText)
-                    Text(.tracklistDisc(number: group.disc))
-                        .textStyle(.label, foreground: .tertiary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.xs)
+                .buttonStyle(.plain)
             }
 
-            ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
-                TrackRow(track: track)
-                if index < group.tracks.count - 1 {
-                    Divider().padding(.leading, Spacing.md)
-                }
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                ForEach(credits, id: \.self) { Text($0) }
             }
+            .textStyle(.caption)
+            .padding(.vertical, Spacing.md)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -118,48 +73,27 @@ private struct TrackRow: View {
     let track: Track
 
     var body: some View {
-        HStack(spacing: Spacing.xxs) {
-            Text(numberText)
-                .textStyle(.caption, color: .secondaryText)
+        HStack(spacing: Spacing.sm) {
+            Text(track.trackNumber.map(String.init) ?? "·")
+                .textStyle(.body, color: .secondary)
                 .monospacedDigit()
-                .frame(width: Size.trackNumberColumn, alignment: .leading)
-
-            Text(track.title)
-                .textStyle(.bodyEmphasis)
-                .lineLimit(2)
-
-            if track.isExplicit {
-                Image(systemName: "e.square.fill")
-                    .textStyle(.iconChip, color: .secondaryText)
-                    .accessibilityLabel(String(localized: .tracklistExplicit))
+                .frame(minWidth: Size.trackNumberColumn, alignment: .leading)
+            HStack(spacing: Spacing.xs) {
+                Text(track.title).textStyle(.body)
+                if track.isExplicit {
+                    Image(systemName: "e.square.fill")
+                        .textStyle(.caption)
+                        .accessibilityLabel(String(localized: .tracklistExplicit))
+                }
             }
-
-            Spacer(minLength: Spacing.xs)
-
+            Spacer(minLength: 0)
             if let duration = track.duration {
-                Text(TracklistLayout.duration(duration))
-                    .textStyle(.caption, color: .secondaryText)
-                    .monospacedDigit()
+                Text(TracklistLayout.duration(duration)).textStyle(.detail).monospacedDigit()
             }
         }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .contentShape(Rectangle())
+        .padding(.vertical, Spacing.xxs)
+        .frame(minHeight: Size.trackRow)
+        .accessibilityElement(children: .combine)
     }
-
-    private var numberText: String {
-        track.trackNumber.map(String.init) ?? "·"
-    }
-}
-
-#Preview {
-    let tracks: [Track] = (1...12).map { i in
-        Track(id: "\(i)", title: "Track \(i)", trackNumber: i, discNumber: 1, duration: 200 + Double(i * 10), isExplicit: i % 3 == 0)
-    }
-    ScrollView {
-        AlbumTracklistView(tracks: tracks)
-            .padding(Spacing.lg)
-    }
-    .meshBackground()
 }
 #endif

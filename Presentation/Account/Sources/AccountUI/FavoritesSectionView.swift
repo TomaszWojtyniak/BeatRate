@@ -6,101 +6,55 @@
 //
 
 #if !LOGIC_ONLY
-import SwiftUI
 import Account
-import Models
 import CoreUI
+import Models
+import SwiftUI
 
-/// The Account "Favorites" card content: a header (title, heart count, Edit and
-/// Share affordances) over a fixed row of four slots. Filled slots show artwork
-/// that pushes AlbumDetails; empty slots are dashed "+" tiles that open the
-/// manager. Rendered without a background — the caller wraps it in
-/// `.roundedMaterialBackground()`, matching the Ratings section.
+/// The favorites as a shelf, with a "+" at its end until all four are picked, and a button
+/// to share them once they are.
 struct FavoritesSectionView: View {
-
-    private static let slotCount = AccountViewModel.maxFavorites
-
     let albums: [AlbumModel]
     let canShare: Bool
-    @Binding var selectedAlbum: AlbumModel?
+    let onSelect: (AlbumModel) -> Void
     let onManage: () -> Void
     let onShare: () -> Void
 
+    private var title: String { String(localized: .favoritesTitle) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            header
-            slots
-        }
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(spacing: Spacing.sm) {
-            Text(.favoritesTitle)
-                .textStyle(.titleSection)
-
-            Spacer(minLength: Spacing.xs)
-
-            if canShare {
-                Button(action: onShare) {
-                    Text(.favoritesShare)
-                        .textStyle(.captionEmphasis, color: .accentPrimaryText)
+            HStack {
+                Text(title)
+                    .textStyle(.section)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Spacing.xs)
+                if canShare {
+                    Button(String(localized: .favoritesShare), action: onShare)
+                        .sideButton()
+                        .accessibilityLabel(String(localized: .favoritesShareAccessibility))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: .favoritesShareAccessibility))
+            }
+            HomeSectionView(name: title, showsTitle: false, albums: albums, onSelect: onSelect) {
+                if albums.count < AccountViewModel.maxFavorites { addSlot }
             }
         }
     }
 
-    // MARK: - Slots
-
-    private var slots: some View {
-        LazyVGrid(
-            columns: Array(
-                repeating: GridItem(.flexible(), spacing: Spacing.sm),
-                count: Self.slotCount
-            ),
-            spacing: Spacing.sm
-        ) {
-            ForEach(0..<Self.slotCount, id: \.self) { index in
-                if index < albums.count {
-                    filledSlot(albums[index])
-                } else {
-                    emptySlot
-                }
-            }
-        }
-    }
-
-    private func filledSlot(_ album: AlbumModel) -> some View {
-        Button {
-            selectedAlbum = album
-        } label: {
-            AlbumCoverImage(url: album.appleMusicAlbumData.coverUrl)
-                .aspectRatio(1, contentMode: .fill)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-                .appShadow(.low)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(album.appleMusicAlbumData.title)
-    }
-
-    private var emptySlot: some View {
+    private var addSlot: some View {
         Button(action: onManage) {
-            RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
-                .strokeBorder(
-                    Color.surfaceStrokeSelected,
-                    style: StrokeStyle(lineWidth: Stroke.thin, dash: [Spacing.xs])
-                )
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    Image(systemName: "plus")
-                        .textStyle(.iconAction, color: .accentPrimary)
-                }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                RoundedRectangle(cornerRadius: Radius.medium)
+                    .fill(.quaternary)
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay { Image(systemName: "plus").textStyle(.icon, color: Color.ink) }
+                Text(.favoritesAdd)
+                    .textStyle(.itemTitle)
+                    .multilineTextAlignment(.leading)
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: .favoritesAdd))
     }
 }
 #endif

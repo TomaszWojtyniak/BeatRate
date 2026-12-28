@@ -1,64 +1,43 @@
 import SwiftUI
 import Testing
+import UIKit
 @testable import CoreUI
 
 @MainActor
 struct ColorPaletteTests {
 
-    @Test(arguments: await [
-        Color.backgroundColor, .primaryText, .secondaryText, .accentSecondary,
-        .accentSecondarySoft, .accentSecondaryTint, .errorRed, .surfaceStroke,
-        .accentPrimaryText,
-    ])
-    func `adaptive colour changes between light and dark mode`(color: Color) {
-        #expect(color.resolved(in: .light) != color.resolved(in: .dark))
-    }
+    @Test(arguments: [ColorScheme.light, .dark])
+    func `ink reads on the page background`(scheme: ColorScheme) {
+        let page = Color(uiColor: .systemBackground).resolved(in: scheme)
 
-    @Test func `brand honey is E6B655 in both modes`() {
-        let honey = Color(hex: "E6B655")
-
-        #expect(Color.accentPrimary.resolved(in: .light) == honey.resolved())
-        #expect(Color.accentPrimary.resolved(in: .dark) == honey.resolved())
-    }
-
-    @Test(arguments: await [
-        (Color.primaryTextOnDark, Color.primaryText),
-        (.secondaryTextOnDark, .secondaryText),
-    ])
-    func `fixed on dark text matches the adaptive text in dark mode`(fixed: Color, adaptive: Color) {
-        #expect(fixed.resolved(in: .light) == adaptive.resolved(in: .dark))
-    }
-
-    @Test func `honey text is the brand honey in dark mode`() {
-        #expect(Color.accentPrimaryText.resolved(in: .dark) == Color.accentPrimary.resolved(in: .dark))
+        #expect(Color.ink.resolved(in: scheme).contrast(with: page) >= 4.5)
+        #expect(Color.errorRed.resolved(in: scheme).contrast(with: page) >= 4.5)
     }
 
     @Test(arguments: [ColorScheme.light, .dark])
-    func `honey text reads at 4.5 to 1 or more on the page background`(scheme: ColorScheme) {
-        let ratio = Self.contrast(Color.accentPrimaryText.resolved(in: scheme),
-                                  Color.backgroundColor.resolved(in: scheme))
-
-        #expect(ratio >= 4.5)
-    }
-
-    @Test(arguments: await [Color.accentPrimary, .accentPrimaryDeep], [ColorScheme.light, .dark])
-    func `label on honey reads at 4.5 to 1 or more on both gradient stops`(fill: Color, scheme: ColorScheme) {
-        let ratio = Self.contrast(Color.onAccentPrimary.resolved(in: scheme), fill.resolved(in: scheme))
-
-        #expect(ratio >= 4.5)
-    }
-
-    /// WCAG relative luminance of an sRGB colour.
-    private static func luminance(_ color: Color.Resolved) -> Double {
-        func linear(_ channel: Float) -> Double {
-            let value = Double(channel)
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    func `white reads on every fill it is put on`(scheme: ColorScheme) {
+        for fill in [Color.inkFill, .brand, .ratingBadge, .sleeveDefault] {
+            #expect(Color.white.resolved().contrast(with: fill.resolved(in: scheme)) >= 4.5)
         }
-        return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
     }
 
-    private static func contrast(_ first: Color.Resolved, _ second: Color.Resolved) -> Double {
-        let (a, b) = (luminance(first), luminance(second))
-        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    @Test func `ink is the brand blue in light mode and lighter in dark mode`() {
+        #expect(Color.ink.resolved(in: .light) == Color.brand.resolved())
+        #expect(Color.ink.resolved(in: .dark) != Color.brand.resolved())
+    }
+
+    // The renderer resolves dynamic colours off the main thread; one bound to the main
+    // actor stops the app there.
+    @Test func `an adaptive colour resolves off the main actor`() async {
+        let ink = UIColor(Color.ink)
+        let resolved = await Task.detached {
+            ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        }.value
+
+        #expect(resolved != ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
+    }
+
+    @Test func `hex reads as red, green and blue`() {
+        #expect(Color(hex: 0xFF8000).resolved() == Color(.sRGB, red: 1, green: 128 / 255, blue: 0).resolved())
     }
 }

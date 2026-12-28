@@ -16,6 +16,7 @@ import SwiftUI
 /// the tabs, with the consent alert and the login sheet over them.
 public struct RootView: View {
     private let navigator: AppNavigator
+    @Environment(\.isRegularWidth) private var isRegularWidth
 
     public init(navigator: AppNavigator) {
         self.navigator = navigator
@@ -44,6 +45,7 @@ public struct RootView: View {
             }
         }
         .animation(.default, value: navigator.state.phase)
+        .tint(Color.ink)
         #if os(macOS)
         .frame(minWidth: Size.windowMin.width, minHeight: Size.windowMin.height)
         #endif
@@ -59,8 +61,9 @@ public struct RootView: View {
             set: { if $0 == nil { navigator.send(action: .dismissLoginPrompt) } }  // swiped down
         )) { prompt in
             LoginPromptView(viewModel: prompt)
+                .tint(Color.ink)
                 .presentationDragIndicator(.visible)
-                .sheetSizing()
+                .adaptiveSheet([.medium, .large], overRegularWidth: isRegularWidth)
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         }

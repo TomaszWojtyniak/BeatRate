@@ -21,6 +21,12 @@ struct AdaptiveSplitLayoutTests {
         #expect(AdaptiveSplitLayout.choose(size: size, horizontalSizeClass: .compact, canFold: true) == .sideBySide)
     }
 
+    // A half-height sheet on an iPhone: two halves of 200 pt squeezed the sign-in prompt.
+    @Test func `a narrow window wider than tall keeps the compact screen`() {
+        #expect(AdaptiveSplitLayout.choose(size: CGSize(width: 440, height: 420),
+                                           horizontalSizeClass: .compact, canFold: true) == .compact)
+    }
+
     @Test func `a compact window as wide as the split minimum shows the halves as one centred block`() {
         let layout = AdaptiveSplitLayout.choose(size: CGSize(width: Size.splitMinWidth, height: 900),
                                                 horizontalSizeClass: .compact, canFold: true)

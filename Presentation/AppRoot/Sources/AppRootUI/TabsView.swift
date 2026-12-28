@@ -17,30 +17,32 @@ struct TabsView: View {
 
     var body: some View {
         TabView(selection: Binding(get: { tabs.state.selected }, set: { tabs.send(action: .selectTab($0)) })) {
-            ForEach(MainTab.allCases, id: \.self) { tab in
-                Tab(value: tab, role: tab == .search ? .prominent : .none) {
-                    if tab != .account && !tabs.state.hasMusicAccess {
-                        MusicAccessUnavailableView(tabs: tabs)
-                    } else {
-                        StackView(navigator: tabs.stack(for: tab))
-                    }
-                } label: {
-                    label(tab)
-                }
+            Tab(String(localized: .tabHome), systemImage: "house", value: MainTab.home) { needsMusic(.home) }
+            Tab(String(localized: .tabLibrary), systemImage: "square.stack", value: MainTab.account) {
+                StackView(navigator: tabs.stack(for: .account))
             }
+            // The system gives a search tab its name, symbol and place.
+            Tab(value: MainTab.search, role: .search) { needsMusic(.search) }
         }
-        .tint(Color.accentPrimary)
+        // Without this the search tab shows no field on iOS 27.
+        .tabViewSearchActivation(.searchTabSelection)
+        // A tab bar on iPhone; on iPad and Mac it can be a sidebar.
+        .tabViewStyle(.sidebarAdaptable)
+        #if os(iOS)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
         .environment(\.presenter, Presenter(tabs: tabs))
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tabs.send(action: .sceneBecameActive) }
         }
     }
 
-    @ViewBuilder private func label(_ tab: MainTab) -> some View {
-        switch tab {
-        case .home: Label(String(localized: .tabHome), systemImage: "house.fill")
-        case .search: Label(String(localized: .tabSearch), systemImage: "magnifyingglass")
-        case .account: Label(String(localized: .tabAccount), systemImage: "person.crop.circle")
+    /// Home and Search have nothing to show without Apple Music; the Library stays open.
+    @ViewBuilder private func needsMusic(_ tab: MainTab) -> some View {
+        if tabs.state.hasMusicAccess {
+            StackView(navigator: tabs.stack(for: tab))
+        } else {
+            MusicAccessUnavailableView(tabs: tabs)
         }
     }
 }

@@ -23,33 +23,17 @@ struct FavoritesShareView: View {
     @State private var renderedImage: PlatformImage?
 
     var body: some View {
-        ZStack {
-            Color.scrim.ignoresSafeArea()
-
-            VStack(spacing: Spacing.xl) {
-                closeButton
-
-                cardPreview
-
-                shareButton
-            }
-            .padding(Spacing.lg)
+        NavigationStack {
+            cardPreview
+                .padding(Spacing.lg)
+                .safeAreaInset(edge: .bottom) { shareButton.padding(Spacing.lg) }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(String(localized: .favoritesShareClose), systemImage: "xmark") { viewModel.send(action: .close) }
+                    }
+                }
         }
         .task { await prepare() }
-    }
-
-    private var closeButton: some View {
-        HStack {
-            Spacer()
-            Button {
-                viewModel.send(action: .close)
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .textStyle(.iconPlaceholder, foreground: Color.secondaryTextOnDark)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: .favoritesShareClose))
-        }
     }
 
     private var cardPreview: some View {
@@ -76,22 +60,16 @@ struct FavoritesShareView: View {
                 item: shareImage,
                 preview: SharePreview(String(localized: .favoritesCardTitle), image: shareImage)
             ) {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text(.favoritesShareImage)
-                }
-                .textStyle(.bodyEmphasis, color: .onAccentPrimary)
-                .padding(.horizontal, Spacing.xl)
-                .padding(.vertical, Spacing.md)
-                .background(Capsule().fill(Color.accentPrimaryGradient))
-                .appShadow(.accentGlow)
+                Label(String(localized: .favoritesShareImage), systemImage: "square.and.arrow.up")
+                    .textStyle(.headline, color: .white)
+                    .frame(maxWidth: .infinity)
             }
+            .mainButton()
+            .readableContentWidth()
             // ShareLink has no action closure; observe the tap without stealing it.
             .simultaneousGesture(TapGesture().onEnded { viewModel.send(action: .shareImage) })
         } else {
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .primaryTextOnDark))
-                .padding(.vertical, Spacing.md)
         }
     }
 
