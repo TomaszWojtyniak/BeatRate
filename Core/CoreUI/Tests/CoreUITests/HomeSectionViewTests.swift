@@ -17,7 +17,7 @@ struct HomeSectionViewTests {
     @Test func `row with a see all destination is capped at the threshold`() {
         let visible = HomeSectionView<EmptyView>.visibleAlbums(Self.albums, canSeeAll: true)
 
-        #expect(visible == Array(Self.albums.prefix(HomeSectionView<EmptyView>.seeAllThreshold)))
+        #expect(visible == Array(Self.albums.prefix(SectionTitle.seeAllThreshold)))
     }
 
     @Test func `row without a see all destination shows every album`() {

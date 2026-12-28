@@ -49,6 +49,7 @@ public struct SearchView: View {
             if !state.albums.isEmpty || !state.artists.isEmpty { scopePicker }
         }
         .navigationTitle(String(localized: .searchNavigationTitle))
+        .toolbarTitleDisplayMode(.inlineLarge)
         .searchable(text: Binding(get: { state.query }, set: { viewModel.send(action: .query($0)) }),
                     prompt: state.scope.prompt)
         .alert(String(localized: .searchRecentClearTitle), isPresented: presenter.binding(.clearRecents)) {

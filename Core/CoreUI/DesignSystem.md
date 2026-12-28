@@ -28,7 +28,7 @@ Tokens live in `Core/CoreUI/Sources/CoreUI/`; importing `CoreUI` makes them avai
 | **Colour** | `brand`, `ink`, `inkFill`, `coverPlaceholder`, `ratingBadge`, the `sleeve…` set, `errorRed` | `Color+Extension.swift` |
 | **Animation** | `quick` 0.2 s, `standard` 0.25 s, `smooth` 0.4 s | `AppAnimation.swift` |
 | **Buttons** | `.mainButton(fill:)`, `.sideButton()` | `MainButton.swift` |
-| **Covers** | `AlbumCover`, `AlbumCoverImage`, `AlbumRow`, `HomeSectionView`, `SectionAlbumsGridView` | `Views/` |
+| **Covers** | `SectionTitle`, `AlbumCover`, `AlbumCoverImage`, `AlbumRow`, `HomeSectionView`, `SectionAlbumsGridView` | `Views/` |
 | **Pieces** | `NoticeView`, `BenefitRow`, `SettingsToolbarItem`, `LogomarkView`, `WordmarkView` | `Views/` |
 | **Windows** | `AdaptiveSplit`, `FoldArrangement`, `hasFold`, `.readableContentWidth()`, `.scrollsWhenTooTall()`, `.adaptiveSheet(_:overRegularWidth:)`, `.pageTop()` | `Views/`, `ViewModifiers/`, `Presentation/`, `Platform/` |
 
@@ -162,6 +162,7 @@ HomeSectionView(name: "New Releases", albums: albums,
                 onSelect: { … }, onSeeAll: { … })     // the title leads to "See all" over 10 albums
 AlbumCover(url: url, rating: album.userRating)        // clipped, with the user's rating
 AlbumRow(album: data, rating: 9.5)                    // in a List or a grid of rows
+SectionTitle(name: "Ratings", count: rated.count) { … }  // over your own section: show `seeAllThreshold` albums
 ```
 
 - The rating badge sits bottom-leading and shows only a real rating, never 0.
@@ -208,6 +209,8 @@ window, a Mac window. Lay a screen out for the space it gets, never for a device
 
 - **Tabs** are one `TabView` with `.sidebarAdaptable`: a tab bar on iPhone, a sidebar on iPad
   and Mac, bars on the side on iPhone Duo. Search is a `Tab(role: .search)`.
+- **A tab's first page** (Home, Library, Search) has its large title level with the toolbar's
+  buttons: `.toolbarTitleDisplayMode(.inlineLarge)`. Pushed pages and sheets use `.inline`.
 - **A page of shelves** needs nothing: covers keep their size and more of them fit.
 - **A grid** is `GridItem(.adaptive(minimum:))`, never a fixed number of columns.
 - **The album page** decides from `AlbumPageLayout` (logic, tested): one column under an
@@ -223,6 +226,11 @@ window, a Mac window. Lay a screen out for the space it gets, never for a device
   through the middle) or in a compact height (it takes the whole screen). A scrolling column may run across it.
 - **Running text** is capped with `.readableContentWidth()`.
 - **Fills a portrait iPhone without scrolling** (splash) → `.scrollsWhenTooTall()`.
+- **Bars over scrolling content** fade it out with no hard line: `RootView` sets
+  `.scrollEdgeEffectStyle(.soft, for: .all)` app-wide. Don't give a bar a background, or pin
+  controls over a scroll view with anything but `.safeAreaBar`, which joins the same fade.
+  macOS keeps the window toolbar's own straight edge whatever the style; hiding its background
+  drops the blur too, and the title gets lost over the covers.
 - **Scroll indicators and bounce** are set app-wide on `RootView`: hidden, and
   `.basedOnSize`. The one exception is `.scrollBounceBehavior(.always, axes: .vertical)` where
   `.refreshable` needs a pull (Home, Library).
@@ -247,6 +255,7 @@ ScrollView {
     .padding(.bottom, Spacing.lg)
 }
 .navigationTitle(…)
+.toolbarTitleDisplayMode(.inlineLarge)   // a tab's first page: the large title sits level with the toolbar
 ```
 
 ### A screen that can fail

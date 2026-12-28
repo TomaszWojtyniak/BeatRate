@@ -23,6 +23,7 @@ public struct HomeView: View {
     public var body: some View {
         content
             .navigationTitle(String(localized: .homeNavigationTitle))
+            .toolbarTitleDisplayMode(.inlineLarge)
     }
 
     @ViewBuilder private var content: some View {

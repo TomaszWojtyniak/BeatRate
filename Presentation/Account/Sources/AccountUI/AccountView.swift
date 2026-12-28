@@ -78,6 +78,7 @@ public struct AccountView: View {
         }
         .scrollPosition($position)
         .navigationTitle(String(localized: .accountNavigationTitle))
+        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             SettingsToolbarItem { viewModel.send(action: .openSettings) }
         }
@@ -156,14 +157,14 @@ public struct AccountView: View {
 
     // MARK: - Ratings
 
-    /// Every rated album with its score, in as many columns as fit.
+    /// The first rated albums with their scores, in as many columns as fit; the title leads to all of them.
     private var ratings: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(AccountSection.Kind.ratings.title)
-                .textStyle(.section)
-                .accessibilityAddTraits(.isHeader)
+            SectionTitle(name: String(localized: AccountSection.Kind.ratings.title), count: state.rated.count) {
+                viewModel.send(action: .seeAll(.ratings))
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.listColumn), spacing: Spacing.xl)], spacing: Spacing.xs) {
-                ForEach(state.rated) { album in
+                ForEach(state.rated.prefix(SectionTitle.seeAllThreshold)) { album in
                     VStack(spacing: Spacing.xs) {
                         Divider()
                         Button {

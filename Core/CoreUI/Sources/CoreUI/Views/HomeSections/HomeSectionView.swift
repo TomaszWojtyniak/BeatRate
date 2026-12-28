@@ -11,8 +11,6 @@ import SwiftUI
 /// A shelf of albums as Apple Music draws one: the title leads to "See all", the covers run
 /// on to the screen's edges. Put it in a page with `.scenePadding(.horizontal)`.
 public struct HomeSectionView<Extra: View>: View {
-    static var seeAllThreshold: Int { 10 }
-
     let name: String
     let showsTitle: Bool
     let albums: [AlbumModel]
@@ -38,7 +36,7 @@ public struct HomeSectionView<Extra: View>: View {
 
     /// With a "See all" destination the row is capped; without one it shows everything.
     static func visibleAlbums(_ albums: [AlbumModel], canSeeAll: Bool) -> [AlbumModel] {
-        canSeeAll ? Array(albums.prefix(seeAllThreshold)) : albums
+        canSeeAll ? Array(albums.prefix(SectionTitle.seeAllThreshold)) : albums
     }
 
     private var coverWidth: CGFloat {
@@ -47,7 +45,7 @@ public struct HomeSectionView<Extra: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            if showsTitle { title }
+            if showsTitle { SectionTitle(name: name, count: albums.count, onSeeAll: onSeeAll) }
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Spacing.md) {
                     ForEach(Self.visibleAlbums(albums, canSeeAll: onSeeAll != nil)) { album in
@@ -61,25 +59,6 @@ public struct HomeSectionView<Extra: View>: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-        }
-    }
-
-    @ViewBuilder private var title: some View {
-        if albums.count > Self.seeAllThreshold, let onSeeAll {
-            Button(action: onSeeAll) {
-                HStack(spacing: Spacing.xxs) {
-                    Text(name).textStyle(.section)
-                    Image(systemName: "chevron.right").textStyle(.headline, color: .secondary)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(String(localized: .homeSectionSeeAll))
-            .accessibilityAddTraits(.isHeader)
-        } else {
-            Text(name)
-                .textStyle(.section)
-                .accessibilityAddTraits(.isHeader)
         }
     }
 }

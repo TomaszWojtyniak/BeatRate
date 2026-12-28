@@ -34,6 +34,7 @@ public struct AccountGuestView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(String(localized: .accountNavigationTitle))
+        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             SettingsToolbarItem { viewModel.send(action: .openSettings) }
         }
