@@ -58,8 +58,8 @@ struct SetSettingsUseCaseTests {
         #expect(login.savedProfiles.isEmpty)
     }
 
-    @Test func `apple music cannot be connected without a signed in user`() async throws {
-        #expect(try await useCase.connectAppleMusic() == .refused)
+    @Test func `a guest connects apple music without a profile to write to`() async throws {
+        #expect(try await useCase.connectAppleMusic() == .granted)
         #expect(login.savedProfiles.isEmpty)
     }
 
@@ -87,10 +87,12 @@ struct SetSettingsUseCaseTests {
         #expect(login.savedProfiles.first?.profile.hasSpotifyPremium == true)
     }
 
-    @Test func `refused spotify access or a guest saves nothing`() async throws {
-        music.spotifyAuthorization = .success(SpotifyAuthorizationInfo(isAuthorized: true, premium: .premium))
-        #expect(try await !useCase.connectSpotify())
+    @Test func `a guest connects spotify without a profile to write to`() async throws {
+        #expect(try await useCase.connectSpotify())
+        #expect(login.savedProfiles.isEmpty)
+    }
 
+    @Test func `refused spotify access saves nothing`() async throws {
         try await signIn()
         music.spotifyAuthorization = .success(SpotifyAuthorizationInfo(isAuthorized: false, premium: .unknown))
         #expect(try await !useCase.connectSpotify())
@@ -127,10 +129,11 @@ struct SetSettingsUseCaseTests {
         #expect(player.current == .spotify)
     }
 
-    @Test func `guest cannot choose a player`() async throws {
+    @Test func `a guest's player is kept on the device`() async throws {
         try await useCase.setMainMusicPlayer(.spotify)
 
-        #expect(player.current == nil)
+        #expect(player.current == .spotify)
+        #expect(defaults.mainMusicPlayer(for: UserDefaultsManager.guestId) == .spotify)
         #expect(login.savedProfiles.isEmpty)
     }
 }

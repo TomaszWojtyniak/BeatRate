@@ -28,13 +28,14 @@ let package = Package(
         .target(
             name: "MusicKitService",
             dependencies: [
-                "Models"
+                "Models",
+                "Analytics"
             ],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)
             ]
         ),
-        // MusicKit itself, kept apart so the protocol and API helpers build and test on macOS.
+        // MusicKit itself, kept apart so the protocol and the catalog build and test on macOS.
         .target(
             name: "MusicKitServiceLive",
             dependencies: [
@@ -48,7 +49,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MusicKitServiceTests",
-            dependencies: ["MusicKitService"]
+            dependencies: ["MusicKitService", "Models"]
         ),
         .testTarget(
             name: "MusicKitServiceLiveTests",

@@ -24,12 +24,21 @@ public struct FirebaseAlbumSection: Codable, Identifiable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
-        albums = try container.decode([String].self, forKey: .albums)
+        albums = try Self.albums(in: container)
         isActive = try container.decode(Bool.self, forKey: .isActive)
         // Typed by hand in the Firebase console, which stores a title like "2024"
         // as a number. A bad value costs only this field — failing here would fail
         // the whole sections decode and blank Home for everyone.
         namePL = try? container.decodeIfPresent(String.self, forKey: .namePL)
+    }
+
+    /// Deleting single albums in the Firebase console leaves gaps: the list then comes back
+    /// with nulls, or as an object keyed by position. Neither may blank Home for everyone.
+    private static func albums(in container: KeyedDecodingContainer<CodingKeys>) throws -> [String] {
+        if let byPosition = try? container.decode([String: String].self, forKey: .albums) {
+            return byPosition.sorted { (Int($0.key) ?? .max) < (Int($1.key) ?? .max) }.map(\.value)
+        }
+        return try container.decode([String?].self, forKey: .albums).compactMap(\.self)
     }
 
     public init(id: String, name: String, namePL: String? = nil, albums: [String], isActive: Bool) {

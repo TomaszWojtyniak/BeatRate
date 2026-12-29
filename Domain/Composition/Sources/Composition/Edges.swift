@@ -6,6 +6,7 @@
 import AuthenticationServices
 import Foundation
 import SwiftData
+import AccountUseCases
 import Analytics
 import CoreApp
 import FirebaseService
@@ -28,6 +29,8 @@ public struct Edges {
     public var crash: any CrashBackend
     /// The pause between the splash's fetch attempts; the CLI sets it from a fixture.
     public var retryDelay: Duration
+    /// Apple Music ids of the albums the onboarding offers besides the user's own.
+    public var knownAlbumIds: [String]
 
     public init(
         database: any RealtimeDatabase,
@@ -41,7 +44,8 @@ public struct Edges {
         modelContainer: ModelContainer,
         analytics: any AnalyticsBackend,
         crash: any CrashBackend,
-        retryDelay: Duration = .seconds(2)
+        retryDelay: Duration = .seconds(2),
+        knownAlbumIds: [String] = KnownAlbums.ids
     ) {
         self.database = database
         self.firebaseAuth = firebaseAuth
@@ -55,5 +59,6 @@ public struct Edges {
         self.analytics = analytics
         self.crash = crash
         self.retryDelay = retryDelay
+        self.knownAlbumIds = knownAlbumIds
     }
 }

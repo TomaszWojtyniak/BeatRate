@@ -40,4 +40,14 @@ struct FirebaseAlbumSectionTests {
         #expect(section.namePL == nil)
         #expect(section.albums == ["1"])
     }
+
+    // What the Firebase console leaves behind after deleting single albums.
+    @Test(arguments: [#"["a",null,"b"]"#, #"{"10":"b","2":"a"}"#])
+    func `gaps in the albums do not lose the section`(albums: String) throws {
+        let json = #"{"id":"1","name":"Trending","isActive":true,"albums":\#(albums)}"#
+
+        let section = try JSONDecoder().decode(FirebaseAlbumSection.self, from: Data(json.utf8))
+
+        #expect(section.albums == ["a", "b"])
+    }
 }

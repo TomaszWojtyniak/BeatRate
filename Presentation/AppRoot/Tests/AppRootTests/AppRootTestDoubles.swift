@@ -106,6 +106,7 @@ final class StalledSplash: GetSplashUseCaseProtocol {
     func fetchHomeSections() async throws -> [HomeSection] { [] }
     func authorizeMusicKit() async -> Bool { true }
     func isMusicKitAuthorizationDetermined() async -> Bool { true }
+    func adoptGuestData() async {}
     func hydrateMainMusicPlayer() async -> Bool { true }
     func verifySpotifyConnection() async -> SpotifyConnectionState { .notConnected }
     func refreshSpotifyPremium(_ premium: SpotifyPremiumStatus) async {}
@@ -140,7 +141,9 @@ final class Harness {
     let account = StubAccountUseCases()
     let session = SessionManager()
     lazy var splash = StalledSplash(session: session)
-    let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: temporaryDefaults()))
+    let userDefaults = UserDefaultsManager(defaults: temporaryDefaults())
+    lazy var players = MusicPlayerManager(userDefaultsManager: userDefaults)
+    let shelves = StubShelvesUseCases()
     let backend = StubAnalyticsBackend()
     let crash = StubCrashBackend()
     let analytics: AnalyticsManager
@@ -148,6 +151,9 @@ final class Harness {
     /// What the tab screens asked to sign in for; a navigator replaces this with its own.
     private(set) var loginRequests: [LoginPromptReason] = []
     private var finishers: [() -> Void] = []
+    private var onboardingStarters: [(() -> Void)?] = []
+    /// Whether the latest splash may hand over to the onboarding.
+    var splashOffersOnboarding: Bool { (onboardingStarters.last ?? nil) != nil }
 
     init(consent: Bool? = nil) {
         analytics = AnalyticsManager(defaults: temporaryDefaults(), backend: backend)
@@ -156,11 +162,12 @@ final class Harness {
 
     func navigator() -> AppNavigator {
         AppNavigator(getApp: app, session: session, players: players, screens: screens, analytics: analytics,
-                     crashLogger: CrashLogger(backend: crash)) { onFinish in
+                     crashLogger: CrashLogger(backend: crash), userDefaults: userDefaults) { onNeedsOnboarding, onFinish in
             let splash = SplashViewModel(getSplash: self.splash, players: self.players, analytics: self.analytics,
                                          retryDelay: .zero, onFinish: onFinish)
             self.splashes.append(splash)
             self.finishers.append(onFinish)
+            self.onboardingStarters.append(onNeedsOnboarding)
             return splash
         }
     }
@@ -173,12 +180,16 @@ final class Harness {
         Screens(getHome: home, setHome: home, details: albums, albumById: albums, getArtist: artists, search: search, recents: search,
                 saveRecent: search, clearRecents: search, searchDebounce: .zero, getLogin: login, setLogin: login,
                 getSettings: settings, setSettings: settings, getSplash: splash,
-                getAccount: account, setAccount: account, session: session, players: players,
+                getAccount: account, setAccount: account,
+                getHomeShelves: shelves, onboarding: shelves, session: session, players: players,
                 analytics: analytics, crashLogger: CrashLogger(backend: crash)) { [weak self] in self?.loginRequests.append($0) }
     }
 
     /// Ends the latest splash the way it ends itself.
     func finishSplash() { finishers.last?() }
+
+    /// The latest splash found a guest on a first launch.
+    func startOnboarding() { (onboardingStarters.last ?? nil)?() }
 }
 
 /// Waits up to a second for `condition`, for effects that run on their own tasks.
@@ -376,4 +387,21 @@ final class StubAccountUseCases: GetAccountUseCaseProtocol, SetAccountUseCasePro
 
     func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
     func setFavoriteAlbums(albumIds: [String]) async throws { savedFavoriteIds.append(albumIds) }
+}
+
+/// Nothing listened to and nothing known; keeps the ratings it is given.
+final class StubShelvesUseCases: GetHomeShelvesUseCaseProtocol, OnboardingUseCaseProtocol {
+    var known: [AlbumModel] = []
+    private(set) var savedRatings: [GuestRating] = []
+
+    func fetchShelves(for player: MusicPlayer?) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) { ([], []) }
+    func recentlyListened(on player: MusicPlayer) async throws -> [AlbumModel] { [] }
+    func knownAlbums() async -> AsyncStream<AlbumModel> {
+        AsyncStream { continuation in
+            known.forEach { continuation.yield($0) }
+            continuation.finish()
+        }
+    }
+    func ratedByListeners(albumId: String) async -> AlbumModel? { nil }
+    func saveRatings(_ ratings: [GuestRating]) async { savedRatings = ratings }
 }

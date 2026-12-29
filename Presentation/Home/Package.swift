@@ -14,15 +14,17 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../../Core/Analytics"),
+        .package(path: "../../Core/CoreApp"),
         .package(path: "../../Core/CoreUI"),
         .package(path: "../../Core/IntrospectionKit"),
         .package(path: "../../Core/Models"),
+        .package(path: "../../Domain/AccountUseCases"),
         .package(path: "../../Domain/HomeUseCases"),
     ],
     targets: [
         .target(
             name: "Home",
-            dependencies: ["Analytics", "IntrospectionKit", "Models", "HomeUseCases"],
+            dependencies: ["Analytics", "CoreApp", "IntrospectionKit", "Models", "AccountUseCases", "HomeUseCases"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .target(

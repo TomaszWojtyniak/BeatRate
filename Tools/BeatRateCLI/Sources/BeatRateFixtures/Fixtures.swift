@@ -3,7 +3,7 @@ import Foundation
 /// The fixture files of one headless session, merged into one JSON tree.
 ///
 /// Sections: `db` (an RTDB export fragment), `dbFailures`, `dbDelayMs`, `dbWriteDelayMs`, `music`,
-/// `device` and `timing` — see `Edges.fixtures(_:)` for what each one drives.
+/// `device`, `timing` and `knownAlbums` — see `Edges.fixtures(_:)` for what each one drives.
 /// A typo must not quietly fall back to a default, so unknown keys, unknown values
 /// and values of the wrong type are refused with their path.
 public struct Fixtures {
@@ -15,7 +15,7 @@ public struct Fixtures {
         "music/authorization", "music/answer", "music/subscription", "music/albums/*", "music/artists/*", "music/search/*", "music/albumArtists/*",
         "music/recentlyPlayed",
         "device/firebaseUid", "device/keychain/appleUserID", "device/appleIDState", "device/loggedInUserId", "device/defaults/*",
-        "timing/retryDelayMs",
+        "timing/retryDelayMs", "knownAlbums",
     ]
 
     /// Reads the files in order. Later files win leaf by leaf, so a small file can

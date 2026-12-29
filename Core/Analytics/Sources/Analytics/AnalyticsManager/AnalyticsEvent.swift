@@ -7,6 +7,7 @@
 /// param on events shared between screens (retry, pull to refresh).
 nonisolated public enum AnalyticsScreen: String, Sendable, Encodable {
     case splash
+    case onboarding
     case musicLibraryPermission = "music_library_permission"
     case musicPlayerPicker = "music_player_picker"
     case loginPrompt = "login_prompt"

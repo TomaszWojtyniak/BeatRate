@@ -28,6 +28,11 @@ public struct RootView: View {
             case .splash:
                 SplashView(viewModel: navigator.splash)
                     .transition(.opacity)
+            case .onboarding:
+                if let onboarding = navigator.onboarding {
+                    OnboardingView(viewModel: onboarding)
+                        .transition(.opacity)
+                }
             case .playerPicker:
                 if let picker = navigator.playerPicker {
                     NavigationStack {

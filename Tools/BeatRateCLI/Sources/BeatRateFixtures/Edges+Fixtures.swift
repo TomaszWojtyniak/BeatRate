@@ -22,6 +22,7 @@ public extension Edges {
     /// | `device.loggedInUserId` | the login row in an in-memory SwiftData store |
     /// | `device.defaults` | a fresh `UserDefaults` suite |
     /// | `timing.retryDelayMs` | `retryDelay` |
+    /// | `knownAlbums` | `knownAlbumIds` |
     static func fixtures(_ fixtures: Fixtures) async throws -> Edges {
         let keychain = FakeKeychainBackend()
         if let appleUserID = try fixtures.string("device/keychain/appleUserID") {
@@ -68,7 +69,8 @@ public extension Edges {
             modelContainer: container,
             analytics: FakeAnalyticsBackend(),
             crash: NoCrashBackend(),
-            retryDelay: .milliseconds(try fixtures.int("timing/retryDelayMs") ?? 0)
+            retryDelay: .milliseconds(try fixtures.int("timing/retryDelayMs") ?? 0),
+            knownAlbumIds: try fixtures.strings("knownAlbums") ?? []
         )
     }
 }

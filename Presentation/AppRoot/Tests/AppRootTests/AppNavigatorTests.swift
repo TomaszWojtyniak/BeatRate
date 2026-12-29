@@ -3,6 +3,7 @@ import Composition
 import CoreApp
 import IntrospectionKit
 import Models
+import Onboarding
 import Testing
 @testable import AppRoot
 
@@ -77,6 +78,72 @@ struct AppNavigatorTests {
         await eventually { navigator.state.phase == .tabs }
         #expect(navigator.state.phase == .tabs)
         #expect(navigator.playerPicker == nil)
+    }
+
+    @Test func `a first launch goes through the onboarding, then a new splash, to the tabs`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+        harness.startOnboarding()
+        #expect(navigator.state.phase == .onboarding)
+        #expect(!harness.userDefaults.hasFinishedOnboarding)
+
+        for action in [OnboardingViewModel.Action.start, .choosePlayer(.appleMusic), .connect] { navigator.onboarding?.send(action: action) }
+        await eventually { navigator.onboarding?.state.step == .albums }
+        navigator.onboarding?.send(action: .skipAlbums)
+        await eventually { navigator.state.phase == .splash }
+
+        #expect(navigator.onboarding == nil)
+        #expect(harness.userDefaults.hasFinishedOnboarding)
+        #expect(harness.splashes.count == 2)
+        #expect(!harness.splashOffersOnboarding)
+        harness.finishSplash()
+        #expect(navigator.state.phase == .tabs)
+    }
+
+    @Test func `someone with an account signs in from the welcome screen and skips the rest`() async {
+        let harness = Harness()
+        let navigator = harness.navigator()
+        harness.startOnboarding()
+
+        navigator.onboarding?.send(action: .signIn)
+        await eventually { navigator.state.loginPrompt == .returning }
+        #expect(navigator.state.loginPrompt == .returning)
+        harness.app.push(true)
+        await eventually { navigator.state.phase == .splash }
+
+        #expect(navigator.state.phase == .splash)
+        #expect(navigator.onboarding == nil)
+        #expect(harness.userDefaults.hasFinishedOnboarding)
+    }
+
+    @Test func `the onboarding ends with the sign-in prompt, and maybe later goes on as a guest`() async {
+        let harness = Harness()
+        harness.shelves.known = [StubAlbumUseCases.album("1")]
+        let navigator = harness.navigator()
+        harness.startOnboarding()
+        for action in [OnboardingViewModel.Action.start, .choosePlayer(.appleMusic), .connect] { navigator.onboarding?.send(action: action) }
+        await eventually { navigator.onboarding?.state.known.isEmpty == false }
+
+        for action in [OnboardingViewModel.Action.toggleAlbum(id: "1"), .rateAlbums, .rate(8), .next] { navigator.onboarding?.send(action: action) }
+        await eventually { navigator.onboarding?.login != nil }
+        #expect(navigator.onboarding?.login?.state.reason == .onboarding)
+        navigator.onboarding?.login?.send(action: .maybeLater)
+        await eventually { navigator.state.phase == .splash }
+
+        #expect(harness.shelves.savedRatings.map(\.rating) == [8])
+        #expect(navigator.state.phase == .splash)
+    }
+
+    // They were in the app before it had an onboarding, or have been through it.
+    @Test(arguments: [(true, false), (false, false), (nil, true)] as [(Bool?, Bool)])
+    func `a returning guest is not onboarded`(consent: Bool?, finished: Bool) {
+        let harness = Harness(consent: consent)
+        harness.userDefaults.hasFinishedOnboarding = finished
+
+        let navigator = harness.navigator()
+
+        #expect(!navigator.state.needsOnboarding)
+        #expect(!harness.splashOffersOnboarding)
     }
 
     @Test func `a login after the splash starts a fresh splash`() async {

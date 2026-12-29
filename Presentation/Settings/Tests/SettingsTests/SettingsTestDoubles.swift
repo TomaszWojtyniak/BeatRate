@@ -67,6 +67,7 @@ final class StubSplashUseCase: GetSplashUseCaseProtocol {
     }
 
     func isMusicKitAuthorizationDetermined() async -> Bool { authorizationDetermined }
+    func adoptGuestData() async {}
     func hydrateMainMusicPlayer() async -> Bool { playerHydrated }
     func verifySpotifyConnection() async -> SpotifyConnectionState { spotifyConnection }
     func refreshSpotifyPremium(_ premium: SpotifyPremiumStatus) async { refreshedPremium.append(premium) }

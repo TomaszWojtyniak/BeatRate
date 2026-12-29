@@ -20,7 +20,6 @@ import Login
 /// this sheet. The view only turns the Apple sheet's result into an action.
 public struct LoginPromptView: View {
     let viewModel: LoginPromptViewModel
-    @Environment(\.colorScheme) private var colorScheme
 
     public init(viewModel: LoginPromptViewModel) {
         self.viewModel = viewModel
@@ -35,6 +34,8 @@ public struct LoginPromptView: View {
         switch reason {
         case .account: .promptAccountTitle
         case .rating: .promptRatingTitle
+        case .returning: .promptReturningTitle
+        case .onboarding: .promptOnboardingTitle
         }
     }
 
@@ -42,25 +43,23 @@ public struct LoginPromptView: View {
         switch reason {
         case .account: .promptAccountSubtitle
         case .rating: .promptRatingSubtitle
+        case .returning: .promptReturningSubtitle
+        case .onboarding: .promptOnboardingSubtitle
         }
     }
 
     public var body: some View {
         AdaptiveSplit {
             ScrollView {
-                VStack(spacing: Spacing.xl) { header; actions }
+                VStack(spacing: Spacing.xl) { header; LoginActions(viewModel: viewModel) }
                     .padding(Spacing.lg)
                     .padding(.top, Spacing.lg)
             }
         } primary: {
             header
         } secondary: {
-            actions
+            LoginActions(viewModel: viewModel)
         }
-        .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
-                                         set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
-                    title: viewModel.state.failure?.title ?? "",
-                    message: viewModel.state.failure?.message ?? "")
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -78,8 +77,18 @@ public struct LoginPromptView: View {
         // Wraps rather than truncates when a short window measures it.
         .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    private var actions: some View {
+/// Sign in with Apple, "Maybe later" and what went wrong: the sheet's and the onboarding's.
+public struct LoginActions: View {
+    let viewModel: LoginPromptViewModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    public init(viewModel: LoginPromptViewModel) {
+        self.viewModel = viewModel
+    }
+
+    public var body: some View {
         VStack(spacing: Spacing.xs) {
             Group {
                 if viewModel.state.isSigningIn {
@@ -95,6 +104,10 @@ public struct LoginPromptView: View {
             Button(String(localized: .promptLater)) { viewModel.send(action: .maybeLater) }
                 .frame(minHeight: Size.touchTarget)
         }
+        .errorAlert(isPresented: Binding(get: { viewModel.state.failure != nil },
+                                         set: { if !$0 { viewModel.send(action: .dismissFailure) } }),
+                    title: viewModel.state.failure?.title ?? "",
+                    message: viewModel.state.failure?.message ?? "")
     }
 
     private var signInButton: some View {

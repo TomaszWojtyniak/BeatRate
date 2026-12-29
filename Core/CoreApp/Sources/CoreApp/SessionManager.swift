@@ -13,6 +13,10 @@ public enum LoginPromptReason: String, Sendable, Encodable, Identifiable {
     case account
     /// The guest tried to rate an album.
     case rating
+    /// A new install of someone who already has an account, from the welcome screen.
+    case returning
+    /// The end of the onboarding: an account keeps the ratings just given.
+    case onboarding
 
     /// One sheet per reason, so the sheet keeps its copy while it animates out.
     public var id: Self { self }

@@ -8,6 +8,7 @@
 #if !LOGIC_ONLY
 import CoreUI
 import Home
+import Models
 import Observation
 import SwiftUI
 
@@ -26,6 +27,12 @@ public struct HomeView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
     }
 
+    @ViewBuilder private func shelf(_ title: LocalizedStringResource, albums: [AlbumModel]) -> some View {
+        if !albums.isEmpty {
+            HomeSectionView(name: String(localized: title), albums: albums) { viewModel.send(action: .openAlbum(id: $0.id)) }
+        }
+    }
+
     @ViewBuilder private var content: some View {
         let state = viewModel.state
         switch state.phase {
@@ -41,6 +48,8 @@ public struct HomeView: View {
         case .ready:
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.xl) {
+                    shelf(.homeUnrated, albums: state.unrated)
+                    shelf(.homeRated, albums: state.rated)
                     ForEach(state.sections) { section in
                         HomeSectionView(
                             name: section.sectionName,

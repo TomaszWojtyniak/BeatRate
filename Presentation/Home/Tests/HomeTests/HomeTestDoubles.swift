@@ -1,4 +1,6 @@
 import Analytics
+import AccountUseCases
+import CoreApp
 import Foundation
 import HomeUseCases
 import Models
@@ -56,6 +58,17 @@ final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
     func clearCache() async throws {
         clearCount += 1
         if failsToClear { throw StubError() }
+    }
+}
+
+@MainActor
+final class StubHomeShelvesUseCase: GetHomeShelvesUseCaseProtocol {
+    var shelves: (unrated: [AlbumModel]?, rated: [AlbumModel]?) = ([], [])
+    private(set) var players: [MusicPlayer?] = []
+
+    func fetchShelves(for player: MusicPlayer?) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+        players.append(player)
+        return shelves
     }
 }
 

@@ -42,6 +42,28 @@ struct SplashViewModelTests {
         #expect(finishes.count == 1)
     }
 
+    @Test(arguments: [false, true])
+    func `a first launch hands only a guest to the onboarding, before anything loads`(loggedIn: Bool) async {
+        useCase.loggedIn = loggedIn
+        useCase.authorizationDetermined = false
+        let onboardings = Counter()
+
+        let viewModel = SplashViewModel(getSplash: useCase, players: player, analytics: analytics, retryDelay: .zero,
+                                        onNeedsOnboarding: onboardings.increment, onFinish: finishes.increment)
+        await viewModel.settled()
+
+        #expect(onboardings.count == (loggedIn ? 0 : 1))
+        #expect(viewModel.state.phase == (loggedIn ? .musicExplainer : .finished))
+        #expect(finishes.count == 0)
+        #expect(useCase.fetchCount == 0)
+    }
+
+    @Test func `the launch moves a guest's data before it loads the player`() async {
+        _ = await launch()
+
+        #expect(useCase.guestDataAdoptions == 1)
+    }
+
     @Test func `revoked credentials end the launch before anything loads`() async {
         useCase.loggedIn = true
         useCase.credentialsValid = false

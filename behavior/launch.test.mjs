@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { session } from './sdk.mjs';
 
-test('a first-time guest sees the explainer, continues, and is asked for consent on the tabs', async (t) => {
-  const s = session(t, 'device.guest', 'catalog.discovery', 'music.undecided');
+// The first launch itself is in onboarding.test.mjs.
+test('an onboarded guest whose music access is undecided sees the explainer, then consent on the tabs', async (t) => {
+  const s = session(t, 'device.guest', 'onboarding.done', 'catalog.discovery', 'music.undecided');
   await s.see('MusicExplainer');
 
   await s.do('Continue');
@@ -70,7 +71,7 @@ test('an album without a music fixture ends the cli with code 3', async (t) => {
 });
 
 test('a guest who refuses analytics enters the app with it off', async (t) => {
-  const s = session(t, 'device.guest', 'catalog.discovery');
+  const s = session(t, 'device.guest', 'onboarding.done', 'catalog.discovery');
   await s.see('AnalyticsConsent');
 
   await s.do('DenyAnalytics');

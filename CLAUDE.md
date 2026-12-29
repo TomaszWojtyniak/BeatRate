@@ -125,7 +125,7 @@ as JSON and the actions. `./cli` runs the app's root, `BeatRateApp(edges:)`, on 
 files instead of the SDKs; any request without a fixture ends it with exit code 3.
 
 ```bash
-printf 'wait 300\nls\ndo Continue\nwait 300\nls\n' | ./cli behavior/fixtures/device.guest.json behavior/fixtures/catalog.discovery.json behavior/fixtures/music.undecided.json
+printf 'wait 300\nls\ndo Continue\nwait 300\nls\n' | ./cli behavior/fixtures/device.guest.json behavior/fixtures/onboarding.done.json behavior/fixtures/catalog.discovery.json behavior/fixtures/music.undecided.json
 ```
 
 Piped commands arrive at once, and effects (loading, the next screen) only run while the
@@ -152,7 +152,7 @@ App/
 
 Presentation/             # Reflex view models (logic target) + SwiftUI views (…UI target)
 ├── Login/                # Sign-in prompt (Reflex)
-├── Onboarding/           # Music explainer and player picker (Reflex)
+├── Onboarding/           # First launch, music explainer and player picker (Reflex)
 ├── Home/                 # Main feed with album sections (Reflex)
 ├── AlbumDetails/         # Album rating and details (Reflex)
 ├── ArtistDetails/        # Artist and discography (Reflex)
@@ -230,6 +230,14 @@ MusicKit requires user authorization. The `MusicRepository` handles:
 - Authorization requests
 - Album searches and lookups
 - Catalog data retrieval
+
+Everyone sees the **US catalog in English**, whatever their account's country or the app's
+language: `AppleMusicCatalog` reads albums, artists and search from `/v1/catalog/us` through
+`MusicDataRequest`. Don't use MusicKit's typed catalog requests (`MusicCatalogSearchRequest`,
+`MusicCatalogResourceRequest`): they read the catalog of the user's own country. Ids from
+other countries (listening history, old ratings) are resolved with `filter[equivalents]`,
+and only the play link points at the user's own country. Albums asked for one by one within
+a few milliseconds share a request, and a request Apple refuses (429) is tried again.
 
 `Graph` builds the one `MusicRepository` (an actor); view models reach it through the use cases they are given.
 

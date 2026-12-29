@@ -42,6 +42,8 @@ public struct Screens {
     let getSplash: any GetSplashUseCaseProtocol
     let getAccount: any GetAccountUseCaseProtocol
     let setAccount: any SetAccountUseCaseProtocol
+    let getHomeShelves: any GetHomeShelvesUseCaseProtocol
+    let onboarding: any OnboardingUseCaseProtocol
     let session: SessionManager
     let players: MusicPlayerManager
     let analytics: AnalyticsManager
@@ -57,7 +59,9 @@ public struct Screens {
          getLogin: any GetLoginUseCaseProtocol, setLogin: any SetLoginUseCaseProtocol,
          getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol,
          getSplash: any GetSplashUseCaseProtocol,
-         getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol, session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger,
+         getAccount: any GetAccountUseCaseProtocol, setAccount: any SetAccountUseCaseProtocol,
+         getHomeShelves: any GetHomeShelvesUseCaseProtocol, onboarding: any OnboardingUseCaseProtocol,
+         session: SessionManager, players: MusicPlayerManager, analytics: AnalyticsManager, crashLogger: CrashLogger,
          requestLogin: @escaping (LoginPromptReason) -> Void = { _ in }) {
         self.requestLogin = requestLogin
         self.getHome = getHome
@@ -77,6 +81,8 @@ public struct Screens {
         self.getSplash = getSplash
         self.getAccount = getAccount
         self.setAccount = setAccount
+        self.getHomeShelves = getHomeShelves
+        self.onboarding = onboarding
         self.session = session
         self.players = players
         self.analytics = analytics
@@ -89,12 +95,14 @@ public struct Screens {
                   recents: graph.getRecentAlbums, saveRecent: graph.saveRecentAlbum, clearRecents: graph.clearRecentAlbums,
                   getLogin: graph.getLogin, setLogin: graph.setLogin,
                   getSettings: graph.getSettings, setSettings: graph.setSettings, getSplash: graph.getSplash,
-                  getAccount: graph.getAccount, setAccount: graph.setAccount, session: graph.session, players: graph.players,
+                  getAccount: graph.getAccount, setAccount: graph.setAccount,
+                  getHomeShelves: graph.getHomeShelves, onboarding: graph.onboarding,
+                  session: graph.session, players: graph.players,
                   analytics: graph.analytics, crashLogger: .shared)
     }
 
     func home(open: @escaping (Destination) -> Void) -> Route {
-        .home(HomeViewModel(getHome: getHome, setHome: setHome, analytics: analytics, crashLogger: crashLogger,
+        .home(HomeViewModel(getHome: getHome, setHome: setHome, getShelves: getHomeShelves, players: players, analytics: analytics, crashLogger: crashLogger,
                             openAlbum: { open(.album($0)) }, openSection: { open(.sectionGrid($0, source: .home)) }))
     }
 
@@ -102,6 +110,14 @@ public struct Screens {
     func loginPrompt(_ reason: LoginPromptReason, onDismiss: @escaping () -> Void) -> LoginPromptViewModel {
         LoginPromptViewModel(reason: reason, getLogin: getLogin, setLogin: setLogin, analytics: analytics,
                              crashLogger: crashLogger, onDismiss: onDismiss)
+    }
+
+    /// The first-run onboarding. Its last step is the sign-in prompt itself, on the page.
+    func onboarding(onFinish: @escaping () -> Void) -> OnboardingViewModel {
+        OnboardingViewModel(getSettings: getSettings, setSettings: setSettings, onboarding: onboarding, search: search,
+                            analytics: analytics, debounce: searchDebounce,
+                            requestLogin: { requestLogin(.returning) },
+                            makeLogin: { loginPrompt(.onboarding, onDismiss: $0) }, onFinish: onFinish)
     }
 
     /// The account tab's first screen: the account, or the guest's invitation to sign in.

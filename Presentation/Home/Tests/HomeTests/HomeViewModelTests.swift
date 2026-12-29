@@ -1,4 +1,6 @@
 import Analytics
+import CoreApp
+import Foundation
 import IntrospectionKit
 import Models
 import Testing
@@ -6,6 +8,8 @@ import Testing
 
 struct HomeViewModelTests {
     private let useCases = StubHomeUseCases()
+    private let shelves = StubHomeShelvesUseCase()
+    private let players = MusicPlayerManager(userDefaultsManager: UserDefaultsManager(defaults: UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "HomeTests.\(UUID())").path)!))
     private let analytics: AnalyticsManager
     private let backend: StubAnalyticsBackend
     private var openedAlbums: [AlbumModel] { opened.albums }
@@ -24,7 +28,7 @@ struct HomeViewModelTests {
     }
 
     private func viewModel() -> HomeViewModel {
-        HomeViewModel(getHome: useCases, setHome: useCases, analytics: analytics,
+        HomeViewModel(getHome: useCases, setHome: useCases, getShelves: shelves, players: players, analytics: analytics,
                       crashLogger: CrashLogger(backend: NoCrashBackend()),
                       openAlbum: { [opened] in opened.albums.append($0) },
                       openSection: { [opened] in opened.sections.append($0) })
@@ -86,6 +90,36 @@ struct HomeViewModelTests {
         #expect(viewModel.state.phase == .ready)
         #expect(viewModel.state.sections == [Self.section])
         #expect(!viewModel.state.isRefreshing)
+    }
+
+    @Test func `the user's own shelves load for their player and open their albums`() async {
+        let unrated = AlbumModel(id: "u", appleMusicAlbumData: .albumPlaceholder, firebaseAlbumData: nil)
+        let rated = AlbumModel(id: "r", appleMusicAlbumData: .albumPlaceholder, firebaseAlbumData: nil, userRating: 8)
+        shelves.shelves = ([unrated], [rated])
+        players.set(.spotify, for: "u1")
+
+        let viewModel = await loaded()
+        #expect(viewModel.state.unrated == [unrated])
+        #expect(viewModel.state.rated == [rated])
+        #expect(shelves.players == [.spotify])
+
+        for id in ["u", "r"] {
+            viewModel.send(action: .openAlbum(id: id))
+            await viewModel.settled()
+        }
+        #expect(openedAlbums.map(\.id) == ["u", "r"])
+    }
+
+    @Test func `shelves that fail to load keep what is on screen`() async {
+        shelves.shelves = ([Self.album], [Self.album])
+        let viewModel = await loaded()
+        shelves.shelves = (nil, nil)
+
+        viewModel.focused()
+        await viewModel.settled()
+
+        #expect(viewModel.state.unrated == [Self.album])
+        #expect(viewModel.state.rated == [Self.album])
     }
 
     @Test func `a failed first load shows the failure`() async {

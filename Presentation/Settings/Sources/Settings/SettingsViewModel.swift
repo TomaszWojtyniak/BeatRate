@@ -11,7 +11,7 @@ import OSLog
 import SettingUseCases
 import SplashUseCases
 
-/// The settings sheet: analytics consent for everyone; the main player, the Spotify notice,
+/// The settings sheet: the main player, the Spotify notice and analytics consent for everyone;
 /// logout and account deletion for a signed-in user. Logout asks first: Core shows the alert
 /// and its Confirm comes back through `logoutConfirmed()` (decision 3).
 @Observable
@@ -63,7 +63,7 @@ public final class SettingsViewModel: ViewModel {
         self.present = present
         self.ask = ask
         self.close = close
-        if isLoggedIn { checkSpotify() }
+        if isLoggedIn || player == .spotify { checkSpotify() }
     }
 
     public func send(action: Action) { send(message: .viewAction(action)) }
@@ -82,11 +82,11 @@ public final class SettingsViewModel: ViewModel {
             analytics.setConsent(enabled)
         case .viewAction(.close):
             pending = Task { [close] in close() }
-        case .viewAction where !state.isLoggedIn, .logoutConfirmed where !state.isLoggedIn:
-            // A guest's sheet has only the consent toggle and Done.
-            return
         case .viewAction(.changePlayer):
             pending = Task { [present] in present(.playerPicker) }
+        case .viewAction where !state.isLoggedIn, .logoutConfirmed where !state.isLoggedIn:
+            // A guest has no account to leave.
+            return
         case .viewAction(.deleteAccount):
             pending = Task { [present] in present(.deleteAccount) }
         case .viewAction(.logout):

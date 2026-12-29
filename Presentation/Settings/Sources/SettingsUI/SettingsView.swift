@@ -36,9 +36,7 @@ public struct SettingsView: View {
     public var body: some View {
         NavigationStack {
             Form {
-                if state.isLoggedIn {
-                    accountSections
-                }
+                playerSection
 
                 Section {
                     Toggle(String(localized: .settingsPrivacyAnalytics), isOn: Binding(
@@ -98,8 +96,7 @@ public struct SettingsView: View {
         }
     }
 
-    @ViewBuilder
-    private var accountSections: some View {
+    private var playerSection: some View {
         Section {
             Button {
                 viewModel.send(action: .changePlayer)

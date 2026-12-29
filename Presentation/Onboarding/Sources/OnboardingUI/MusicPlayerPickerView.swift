@@ -66,12 +66,7 @@ public struct MusicPlayerPickerView: View {
 
     private func row(_ player: MusicPlayer) -> some View {
         HStack(spacing: Spacing.sm) {
-            Image(player.logo, bundle: .module)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Size.playerLogo, height: Size.playerLogo)
-                .clipShape(.rect(cornerRadius: Radius.medium))
-                .accessibilityHidden(true)
+            PlayerLogo(player: player)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(player.displayName).textStyle(.headline)
                 Text(player.subtitle).textStyle(.detail)
@@ -91,13 +86,6 @@ public struct MusicPlayerPickerView: View {
 }
 
 private extension MusicPlayer {
-    var logo: String {
-        switch self {
-        case .appleMusic: "apple_music_logo_icon"
-        case .spotify: "spotify_logo_icon"
-        }
-    }
-
     var subtitle: LocalizedStringResource {
         switch self {
         case .appleMusic: .pickerAppleMusicSubtitle
