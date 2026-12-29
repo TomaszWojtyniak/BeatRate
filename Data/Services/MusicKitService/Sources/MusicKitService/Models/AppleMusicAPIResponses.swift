@@ -79,6 +79,16 @@ nonisolated struct AppleMusicAlbumResource: Decodable, Sendable {
 
     struct Relationships: Decodable, Sendable {
         let artists: AppleMusicPage<AppleMusicReference>?
+        /// Nil when Apple sent only the ids of the tracks, or none.
+        let tracks: AppleMusicTracksPage?
+
+        enum CodingKeys: String, CodingKey { case artists, tracks }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            artists = try container.decodeIfPresent(AppleMusicPage<AppleMusicReference>.self, forKey: .artists)
+            tracks = try? container.decodeIfPresent(AppleMusicTracksPage.self, forKey: .tracks)
+        }
     }
 }
 

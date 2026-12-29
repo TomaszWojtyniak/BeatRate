@@ -5,7 +5,6 @@ import Testing
 struct AppleMusicAPITests {
 
     @Test(arguments: [
-        (AppleMusicAPI.album(id: "1"), "albums/1?l=en-US"),
         (AppleMusicAPI.albums(ids: ["1", "2"]), "albums?ids=1,2&l=en-US"),
         (AppleMusicAPI.albumEquivalents(id: "1"), "albums?filter%5Bequivalents%5D=1&l=en-US"),
         (AppleMusicAPI.albumTracks(albumId: "1"), "albums/1/tracks?limit=300&l=en-US"),
@@ -15,6 +14,12 @@ struct AppleMusicAPITests {
     ])
     func `every request asks for the US catalog in English`(url: URL, expected: String) {
         #expect(url.absoluteString == "https://api.music.apple.com/v1/catalog/us/" + expected)
+    }
+
+    @Test func `the user's own country is not asked for a language`() {
+        #expect(AppleMusicAPI.albums(ids: ["1"], country: "pl").absoluteString == "https://api.music.apple.com/v1/catalog/pl/albums?ids=1")
+        #expect(AppleMusicAPI.albumEquivalents(id: "1", country: "pl").absoluteString
+            == "https://api.music.apple.com/v1/catalog/pl/albums?filter%5Bequivalents%5D=1")
     }
 
     @Test func `next page path resolves against the api host`() {

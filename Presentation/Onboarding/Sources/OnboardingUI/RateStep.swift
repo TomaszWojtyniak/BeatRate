@@ -30,11 +30,12 @@ struct RateStep: View {
                     .padding(Spacing.lg)
             }
             // Always in reach, however long the title is.
-            .safeAreaBar(edge: .bottom) { buttons.padding(.horizontal, Spacing.lg) }
+            .safeAreaBar(edge: .bottom) { next.padding(.horizontal, Spacing.lg).padding(.vertical, Spacing.sm) }
+            .scrollEdgeEffectStyle(.hard, for: .bottom) // the title must not show through
         } primary: {
             header
         } secondary: {
-            VStack(spacing: Spacing.sm) { card; buttons }
+            VStack(spacing: Spacing.sm) { card; next }
         }
         .onSleeve()
         .background { color.ignoresSafeArea() }
@@ -71,24 +72,15 @@ struct RateStep: View {
         }
     }
 
-    private var buttons: some View {
-        VStack(spacing: Spacing.xs) {
-            Button { viewModel.send(action: .next) } label: {
-                Text(state.isLastAlbum ? .onboardingRateDone : .onboardingRateNext)
-                    // The sleeve's colour is lost on the faded capsule of a disabled button.
-                    .textStyle(.headline, color: rating == 0 ? .white : color)
-                    .frame(maxWidth: .infinity)
-            }
-            .mainButton(fill: .white)
-            .disabled(rating == 0)
-            Button { viewModel.send(action: .skipAlbum) } label: {
-                Text(.onboardingRateSkip)
-                    .textStyle(.headline)
-                    .frame(maxWidth: .infinity, minHeight: Size.touchTarget)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+    private var next: some View {
+        Button { viewModel.send(action: .next) } label: {
+            Text(state.isLastAlbum ? .onboardingRateDone : .onboardingRateNext)
+                // The sleeve's colour is lost on the faded capsule of a disabled button.
+                .textStyle(.headline, color: rating == 0 ? .white : color)
+                .frame(maxWidth: .infinity)
         }
+        .mainButton(fill: .white)
+        .disabled(rating == 0)
     }
 }
 #endif

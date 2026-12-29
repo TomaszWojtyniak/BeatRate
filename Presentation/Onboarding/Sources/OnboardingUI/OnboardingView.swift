@@ -34,6 +34,12 @@ public struct OnboardingView: View {
                             .disabled(viewModel.state.isConnecting)
                         }
                     }
+                    if step == .rate {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(String(localized: .onboardingSkip)) { viewModel.send(action: .skipAlbum) }
+                                .accessibilityLabel(String(localized: .onboardingRateSkip))
+                        }
+                    }
                     if step == .albums {
                         ToolbarItem(placement: .confirmationAction) {
                             Button(String(localized: .onboardingSkip)) { viewModel.send(action: .skipAlbums) }

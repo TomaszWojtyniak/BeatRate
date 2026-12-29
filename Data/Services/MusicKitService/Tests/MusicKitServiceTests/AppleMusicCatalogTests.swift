@@ -7,9 +7,9 @@ struct AppleMusicCatalogTests {
 
     // MARK: - Albums
 
-    @Test func `an album carries everything its page shows, with a link the user's account can play`() async throws {
+    @Test func `an album carries everything its page shows`() async throws {
         let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
-            AppleMusicAPI.album(id: "1440857781"): CatalogFixture.page([#"""
+            AppleMusicAPI.albums(ids: ["1440857781"]): CatalogFixture.page([#"""
             {"id":"1440857781","type":"albums","attributes":{
               "name":"Blonde","artistName":"Frank Ocean","genreNames":["R&B/Soul","Music"],
               "releaseDate":"2016-08-20","recordLabel":"Boys Don't Cry","copyright":"℗ 2016 Boys Don't Cry",
@@ -29,18 +29,58 @@ struct AppleMusicCatalogTests {
         #expect(album.recordLabel == "Boys Don't Cry")
         #expect(album.copyright == "℗ 2016 Boys Don't Cry")
         #expect(album.coverUrl?.absoluteString == "https://is1.mzstatic.com/image/300x300bb.jpg")
-        #expect(album.appleMusicUrl?.absoluteString == "https://music.apple.com/pl/album/blonde/1440857781")
+        #expect(album.appleMusicUrl?.absoluteString == "https://music.apple.com/us/album/blonde/1440857781")
         #expect(album.releaseDate == Date(timeIntervalSince1970: 1_471_694_400)) // noon GMT
         #expect(album.tracks?.map(\.title) == ["Nikes"])
     }
 
-    @Test func `without the user's country the link stays as it came`() async throws {
-        let link = "https://music.apple.com/us/album/t/1"
+    @Test func `the link is the one of the user's own country, also when the album has another id there`() async throws {
         let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
-            AppleMusicAPI.album(id: "1"): CatalogFixture.page([#"{"id":"1","attributes":{"name":"T","artistName":"A","url":"\#(link)"}}"#]),
-        ], country: nil))
+            AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1")]),
+            AppleMusicAPI.albums(ids: ["1"], country: "pl"): CatalogFixture.page([CatalogFixture.album("1", country: "pl")]),
+            AppleMusicAPI.albums(ids: ["2"]): CatalogFixture.page([CatalogFixture.album("2")]),
+            AppleMusicAPI.albumEquivalents(id: "2", country: "pl"): CatalogFixture.page([CatalogFixture.album("pl2", country: "pl")]),
+            AppleMusicAPI.albums(ids: ["3"]): CatalogFixture.page([CatalogFixture.album("3")]),
+        ], country: "pl"))
 
-        #expect(try await catalog.album(id: "1")?.appleMusicUrl?.absoluteString == link)
+        #expect(try await catalog.album(id: "1")?.appleMusicUrl?.absoluteString == CatalogFixture.link("1", country: "pl"))
+        #expect(try await catalog.album(id: "2")?.appleMusicUrl?.absoluteString == CatalogFixture.link("pl2", country: "pl"))
+        // Not in the user's country at all.
+        #expect(try await catalog.album(id: "3")?.appleMusicUrl?.absoluteString == CatalogFixture.link("3"))
+    }
+
+    @Test(arguments: [nil, "pl"])
+    func `without the user's country the link stays American`(country: String?) async throws {
+        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(
+            [AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1")])],
+            failing: [AppleMusicAPI.albums(ids: ["1"], country: "pl")], country: country))
+
+        #expect(try await catalog.album(id: "1")?.appleMusicUrl?.absoluteString == CatalogFixture.link("1"))
+    }
+
+    // One request per album made Apple refuse some, and they went missing from Home.
+    @Test func `albums asked for together share a request`() async throws {
+        let dataSource = StubAppleMusicDataSource(fallback: CatalogFixture.page((0..<30).map {
+            CatalogFixture.album("\($0)", tracks: CatalogFixture.tracks(["One"]))
+        }))
+        let catalog = AppleMusicCatalog(dataSource: dataSource, batchWindow: .milliseconds(300))
+
+        let loaded = try await withThrowingTaskGroup(of: AppleMusicAlbumData?.self) { group in
+            for id in 0..<30 { group.addTask { try await catalog.album(id: "\(id)") } }
+            return try await group.reduce(into: Set<String>()) { if let album = $1, album.tracks?.count == 1 { $0.insert(album.id) } }
+        }
+
+        #expect(loaded.count == 30)
+        #expect(await dataSource.requestedURLs.count == 2) // 25 and 5
+    }
+
+    @Test func `a refused request is tried again`() async throws {
+        let pages = [AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1", tracks: CatalogFixture.tracks([]))])]
+        let patient = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(pages, throttled: 2), retryDelays: [.zero, .zero])
+        let impatient = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(pages, throttled: 2), retryDelays: [.zero])
+
+        #expect(try await patient.album(id: "1")?.id == "1")
+        await #expect(throws: AppleMusicThrottledError.self) { try await impatient.album(id: "1") }
     }
 
     // Rated under the id of the user's own country before the app showed the US catalog.
@@ -63,7 +103,7 @@ struct AppleMusicCatalogTests {
 
     @Test func `tracks that fail to load do not lose the album`() async throws {
         let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(
-            [AppleMusicAPI.album(id: "1"): CatalogFixture.page([CatalogFixture.album("1")])],
+            [AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1")])],
             failing: [AppleMusicAPI.albumTracks(albumId: "1")]))
 
         let album = try #require(try await catalog.album(id: "1"))
@@ -72,7 +112,7 @@ struct AppleMusicCatalogTests {
     }
 
     @Test func `a failed request is not a missing album`() async {
-        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(failing: [AppleMusicAPI.album(id: "1")]))
+        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(failing: [AppleMusicAPI.albums(ids: ["1"])]))
 
         await #expect(throws: StubError.self) { try await catalog.album(id: "1") }
     }
@@ -96,32 +136,40 @@ struct AppleMusicCatalogTests {
     }
 
     @Test func `the user's country is looked up once`() async throws {
-        let resource = #"{"id":"1","attributes":{"name":"T","artistName":"A","url":"https://music.apple.com/us/album/t/1"}}"#
-        let dataSource = StubAppleMusicDataSource([AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([resource])])
+        let dataSource = StubAppleMusicDataSource([AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1")])])
         let catalog = AppleMusicCatalog(dataSource: dataSource)
 
-        _ = try await catalog.albums(ids: ["1"])
-        _ = try await catalog.albums(ids: ["1"])
+        _ = try await catalog.album(id: "1")
+        _ = try await catalog.album(id: "1")
 
         #expect(await dataSource.countryCodeCount == 1)
     }
 
     // MARK: - Tracks
 
-    @Test func `track pages are followed until there is no next one`() async throws {
+    @Test func `the tracks that came with the album are followed until there is no next page`() async throws {
         let next = "/v1/catalog/us/albums/1/tracks?offset=300"
         let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
-            AppleMusicAPI.albumTracks(albumId: "1"): CatalogFixture.tracks(["One"], next: next),
+            AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1", tracks: CatalogFixture.tracks(["One"], next: next))]),
             AppleMusicAPI.nextPage(next)!: CatalogFixture.tracks(["Two"]),
         ]))
 
-        #expect(try await catalog.tracks(albumId: "1").map(\.title) == ["One", "Two"])
+        #expect(try await catalog.album(id: "1")?.tracks?.map(\.title) == ["One", "Two"])
     }
 
-    @Test func `a malformed page fails the track fetch`() async {
-        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([AppleMusicAPI.albumTracks(albumId: "1"): "{}"]))
+    @Test func `tracks that came as bare ids are asked for`() async throws {
+        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
+            AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1", tracks: #"{"data":[{"id":"t"}]}"#)]),
+            AppleMusicAPI.albumTracks(albumId: "1"): CatalogFixture.tracks(["One"]),
+        ]))
 
-        await #expect(throws: DecodingError.self) { try await catalog.tracks(albumId: "1") }
+        #expect(try await catalog.album(id: "1")?.tracks?.map(\.title) == ["One"])
+    }
+
+    @Test func `a malformed answer is an error, not a missing album`() async {
+        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([AppleMusicAPI.albums(ids: ["1"]): "{}"]))
+
+        await #expect(throws: DecodingError.self) { try await catalog.album(id: "1") }
     }
 
     // MARK: - Artists
@@ -177,8 +225,8 @@ struct AppleMusicCatalogTests {
 
     @Test func `an album leads to its artist`() async throws {
         let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
-            AppleMusicAPI.album(id: "1"): CatalogFixture.page([CatalogFixture.album("1", artistId: "7")]),
-            AppleMusicAPI.album(id: "2"): CatalogFixture.page([CatalogFixture.album("2")]),
+            AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1", artistId: "7")]),
+            AppleMusicAPI.albums(ids: ["2"]): CatalogFixture.page([CatalogFixture.album("2")]),
             AppleMusicAPI.artist(id: "7"): CatalogFixture.page([CatalogFixture.artist("7")]),
         ]))
 

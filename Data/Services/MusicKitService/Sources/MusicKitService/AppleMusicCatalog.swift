@@ -10,12 +10,27 @@ import Models
 /// The Apple Music catalog as someone in the US sees it. Every album, artist and search in
 /// the app comes from here, so all users share one catalog and one id per album.
 package actor AppleMusicCatalog {
+    /// An album as the US has it, and its link in the user's own country.
+    private struct LinkedAlbum {
+        let resource: AppleMusicAlbumResource
+        let link: String?
+    }
+
     private let dataSource: any AppleMusicDataSource
+    /// How long to wait for more albums to ask for in the same request.
+    private let batchWindow: Duration
+    /// The waits before asking again when Apple refuses because of too many requests.
+    private let retryDelays: [Duration]
     /// The country of the user's account, cached for the actor's lifetime.
     private var cachedCountry: String?
+    private var queuedIds: [String] = []
+    private var batch: Task<[String: LinkedAlbum], any Error>?
 
-    package init(dataSource: any AppleMusicDataSource) {
+    package init(dataSource: any AppleMusicDataSource, batchWindow: Duration = .milliseconds(30),
+                 retryDelays: [Duration] = [.milliseconds(500), .seconds(1), .seconds(2), .seconds(4)]) {
         self.dataSource = dataSource
+        self.batchWindow = batchWindow
+        self.retryDelays = retryDelays
     }
 
     // MARK: - Albums
@@ -23,22 +38,67 @@ package actor AppleMusicCatalog {
     /// The album under `id`, also when `id` is from another country's catalog. It keeps the
     /// id it was asked for: ratings and lists are stored under it.
     package func album(id: String) async throws -> AppleMusicAlbumData? {
-        async let ownTracks = tracks(albumId: id)
-
-        guard let resource = try await resource(albumId: id) else { return nil }
+        guard let album = try await linkedAlbum(id: id) else { return nil }
 
         let loadedTracks: [Track]?
         do {
-            if resource.id == id {
-                loadedTracks = try await ownTracks
-            } else {
-                loadedTracks = try await tracks(albumId: resource.id)
-            }
+            loadedTracks = try await tracks(of: album.resource)
         } catch {
             CrashLogger.log("Failed to fetch tracks for album \(id): \(error)", to: .musicService)
             loadedTracks = nil
         }
-        return await albumData(resource, id: id, tracks: loadedTracks)
+        return albumData(album.resource, id: id, link: album.link, tracks: loadedTracks)
+    }
+
+    private func linkedAlbum(id: String) async throws -> LinkedAlbum? {
+        if let album = try await batched(id) { return album }
+        guard let resource = try await equivalent(ofAlbumId: id) else { return nil }
+        return await linked([resource]).first
+    }
+
+    /// Screens ask for albums one by one, many at a time, and Apple refuses bursts of
+    /// requests: the ones asked for within `batchWindow` share a request.
+    private func batched(_ id: String) async throws -> LinkedAlbum? {
+        queuedIds.append(id)
+        if let batch { return try await batch.value[id] }
+        let started = Task {
+            try await Task.sleep(for: batchWindow)
+            return try await loadQueued()
+        }
+        batch = started
+        return try await started.value[id]
+    }
+
+    private func loadQueued() async throws -> [String: LinkedAlbum] {
+        let ids = queuedIds.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        queuedIds = []
+        batch = nil
+        var albums: [String: LinkedAlbum] = [:]
+        for start in stride(from: 0, to: ids.count, by: AppleMusicAPI.Limit.albumBatch) {
+            let part = Array(ids[start..<min(start + AppleMusicAPI.Limit.albumBatch, ids.count)])
+            for album in await linked(try await albumResources(AppleMusicAPI.albums(ids: part))) {
+                albums[album.resource.id] = album
+            }
+        }
+        return albums
+    }
+
+    /// Adds the link the user's account can play. The US link stays when there is none.
+    private func linked(_ resources: [AppleMusicAlbumResource]) async -> [LinkedAlbum] {
+        guard !resources.isEmpty, let country = await country(), country != AppleMusicAPI.storefront else {
+            return resources.map { LinkedAlbum(resource: $0, link: $0.attributes.url) }
+        }
+        let own = try? await albumResources(AppleMusicAPI.albums(ids: resources.map(\.id), country: country))
+        var albums: [LinkedAlbum] = []
+        for resource in resources {
+            var match = own?.first { $0.id == resource.id }
+            // Some albums have another id in every country.
+            if match == nil, own != nil {
+                match = try? await albumResources(AppleMusicAPI.albumEquivalents(id: resource.id, country: country)).first
+            }
+            albums.append(LinkedAlbum(resource: resource, link: match?.attributes.url ?? resource.attributes.url))
+        }
+        return albums
     }
 
     /// The albums with `ids` from any country, in order, under their US ids. The ones the US
@@ -52,14 +112,9 @@ package actor AppleMusicCatalog {
             var resource = found[id]
             if resource == nil { resource = try await equivalent(ofAlbumId: id) }
             guard let resource, !albums.contains(where: { $0.id == resource.id }) else { continue }
-            albums.append(await albumData(resource))
+            albums.append(albumData(resource))
         }
         return albums
-    }
-
-    private func resource(albumId id: String) async throws -> AppleMusicAlbumResource? {
-        if let album = try await albumResources(AppleMusicAPI.album(id: id)).first { return album }
-        return try await equivalent(ofAlbumId: id)
     }
 
     private func equivalent(ofAlbumId id: String) async throws -> AppleMusicAlbumResource? {
@@ -70,10 +125,15 @@ package actor AppleMusicCatalog {
         try await load(AppleMusicPage<AppleMusicAlbumResource>.self, url)?.data ?? []
     }
 
-    /// An album's tracks, following pagination until the full list is collected.
-    package func tracks(albumId: String) async throws -> [Track] {
+    /// An album's tracks, following pagination until the full list is collected. The album
+    /// brings the first page itself; it is asked for only when it did not.
+    private func tracks(of album: AppleMusicAlbumResource) async throws -> [Track] {
         var tracks: [Track] = []
-        var nextURL: URL? = AppleMusicAPI.albumTracks(albumId: albumId)
+        var nextURL: URL? = AppleMusicAPI.albumTracks(albumId: album.id)
+        if let first = album.relationships?.tracks {
+            tracks = first.tracks
+            nextURL = first.next.flatMap(AppleMusicAPI.nextPage)
+        }
 
         while let url = nextURL {
             guard let page = try await load(AppleMusicTracksPage.self, url) else { break }
@@ -92,13 +152,13 @@ package actor AppleMusicCatalog {
         async let albums = allPages(from: artist.views?.fullAlbums)
         async let singles = allPages(from: artist.views?.singles)
         var latestRelease: AppleMusicAlbumData?
-        if let latest = artist.views?.latestRelease?.data.first { latestRelease = await albumData(latest) }
+        if let latest = artist.views?.latestRelease?.data.first { latestRelease = albumData(latest) }
 
         return try await artistData(artist, albums: albums, singles: singles, latestRelease: latestRelease)
     }
 
     package func artist(albumId: String) async throws -> AppleMusicArtistData? {
-        guard let artistId = try await resource(albumId: albumId)?.relationships?.artists?.data.first?.id else { return nil }
+        guard let artistId = try await linkedAlbum(id: albumId)?.resource.relationships?.artists?.data.first?.id else { return nil }
         return try await artist(id: artistId)
     }
 
@@ -112,7 +172,7 @@ package actor AppleMusicCatalog {
             next = page.next
             pageCount += 1
         }
-        return await albumData(resources)
+        return resources.map { albumData($0) }
     }
 
     // MARK: - Search
@@ -129,7 +189,7 @@ package actor AppleMusicCatalog {
         guard !term.isEmpty,
               let results = try await load(AppleMusicSearchResponse.self, AppleMusicAPI.search(term: term, types: types))?.results
         else { return .empty }
-        let albums = await albumData(results.albums?.data ?? [])
+        let albums = (results.albums?.data ?? []).map { albumData($0) }
         let artists = (results.artists?.data ?? []).map { artistData($0) }
         return MusicSearchResults(albums: albums, artists: artists)
     }
@@ -138,6 +198,17 @@ package actor AppleMusicCatalog {
 
     /// Nil when the catalog does not have it.
     private func load<T: Decodable & Sendable>(_ type: T.Type, _ url: URL) async throws -> T? {
+        for delay in retryDelays {
+            do {
+                return try await loadOnce(type, url)
+            } catch is AppleMusicThrottledError {
+                try await Task.sleep(for: delay)
+            }
+        }
+        return try await loadOnce(type, url)
+    }
+
+    private func loadOnce<T: Decodable & Sendable>(_ type: T.Type, _ url: URL) async throws -> T? {
         do {
             return try JSONDecoder().decode(type, from: try await dataSource.data(for: URLRequest(url: url)))
         } catch is AppleMusicNotFoundError {
@@ -145,13 +216,8 @@ package actor AppleMusicCatalog {
         }
     }
 
-    private func albumData(_ resources: [AppleMusicAlbumResource]) async -> [AppleMusicAlbumData] {
-        var albums: [AppleMusicAlbumData] = []
-        for resource in resources { albums.append(await albumData(resource)) }
-        return albums
-    }
-
-    private func albumData(_ resource: AppleMusicAlbumResource, id: String? = nil, tracks: [Track]? = nil) async -> AppleMusicAlbumData {
+    private func albumData(_ resource: AppleMusicAlbumResource, id: String? = nil, link: String? = nil,
+                           tracks: [Track]? = nil) -> AppleMusicAlbumData {
         let attributes = resource.attributes
         return AppleMusicAlbumData(
             id: id ?? resource.id,
@@ -163,7 +229,7 @@ package actor AppleMusicCatalog {
             tracks: tracks,
             recordLabel: attributes.recordLabel,
             copyright: attributes.copyright,
-            appleMusicUrl: await playable(attributes.url)
+            appleMusicUrl: (link ?? attributes.url).flatMap { URL(string: $0) }
         )
     }
 
@@ -179,13 +245,6 @@ package actor AppleMusicCatalog {
             singles: singles,
             latestRelease: latestRelease
         )
-    }
-
-    /// The link in the user's own country: the Music app plays only what their account can.
-    private func playable(_ link: String?) async -> URL? {
-        guard let link else { return nil }
-        guard let country = await country() else { return URL(string: link) }
-        return URL(string: link.replacing("music.apple.com/\(AppleMusicAPI.storefront)/", with: "music.apple.com/\(country)/"))
     }
 
     private func country() async -> String? {

@@ -19,20 +19,20 @@ nonisolated package enum AppleMusicAPI {
 
     private static let base = URL(string: "https://api.music.apple.com")!
 
-    private static func catalog(_ path: String, _ parameters: [URLQueryItem] = []) -> URL {
-        base.appending(path: "v1/catalog/\(storefront)/\(path)")
-            .appending(queryItems: parameters + [URLQueryItem(name: "l", value: "en-US")])
+    /// Only the US catalog is asked for a language: not every country has English.
+    private static func catalog(_ path: String, _ parameters: [URLQueryItem] = [], country: String = storefront) -> URL {
+        base.appending(path: "v1/catalog/\(country)/\(path)")
+            .appending(queryItems: parameters + (country == storefront ? [URLQueryItem(name: "l", value: "en-US")] : []))
     }
 
-    package static func album(id: String) -> URL { catalog("albums/\(id)") }
-
-    package static func albums(ids: [String]) -> URL {
-        catalog("albums", [URLQueryItem(name: "ids", value: ids.joined(separator: ","))])
+    /// Whole albums, with their tracks.
+    package static func albums(ids: [String], country: String = storefront) -> URL {
+        catalog("albums", [URLQueryItem(name: "ids", value: ids.joined(separator: ","))], country: country)
     }
 
-    /// The storefront's own version of an album known by its id in another country.
-    package static func albumEquivalents(id: String) -> URL {
-        catalog("albums", [URLQueryItem(name: "filter[equivalents]", value: id)])
+    /// The country's own version of an album known by its id in another one.
+    package static func albumEquivalents(id: String, country: String = storefront) -> URL {
+        catalog("albums", [URLQueryItem(name: "filter[equivalents]", value: id)], country: country)
     }
 
     /// `albums/{id}/tracks` relationship endpoint, first page.
@@ -72,6 +72,8 @@ nonisolated package enum AppleMusicAPI {
         /// Maximum the relationship endpoint accepts per page.
         static let trackPage = 300
         static let search = 20
+        /// Albums asked for at once: enough to spare requests, few enough to answer fast.
+        static let albumBatch = 25
         /// Pages of a discography: huge ones must not fan out into unbounded requests.
         static let discographyPages = 4
     }

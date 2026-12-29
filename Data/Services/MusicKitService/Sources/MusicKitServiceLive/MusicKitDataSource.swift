@@ -15,6 +15,8 @@ nonisolated struct MusicKitDataSource: AppleMusicDataSource {
             return try await MusicDataRequest(urlRequest: request).response().data
         } catch let error as MusicDataRequest.Error where error.status == 404 {
             throw AppleMusicNotFoundError()
+        } catch let error as MusicDataRequest.Error where error.status == 429 {
+            throw AppleMusicThrottledError()
         }
     }
 

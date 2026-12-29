@@ -236,7 +236,8 @@ language: `AppleMusicCatalog` reads albums, artists and search from `/v1/catalog
 `MusicDataRequest`. Don't use MusicKit's typed catalog requests (`MusicCatalogSearchRequest`,
 `MusicCatalogResourceRequest`): they read the catalog of the user's own country. Ids from
 other countries (listening history, old ratings) are resolved with `filter[equivalents]`,
-and only the play link points at the user's own country.
+and only the play link points at the user's own country. Albums asked for one by one within
+a few milliseconds share a request, and a request Apple refuses (429) is tried again.
 
 `Graph` builds the one `MusicRepository` (an actor); view models reach it through the use cases they are given.
 
