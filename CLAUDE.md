@@ -231,6 +231,13 @@ MusicKit requires user authorization. The `MusicRepository` handles:
 - Album searches and lookups
 - Catalog data retrieval
 
+Everyone sees the **US catalog in English**, whatever their account's country or the app's
+language: `AppleMusicCatalog` reads albums, artists and search from `/v1/catalog/us` through
+`MusicDataRequest`. Don't use MusicKit's typed catalog requests (`MusicCatalogSearchRequest`,
+`MusicCatalogResourceRequest`): they read the catalog of the user's own country. Ids from
+other countries (listening history, old ratings) are resolved with `filter[equivalents]`,
+and only the play link points at the user's own country.
+
 `Graph` builds the one `MusicRepository` (an actor); view models reach it through the use cases they are given.
 
 ## Firebase Services
