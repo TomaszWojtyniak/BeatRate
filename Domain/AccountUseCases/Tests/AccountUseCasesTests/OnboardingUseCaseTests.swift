@@ -18,11 +18,31 @@ struct OnboardingUseCaseTests {
         AlbumModel(id: id, appleMusicAlbumData: AppleMusicAlbumData(id: id, title: id, artist: "A", coverUrl: nil, releaseDate: nil, genre: nil), firebaseAlbumData: nil)
     }
 
-    @Test func `known albums keep their order and skip what the catalog lacks`() async {
+    private func ids(_ albums: AsyncStream<AlbumModel>) async -> Set<String> {
+        var ids: Set<String> = []
+        for await album in albums { ids.insert(album.id) }
+        return ids
+    }
+
+    @Test func `known albums skip what the catalog lacks`() async {
         home.cachedAlbums = ["b": Self.album("b")]
         home.remoteAlbums = ["a": Self.album("a")]
 
-        #expect(await useCase(known: ["a", "gone", "b"]).knownAlbums().map(\.id) == ["a", "b"])
+        #expect(await ids(useCase(known: ["a", "gone", "b"]).knownAlbums()) == ["a", "b"])
+    }
+
+    @Test func `a known album that never answers does not hold up the others`() async {
+        let known = (0..<10).map(String.init)
+        home.remoteAlbums = Dictionary(uniqueKeysWithValues: known.map { ($0, Self.album($0)) })
+        home.hangingAlbumId = "0"
+        var loaded: Set<String> = []
+
+        for await album in await useCase(known: known).knownAlbums() {
+            loaded.insert(album.id)
+            if loaded.count == 9 { break }
+        }
+
+        #expect(loaded == Set(known.dropFirst()))
     }
 
     @Test func `the history comes from the chosen player`() async throws {

@@ -36,8 +36,9 @@ public final class OnboardingViewModel: ViewModel {
         public var isConnecting = false
         public var failure: Failure?
 
-        /// Until the user's own albums, or the known ones without them, are here.
-        public var isLoadingAlbums = false
+        /// Until the user's own albums are here, or have taken too long.
+        public var isLoadingHistory = false
+        public var isLoadingKnown = false
         /// Listened to lately, newest first.
         public var recent: [AlbumModel] = []
         public var known: [AlbumModel] = []
@@ -52,6 +53,8 @@ public final class OnboardingViewModel: ViewModel {
         public var rateIndex = 0
         public var ratings: [String: Double] = [:]
 
+        /// Nothing to pick from yet.
+        public var isLoadingAlbums: Bool { isLoadingHistory || (isLoadingKnown && recent.isEmpty && known.isEmpty) }
         public var canPickMore: Bool { selected.count < OnboardingViewModel.maxAlbums }
         public func isSelected(_ id: String) -> Bool { selected.contains { $0.id == id } }
         /// The album being rated.
@@ -97,7 +100,10 @@ public final class OnboardingViewModel: ViewModel {
         case connected(hasHistory: Bool)
         case connectFailed(State.Failure)
         case recentLoaded([AlbumModel])
-        case knownLoaded([AlbumModel])
+        /// The history takes too long: go on without it. It still shows if it comes.
+        case historyOverdue
+        case knownLoaded(AlbumModel)
+        case knownFinished
         case results(term: String, [AppleMusicAlbumData])
         case listenersLoaded(AlbumModel)
         case ratingsSaved
@@ -109,6 +115,7 @@ public final class OnboardingViewModel: ViewModel {
     /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored private var patience: Task<Void, Never>?
     @ObservationIgnored private var searching: Task<Void, Never>?
 
     private let getSettings: any GetSettingsUseCaseProtocol
@@ -117,13 +124,14 @@ public final class OnboardingViewModel: ViewModel {
     private let search: any GetSearchUseCaseProtocol
     private let analytics: AnalyticsManager
     private let debounce: Duration
+    private let historyPatience: Duration
     private let requestLogin: () -> Void
     private let makeLogin: (_ onDismiss: @escaping () -> Void) -> LoginPromptViewModel
     private let onFinish: () -> Void
 
     public init(getSettings: any GetSettingsUseCaseProtocol, setSettings: any SetSettingsUseCaseProtocol,
                 onboarding: any OnboardingUseCaseProtocol, search: any GetSearchUseCaseProtocol,
-                analytics: AnalyticsManager, debounce: Duration, requestLogin: @escaping () -> Void,
+                analytics: AnalyticsManager, debounce: Duration, historyPatience: Duration = .seconds(5), requestLogin: @escaping () -> Void,
                 makeLogin: @escaping (_ onDismiss: @escaping () -> Void) -> LoginPromptViewModel,
                 onFinish: @escaping () -> Void) {
         self.getSettings = getSettings
@@ -132,6 +140,7 @@ public final class OnboardingViewModel: ViewModel {
         self.search = search
         self.analytics = analytics
         self.debounce = debounce
+        self.historyPatience = historyPatience
         self.requestLogin = requestLogin
         self.makeLogin = makeLogin
         self.onFinish = onFinish
@@ -148,17 +157,24 @@ public final class OnboardingViewModel: ViewModel {
         case .connected(let hasHistory):
             state.isConnecting = false
             state.step = .albums
-            state.isLoadingAlbums = true
+            state.isLoadingHistory = hasHistory
+            state.isLoadingKnown = true
             loadAlbums(from: hasHistory ? state.player : nil)
         case .connectFailed(let failure):
             state.isConnecting = false
             state.failure = failure
         case .recentLoaded(let albums):
             state.recent = Array(albums.prefix(Self.maxRecents))
-            state.isLoadingAlbums = albums.isEmpty
-        case .knownLoaded(let albums):
-            state.known = albums.filter { known in !state.recent.contains { $0.id == known.id } }
-            state.isLoadingAlbums = false
+            state.known.removeAll { known in state.recent.contains { $0.id == known.id } }
+            state.isLoadingHistory = false
+            patience?.cancel()
+        case .historyOverdue:
+            state.isLoadingHistory = false
+        case .knownLoaded(let album):
+            guard !(state.recent + state.known).contains(where: { $0.id == album.id }) else { return }
+            state.known.append(album)
+        case .knownFinished:
+            state.isLoadingKnown = false
         case .results(let term, let albums):
             // An answer for text the user has typed past is stale (M5).
             guard term == Self.term(state.query) else { return }
@@ -236,6 +252,7 @@ public final class OnboardingViewModel: ViewModel {
             state.step = .player
         case .albums:
             loading?.cancel()
+            patience?.cancel()
             searching?.cancel()
             let player = state.player
             state = State(step: .player, player: player)
@@ -300,20 +317,36 @@ public final class OnboardingViewModel: ViewModel {
 
     // MARK: - Albums
 
-    /// The user's own albums show as soon as they are here; the known ones follow.
+    /// The history and the known albums load side by side, so neither can hold the other up.
     private func loadAlbums(from player: MusicPlayer?) {
         loading?.cancel()
+        patience?.cancel()
+        if player != nil {
+            patience = Task { [historyPatience] in
+                try? await Task.sleep(for: historyPatience)
+                guard !Task.isCancelled else { return }
+                send(message: .historyOverdue)
+            }
+        }
         loading = Task { [onboarding] in
-            async let known = onboarding.knownAlbums()
-            // A history that cannot be read is no reason to stop: the known albums are there.
-            let recent = if let player { (try? await onboarding.recentlyListened(on: player)) ?? [] } else { [AlbumModel]() }
+            async let history: Void = loadHistory(from: player)
+            for await album in await onboarding.knownAlbums() {
+                guard !Task.isCancelled else { return }
+                send(message: .knownLoaded(album))
+            }
             guard !Task.isCancelled else { return }
-            send(message: .recentLoaded(recent))
-            let others = await known
-            guard !Task.isCancelled else { return }
-            send(message: .knownLoaded(others))
+            send(message: .knownFinished)
+            await history
         }
         pending = loading
+    }
+
+    private func loadHistory(from player: MusicPlayer?) async {
+        guard let player else { return }
+        // A history that cannot be read is no reason to stop: the known albums are there.
+        let albums = (try? await onboarding.recentlyListened(on: player)) ?? []
+        guard !Task.isCancelled else { return }
+        send(message: .recentLoaded(albums))
     }
 
     private func toggle(_ id: String, _ state: inout State) {

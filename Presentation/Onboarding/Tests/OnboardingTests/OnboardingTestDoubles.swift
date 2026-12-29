@@ -94,6 +94,8 @@ extension MusicPlayerPickerViewModel {
 @MainActor
 final class StubOnboardingUseCase: OnboardingUseCaseProtocol {
     var recent: Result<[AlbumModel], StubError> = .success([])
+    /// The history never answers, until the caller gives up.
+    var historyHangs = false
     var known: [AlbumModel] = []
     /// What the listeners say, by album.
     var listeners: [String: AlbumModel] = [:]
@@ -103,9 +105,15 @@ final class StubOnboardingUseCase: OnboardingUseCaseProtocol {
 
     func recentlyListened(on player: MusicPlayer) async throws -> [AlbumModel] {
         historyPlayers.append(player)
+        if historyHangs { try await Task.sleep(for: .seconds(60)) }
         return try recent.get()
     }
-    func knownAlbums() async -> [AlbumModel] { known }
+    func knownAlbums() async -> AsyncStream<AlbumModel> {
+        AsyncStream { continuation in
+            known.forEach { continuation.yield($0) }
+            continuation.finish()
+        }
+    }
     func ratedByListeners(albumId: String) async -> AlbumModel? {
         listenerLoads.append(albumId)
         return listeners[albumId]

@@ -16,6 +16,7 @@ struct RateStep: View {
     let album: AlbumModel
     /// The artwork's colour, once known: view-only state, as on the album page.
     @State private var sleeve: Color?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var state: OnboardingViewModel.State { viewModel.state }
     private var data: AppleMusicAlbumData { album.appleMusicAlbumData }
@@ -25,13 +26,15 @@ struct RateStep: View {
     var body: some View {
         AdaptiveSplit {
             ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) { header; controls }
+                VStack(alignment: .leading, spacing: Spacing.lg) { header; card }
                     .padding(Spacing.lg)
             }
+            // Always in reach, however long the title is.
+            .safeAreaBar(edge: .bottom) { buttons.padding(.horizontal, Spacing.lg) }
         } primary: {
             header
         } secondary: {
-            controls
+            VStack(spacing: Spacing.sm) { card; buttons }
         }
         .onSleeve()
         .background { color.ignoresSafeArea() }
@@ -54,6 +57,7 @@ struct RateStep: View {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(data.title)
                     .textStyle(.pageTitle)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .accessibilityAddTraits(.isHeader)
                 Text(data.artist).textStyle(.artist)
             }
@@ -61,14 +65,18 @@ struct RateStep: View {
         }
     }
 
-    private var controls: some View {
-        VStack(spacing: Spacing.sm) {
-            RatingCard(rating: rating, average: album.averageRating, isLoggedIn: true, isLoaded: true, saysSaved: false) {
-                viewModel.send(action: .rate($0))
-            }
+    private var card: some View {
+        RatingCard(rating: rating, average: album.averageRating, isLoggedIn: true, isLoaded: true, saysSaved: false) {
+            viewModel.send(action: .rate($0))
+        }
+    }
+
+    private var buttons: some View {
+        VStack(spacing: Spacing.xs) {
             Button { viewModel.send(action: .next) } label: {
                 Text(state.isLastAlbum ? .onboardingRateDone : .onboardingRateNext)
-                    .textStyle(.headline, color: color)
+                    // The sleeve's colour is lost on the faded capsule of a disabled button.
+                    .textStyle(.headline, color: rating == 0 ? .white : color)
                     .frame(maxWidth: .infinity)
             }
             .mainButton(fill: .white)

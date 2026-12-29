@@ -23,28 +23,33 @@ struct AlbumsStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                header
+                // The title depends on the history, so it waits for it instead of changing.
+                if !state.isLoadingHistory { header }
                 if state.isLoadingAlbums {
                     ProgressView().frame(maxWidth: .infinity)
                 }
                 section(.onboardingAlbumsFound, state.found)
                 section(.onboardingAlbumsRecent, state.recent)
-                section(.onboardingAlbumsKnown, state.known)
+                // Not before the history, which would push them down the page.
+                if !state.isLoadingHistory { section(.onboardingAlbumsKnown, state.known) }
             }
             .scenePadding(.horizontal)
             .padding(.bottom, Spacing.lg)
         }
         .safeAreaBar(edge: .bottom) {
-            Button { viewModel.send(action: .rateAlbums) } label: {
-                Text(.onboardingAlbumsRate(count: state.selected.count))
-                    .textStyle(.headline, color: .white)
-                    .frame(maxWidth: .infinity)
+            if !state.selected.isEmpty {
+                Button { viewModel.send(action: .rateAlbums) } label: {
+                    Text(.onboardingAlbumsRate(count: state.selected.count))
+                        .textStyle(.headline, color: .white)
+                        .frame(maxWidth: .infinity)
+                }
+                .mainButton()
+                .readableContentWidth()
+                .padding(Spacing.lg)
+                .transition(.opacity)
             }
-            .mainButton()
-            .disabled(state.selected.isEmpty)
-            .readableContentWidth()
-            .padding(Spacing.lg)
         }
+        .animation(AppAnimation.quick, value: state.selected.isEmpty)
         .sensoryFeedback(.selection, trigger: state.selected.count)
         .sheet(isPresented: $isSearching) {
             AlbumSearchSheet(viewModel: viewModel) { isSearching = false }
@@ -55,7 +60,7 @@ struct AlbumsStep: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(hasHistory || state.isLoadingAlbums ? .onboardingAlbumsTitle : .onboardingAlbumsTitleKnown)
+            Text(hasHistory ? .onboardingAlbumsTitle : .onboardingAlbumsTitleKnown)
                 .textStyle(.pageTitle)
                 .accessibilityAddTraits(.isHeader)
             Text(.onboardingAlbumsMessage(count: OnboardingViewModel.maxAlbums)).textStyle(.body, color: .secondary)

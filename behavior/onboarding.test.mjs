@@ -70,7 +70,7 @@ test('a new user who puts the account off still sees their ratings', async (t) =
 test('skipping the albums leads home, with the albums waiting to be rated', async (t) => {
   const s = session(t, ...fresh);
   await chooseAppleMusic(s);
-  await s.see('Onboarding', { step: 'albums', isLoadingAlbums: false });
+  await s.see('Onboarding', { step: 'albums', isLoadingHistory: false });
 
   await s.do('SkipAlbums');
   await s.see('AnalyticsConsent');

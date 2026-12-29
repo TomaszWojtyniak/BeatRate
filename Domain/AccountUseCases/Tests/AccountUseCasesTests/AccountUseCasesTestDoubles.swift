@@ -45,9 +45,12 @@ final class StubAccountRepository: AccountRepositoryProtocol {
 final class StubHomeRepository: HomeRepositoryProtocol {
     var cachedAlbums: [String: AlbumModel] = [:]
     var remoteAlbums: [String: AlbumModel] = [:]
+    /// The catalog never answers for this one, until the caller gives up.
+    var hangingAlbumId: String?
 
     func getCachedAlbum(albumId: String) async throws -> AlbumModel? { cachedAlbums[albumId] }
     func fetchAndCacheAlbum(albumId: String) async throws -> AlbumModel {
+        if albumId == hangingAlbumId { try await Task.sleep(for: .seconds(60)) }
         guard let album = remoteAlbums[albumId] else { throw StubError() }
         return album
     }

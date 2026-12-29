@@ -27,6 +27,7 @@ struct PlayerStep: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(.onboardingPlayerMessage).textStyle(.body, color: Color.secondary)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .textCase(nil)
                 .padding(.bottom, Spacing.sm)
             } footer: {

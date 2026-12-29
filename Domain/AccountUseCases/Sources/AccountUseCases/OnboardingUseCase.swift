@@ -12,8 +12,9 @@ import Models
 public protocol OnboardingUseCaseProtocol: Sendable {
     func recentlyListened(on player: MusicPlayer) async throws -> [AlbumModel]
     /// Albums most people know, for a user without a listening history. The ones the
-    /// catalog does not have in this country are left out.
-    func knownAlbums() async -> [AlbumModel]
+    /// catalog does not have in this country are left out. Each comes as soon as it is loaded,
+    /// roughly in the list's order, so one that never answers holds nothing up.
+    func knownAlbums() async -> AsyncStream<AlbumModel>
     /// The album with the listeners' average, or nil if it could not be loaded.
     func ratedByListeners(albumId: String) async -> AlbumModel?
     /// Keeps the ratings on the device until the user signs in.
@@ -41,8 +42,19 @@ public actor OnboardingUseCase: OnboardingUseCaseProtocol {
         try await accountRepository.getRecentlyListenedAlbums(for: player)
     }
 
-    public func knownAlbums() async -> [AlbumModel] {
-        await knownAlbumIds.concurrentCompactMap(maxConcurrent: Self.maxConcurrentAlbumFetches) { await self.album($0) }
+    public func knownAlbums() async -> AsyncStream<AlbumModel> {
+        let (stream, continuation) = AsyncStream.makeStream(of: AlbumModel.self)
+        let ids = knownAlbumIds
+        let loading = Task {
+            _ = await ids.concurrentCompactMap(maxConcurrent: Self.maxConcurrentAlbumFetches) { id -> AlbumModel? in
+                guard !Task.isCancelled, let album = await self.album(id) else { return nil }
+                continuation.yield(album)
+                return album
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in loading.cancel() }
+        return stream
     }
 
     public func ratedByListeners(albumId: String) async -> AlbumModel? {

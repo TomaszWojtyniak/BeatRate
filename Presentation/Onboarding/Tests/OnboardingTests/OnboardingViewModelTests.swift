@@ -27,9 +27,9 @@ struct OnboardingViewModelTests {
                    firebaseAlbumData: average.map { FirebaseAlbumData(artist: "A", avgRating: $0, createdAt: nil, ratingCount: 2, title: id) })
     }
 
-    private func onboarding() -> OnboardingViewModel {
+    private func onboarding(historyPatience: Duration = .seconds(60)) -> OnboardingViewModel {
         OnboardingViewModel(getSettings: settings, setSettings: settings, onboarding: albums, search: search,
-                            analytics: analytics, debounce: .zero, requestLogin: { [logins] in logins.count += 1 },
+                            analytics: analytics, debounce: .zero, historyPatience: historyPatience, requestLogin: { [logins] in logins.count += 1 },
                             makeLogin: { [login, analytics] in
                                 LoginPromptViewModel(reason: .onboarding, getLogin: login, setLogin: login, analytics: analytics,
                                                      crashLogger: CrashLogger(backend: NoCrashBackend()), onDismiss: $0)
@@ -189,6 +189,28 @@ struct OnboardingViewModelTests {
         #expect(viewModel.state.recent.isEmpty)
         #expect(viewModel.state.known.map(\.id) == ["k"])
         #expect(!viewModel.state.isLoadingAlbums)
+    }
+
+    @Test func `a history that takes too long makes way for the known albums, and still shows if it comes`() async {
+        albums.historyHangs = true
+        albums.known = [Self.album("k"), Self.album("r")]
+        let viewModel = onboarding(historyPatience: .milliseconds(1))
+        viewModel.send(action: .start)
+        viewModel.send(action: .choosePlayer(.appleMusic))
+        viewModel.send(message: .connected(hasHistory: true))
+        #expect(viewModel.state.isLoadingHistory)
+        #expect(viewModel.state.isLoadingAlbums)
+
+        for _ in 0..<200 where viewModel.state.isLoadingHistory || viewModel.state.isLoadingKnown {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(!viewModel.state.isLoadingAlbums)
+        #expect(viewModel.state.known.map(\.id) == ["k", "r"])
+
+        viewModel.send(message: .recentLoaded([Self.album("r")]))
+        #expect(viewModel.state.recent.map(\.id) == ["r"])
+        #expect(viewModel.state.known.map(\.id) == ["k"])
+        viewModel.send(action: .back) // lets go of the history
     }
 
     @Test func `only the latest twelve albums are offered`() async {

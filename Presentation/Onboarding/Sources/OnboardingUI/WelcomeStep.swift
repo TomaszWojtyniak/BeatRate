@@ -33,10 +33,10 @@ struct WelcomeStep: View {
         #endif
     }
 
-    /// Fills the room above the text and runs off the page's edge.
+    /// As high as the room above the text, so it runs off the page's side but never under the clock.
     private var mark: some View {
         GeometryReader { proxy in
-            LogomarkView(size: max(proxy.size.width, proxy.size.height))
+            LogomarkView(size: proxy.size.height)
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)
         }
         .accessibilityHidden(true)
