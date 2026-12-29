@@ -53,7 +53,7 @@ package actor AppleMusicCatalog {
     private func linkedAlbum(id: String) async throws -> LinkedAlbum? {
         if let album = try await batched(id) { return album }
         guard let resource = try await equivalent(ofAlbumId: id) else { return nil }
-        return await linked([resource]).first
+        return await linked([resource], own: ownAlbums(ids: [resource.id])).first
     }
 
     /// Screens ask for albums one by one, many at a time, and Apple refuses bursts of
@@ -76,29 +76,43 @@ package actor AppleMusicCatalog {
         var albums: [String: LinkedAlbum] = [:]
         for start in stride(from: 0, to: ids.count, by: AppleMusicAPI.Limit.albumBatch) {
             let part = Array(ids[start..<min(start + AppleMusicAPI.Limit.albumBatch, ids.count)])
-            for album in await linked(try await albumResources(AppleMusicAPI.albums(ids: part))) {
+            for album in try await linkedAlbums(ids: part) {
                 albums[album.resource.id] = album
             }
         }
         return albums
     }
 
+    /// The US albums and the ones of the user's own country, asked for at the same time.
+    private func linkedAlbums(ids: [String]) async throws -> [LinkedAlbum] {
+        async let own = ownAlbums(ids: ids)
+        let resources = try await albumResources(AppleMusicAPI.albums(ids: ids))
+        return await linked(resources, own: own)
+    }
+
+    /// The albums in the user's own country, or nil when that is the US or could not be loaded.
+    private func ownAlbums(ids: [String]) async -> [AppleMusicAlbumResource]? {
+        guard let country = await country(), country != AppleMusicAPI.storefront else { return nil }
+        return try? await albumResources(AppleMusicAPI.albums(ids: ids, country: country))
+    }
+
     /// Adds the link the user's account can play. The US link stays when there is none.
-    private func linked(_ resources: [AppleMusicAlbumResource]) async -> [LinkedAlbum] {
-        guard !resources.isEmpty, let country = await country(), country != AppleMusicAPI.storefront else {
-            return resources.map { LinkedAlbum(resource: $0, link: $0.attributes.url) }
+    private func linked(_ resources: [AppleMusicAlbumResource], own: [AppleMusicAlbumResource]?) async -> [LinkedAlbum] {
+        guard let own else { return resources.map { LinkedAlbum(resource: $0, link: $0.attributes.url) } }
+        var links = Dictionary(own.compactMap { album in album.attributes.url.map { (album.id, $0) } },
+                               uniquingKeysWith: { first, _ in first })
+        // Some albums have another id in every country.
+        let elsewhere = resources.map(\.id).filter { links[$0] == nil }
+        await withTaskGroup(of: (String, String?).self) { group in
+            for id in elsewhere { group.addTask { (id, await self.ownLink(ofAlbumId: id)) } }
+            for await (id, link) in group { links[id] = link }
         }
-        let own = try? await albumResources(AppleMusicAPI.albums(ids: resources.map(\.id), country: country))
-        var albums: [LinkedAlbum] = []
-        for resource in resources {
-            var match = own?.first { $0.id == resource.id }
-            // Some albums have another id in every country.
-            if match == nil, own != nil {
-                match = try? await albumResources(AppleMusicAPI.albumEquivalents(id: resource.id, country: country)).first
-            }
-            albums.append(LinkedAlbum(resource: resource, link: match?.attributes.url ?? resource.attributes.url))
-        }
-        return albums
+        return resources.map { LinkedAlbum(resource: $0, link: links[$0.id] ?? $0.attributes.url) }
+    }
+
+    private func ownLink(ofAlbumId id: String) async -> String? {
+        guard let country = await country() else { return nil }
+        return try? await albumResources(AppleMusicAPI.albumEquivalents(id: id, country: country)).first?.attributes.url
     }
 
     /// The albums with `ids` from any country, in order, under their US ids. The ones the US

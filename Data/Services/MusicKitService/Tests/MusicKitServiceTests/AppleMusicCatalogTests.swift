@@ -74,6 +74,27 @@ struct AppleMusicCatalogTests {
         #expect(await dataSource.requestedURLs.count == 2) // 25 and 5
     }
 
+    @Test func `albums asked for together each get their own country's link`() async throws {
+        let us = (1...3).map { CatalogFixture.album("\($0)", tracks: CatalogFixture.tracks(["One"])) }
+        let catalog = AppleMusicCatalog(dataSource: StubAppleMusicDataSource([
+            AppleMusicAPI.albums(ids: ["1", "2", "3"]): CatalogFixture.page(us),
+            AppleMusicAPI.albums(ids: ["1", "2", "3"], country: "pl"): CatalogFixture.page([CatalogFixture.album("1", country: "pl")]),
+            AppleMusicAPI.albumEquivalents(id: "2", country: "pl"): CatalogFixture.page([CatalogFixture.album("pl2", country: "pl")]),
+            AppleMusicAPI.albumEquivalents(id: "3", country: "pl"): CatalogFixture.page([CatalogFixture.album("pl3", country: "pl")]),
+        ], country: "pl"), batchWindow: .milliseconds(300))
+
+        // Asked for in order, so the batch's request is the one above.
+        let first = Task { try await catalog.album(id: "1") }
+        try await Task.sleep(for: .milliseconds(30))
+        let second = Task { try await catalog.album(id: "2") }
+        try await Task.sleep(for: .milliseconds(30))
+        let third = Task { try await catalog.album(id: "3") }
+
+        #expect(try await first.value?.appleMusicUrl?.absoluteString == CatalogFixture.link("1", country: "pl"))
+        #expect(try await second.value?.appleMusicUrl?.absoluteString == CatalogFixture.link("pl2", country: "pl"))
+        #expect(try await third.value?.appleMusicUrl?.absoluteString == CatalogFixture.link("pl3", country: "pl"))
+    }
+
     @Test func `a refused request is tried again`() async throws {
         let pages = [AppleMusicAPI.albums(ids: ["1"]): CatalogFixture.page([CatalogFixture.album("1", tracks: CatalogFixture.tracks([]))])]
         let patient = AppleMusicCatalog(dataSource: StubAppleMusicDataSource(pages, throttled: 2), retryDelays: [.zero, .zero])

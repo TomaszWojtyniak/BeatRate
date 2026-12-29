@@ -25,13 +25,15 @@ struct RateStep: View {
 
     var body: some View {
         AdaptiveSplit {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) { header; card }
-                    .padding(Spacing.lg)
+            // The button is always in reach, and below the page rather than over it: a large
+            // title would show through a bar.
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.lg) { header; card }
+                        .padding(Spacing.lg)
+                }
+                next.padding(.horizontal, Spacing.lg).padding(.vertical, Spacing.sm)
             }
-            // Always in reach, however long the title is.
-            .safeAreaBar(edge: .bottom) { next.padding(.horizontal, Spacing.lg).padding(.vertical, Spacing.sm) }
-            .scrollEdgeEffectStyle(.hard, for: .bottom) // the title must not show through
         } primary: {
             header
         } secondary: {

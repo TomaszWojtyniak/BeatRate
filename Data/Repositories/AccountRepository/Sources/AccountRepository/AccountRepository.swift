@@ -164,7 +164,8 @@ public actor AccountRepository: AccountRepositoryProtocol {
 
     /// Caps parallel cache-miss fetches (MusicKit + Firebase per album) when
     /// hydrating long rated-album lists.
-    private nonisolated static let maxConcurrentAlbumFetches = 5
+    /// As many as one catalog request takes: albums asked for together share it.
+    private nonisolated static let maxConcurrentAlbumFetches = 25
 
     /// Hydrates a list of album IDs into full `AlbumModel`s
     private func albums(forIds albumIds: [String]) async -> [AlbumModel] {

@@ -260,7 +260,8 @@ public actor HomeRepository: HomeRepositoryProtocol {
 
     /// Caps parallel cache-miss fetches (MusicKit + Firebase per album) when
     /// hydrating a section's album list.
-    private nonisolated static let maxConcurrentAlbumFetches = 5
+    /// As many as one catalog request takes: albums asked for together share it.
+    private nonisolated static let maxConcurrentAlbumFetches = 25
 
     /// Fetches album from MusicKit and Firebase, validates, and caches it.
     ///

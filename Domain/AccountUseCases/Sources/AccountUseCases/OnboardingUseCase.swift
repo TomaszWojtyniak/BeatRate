@@ -22,8 +22,8 @@ public protocol OnboardingUseCaseProtocol: Sendable {
 }
 
 public actor OnboardingUseCase: OnboardingUseCaseProtocol {
-    /// Apple throttles bursts of catalog requests.
-    private nonisolated static let maxConcurrentAlbumFetches = 5
+    /// As many as one catalog request takes: albums asked for together share it.
+    private nonisolated static let maxConcurrentAlbumFetches = 25
 
     private let accountRepository: AccountRepositoryProtocol
     private let homeRepository: HomeRepositoryProtocol

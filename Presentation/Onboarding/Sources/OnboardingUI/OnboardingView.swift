@@ -19,6 +19,9 @@ public struct OnboardingView: View {
 
     private var step: OnboardingViewModel.State.Step { viewModel.state.step }
 
+    /// Ink is lost on the brand blue and on a sleeve's colour.
+    private var barTint: Color { step == .access || step == .rate ? .white : .ink }
+
     public var body: some View {
         NavigationStack {
             page
@@ -32,12 +35,14 @@ public struct OnboardingView: View {
                                 viewModel.send(action: .back)
                             }
                             .disabled(viewModel.state.isConnecting)
+                            .tint(barTint)
                         }
                     }
                     if step == .rate {
                         ToolbarItem(placement: .confirmationAction) {
                             Button(String(localized: .onboardingSkip)) { viewModel.send(action: .skipAlbum) }
                                 .accessibilityLabel(String(localized: .onboardingRateSkip))
+                                .tint(barTint)
                         }
                     }
                     if step == .albums {
