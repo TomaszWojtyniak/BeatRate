@@ -36,7 +36,7 @@
       <p class="lead rise d2">Discover new releases, rate what you listen to on a ten-point scale, and keep every favorite in one place. Then open it straight in Apple Music or Spotify.</p>
       <div class="actions rise d2">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Get it on the App Store</a>
-        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20for%20Android&amp;body=Hi%21%20Let%20me%20know%20when%20BeatRate%20comes%20out%20on%20Android.">Want it on Android?</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20for%20Android&amp;body=Hi%21%20Let%20me%20know%20when%20BeatRate%20comes%20out%20on%20Android.">Want it on Android?</a>
       </div>
       <div class="proof">
         Free · No ads · Guest mode, no account needed
@@ -135,7 +135,7 @@
       <p>BeatRate is on iPhone now. Android? Let us know you want it.</p>
       <div class="actions">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Get it on the App Store</a>
-        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20for%20Android&amp;body=Hi%21%20Let%20me%20know%20when%20BeatRate%20comes%20out%20on%20Android.">Want it on Android?</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20for%20Android&amp;body=Hi%21%20Let%20me%20know%20when%20BeatRate%20comes%20out%20on%20Android.">Want it on Android?</a>
       </div>
     </div>
   </section>
@@ -151,6 +151,19 @@
 </div>
 
 <script>
+  // Counts the first click per visit: how many, and when the last one was. Nothing about the
+  // visitor is sent. The database's rules accept exactly this write at this path.
+  const androidLinks = document.querySelectorAll(".android");
+  const countClick = () => {
+    androidLinks.forEach((link) => link.removeEventListener("click", countClick));
+    fetch("https://beatrate-production-9e5aa-6fcd5.europe-west1.firebasedatabase.app/website_android_clicks.json", {
+      method: "PUT",
+      keepalive: true,
+      body: JSON.stringify({ count: { ".sv": { increment: 1 } }, last: { ".sv": "timestamp" } }),
+    }).catch(() => {}); // the email opens either way
+  };
+  androidLinks.forEach((link) => link.addEventListener("click", countClick));
+
   // Fade sections in as they scroll into view.
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (entry.isIntersecting) { entry.target.classList.add("seen"); observer.unobserve(entry.target); }

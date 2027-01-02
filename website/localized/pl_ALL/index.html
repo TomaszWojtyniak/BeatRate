@@ -36,7 +36,7 @@
       <p class="lead rise d2">Odkrywaj nowe wydania, oceniaj to, czego słuchasz, w skali od 1 do 10 i trzymaj wszystkie ulubione w jednym miejscu. Potem otwórz je od razu w Apple Music albo Spotify.</p>
       <div class="actions rise d2">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
-        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
       <div class="proof">
         Za darmo · Bez reklam · Tryb gościa, bez zakładania konta
@@ -135,7 +135,7 @@
       <p>BeatRate jest już na iPhonie. Android? Daj znać, że go chcesz.</p>
       <div class="actions">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
-        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
     </div>
   </section>
@@ -151,6 +151,19 @@
 </div>
 
 <script>
+  // Counts the first click per visit: how many, and when the last one was. Nothing about the
+  // visitor is sent. The database's rules accept exactly this write at this path.
+  const androidLinks = document.querySelectorAll(".android");
+  const countClick = () => {
+    androidLinks.forEach((link) => link.removeEventListener("click", countClick));
+    fetch("https://beatrate-production-9e5aa-6fcd5.europe-west1.firebasedatabase.app/website_android_clicks.json", {
+      method: "PUT",
+      keepalive: true,
+      body: JSON.stringify({ count: { ".sv": { increment: 1 } }, last: { ".sv": "timestamp" } }),
+    }).catch(() => {}); // the email opens either way
+  };
+  androidLinks.forEach((link) => link.addEventListener("click", countClick));
+
   // Fade sections in as they scroll into view.
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (entry.isIntersecting) { entry.target.classList.add("seen"); observer.unobserve(entry.target); }
