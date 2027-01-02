@@ -3,62 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1c3a78">
+<meta name="theme-color" content="#2337e6">
 <title>BeatRate – Każdy album zasługuje na ocenę</title>
 <meta name="description" content="Odkrywaj nowe albumy, oceniaj to, czego słuchasz, w skali od 1 do 10 i zapisuj swoje ulubione.">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/fonts/mona-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></symbol>
+  <symbol id="mark" viewBox="0 0 100 100"><rect x="14" y="8" width="18" height="84" rx="9" fill="currentColor"/><circle cx="60" cy="64" r="5.5" fill="currentColor"/><circle cx="60" cy="64" r="21" fill="none" stroke="currentColor" stroke-width="14"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
 </svg>
 <div class="page">
-  <div class="orb gold"></div>
-  <div class="orb sky"></div>
-
+  <div class="top">
   <header class="nav wrap">
-    <a class="brand" href="/"><img src="/icon.png" alt=""> BeatRate</a>
+    <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg> BeatRate</a>
     <nav class="nav-links">
       <a href="#features">Funkcje</a>
       <a href="#how">Jak to działa</a>
       <a href="/privacy">Prywatność</a>
-      <a class="btn ghost small" href="#get">Pobierz</a>
+      <a class="btn ghost small" href="https://apps.apple.com/app/id6757964666">Pobierz</a>
     </nav>
   </header>
 
   <section class="hero wrap">
     <div class="hero-copy">
-      <span class="badge rise"><span class="dot"></span>Wkrótce na iPhone’a</span>
-      <h1 class="rise d1">Każdy album zasługuje na <em>ocenę.</em></h1>
+      <span class="badge rise">Już na iPhonie</span>
+      <h1 class="rise d1">Każdy album zasługuje na ocenę.</h1>
       <p class="lead rise d2">Odkrywaj nowe wydania, oceniaj to, czego słuchasz, w skali od 1 do 10 i trzymaj wszystkie ulubione w jednym miejscu. Potem otwórz je od razu w Apple Music albo Spotify.</p>
       <div class="actions rise d2">
-        <a class="btn primary" href="#get">Wkrótce w App Store</a>
-        <button class="btn ghost android">Chcesz wersję na Androida?</button>
+        <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
       <div class="proof">
-        <span class="stars" aria-hidden="true">
-          <svg class="twinkle"><use href="#star"/></svg><svg><use href="#star"/></svg><svg class="twinkle" style="animation-delay:.8s"><use href="#star"/></svg><svg><use href="#star"/></svg><svg class="twinkle" style="animation-delay:1.6s"><use href="#star"/></svg>
-        </span>
         Za darmo · Bez reklam · Tryb gościa, bez zakładania konta
       </div>
     </div>
 
     <div class="stage" aria-hidden="true">
-      <div class="ring inner"></div>
-      <div class="ring outer"></div>
-      <div class="phone float">
+      <div class="phone">
         <div class="screen">
-          <div class="cover art7"></div>
+          <img class="cover" src="/covers/tide-arithmetic.svg" alt="">
           <div>
             <div class="title">Album tygodnia</div>
             <div class="artist">Nowe wydanie</div>
           </div>
           <div class="rating">
-            <div class="rating-row">Twoja ocena <span class="score">8.5<small> / 10</small></span></div>
+            <div class="rating-row">Twoja ocena <span class="score">8,5<small> / 10</small></span></div>
             <div class="bar"><span></span></div>
           </div>
           <div class="play">
@@ -67,20 +61,20 @@
           </div>
         </div>
       </div>
-      <div class="chip one"><svg style="color:var(--gold)"><use href="#star"/></svg>Ocena 9.0</div>
-      <div class="chip two"><svg style="color:#ff7a8a"><use href="#heart"/></svg>Dodano do ulubionych</div>
-      <div class="chip three"><svg viewBox="0 0 24 24" fill="none" stroke="#5aaeff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Otwórz w Spotify</div>
+      <div class="chip one"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg>Ocena 9,0</div>
+      <div class="chip two"><svg><use href="#heart"/></svg>Dodano do ulubionych</div>
+      <div class="chip three"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Otwórz w Spotify</div>
     </div>
   </section>
 
+  </div>
+
   <section class="strip" aria-hidden="true">
-    <div class="wrap eyebrow">Nowe wydania co tydzień</div>
+    <div class="wrap strip-title">Nowe wydania co tydzień</div>
     <div class="marquee">
       <div class="track">
-        <div class="art1"></div><div class="art2"></div><div class="art3"></div><div class="art4"></div>
-        <div class="art5"></div><div class="art6"></div><div class="art7"></div><div class="art8"></div>
-        <div class="art1"></div><div class="art2"></div><div class="art3"></div><div class="art4"></div>
-        <div class="art5"></div><div class="art6"></div><div class="art7"></div><div class="art8"></div>
+        <img src="/covers/two-suns-at-noon.svg" alt=""><img src="/covers/slow-satellites.svg" alt=""><img src="/covers/glasshouse-weather.svg" alt=""><img src="/covers/tiger-folded.svg" alt=""><img src="/covers/tide-arithmetic.svg" alt=""><img src="/covers/block-c-lights-on.svg" alt=""><img src="/covers/two-suns-at-noon.svg" alt=""><img src="/covers/slow-satellites.svg" alt=""><img src="/covers/glasshouse-weather.svg" alt=""><img src="/covers/tiger-folded.svg" alt=""><img src="/covers/tide-arithmetic.svg" alt=""><img src="/covers/block-c-lights-on.svg" alt="">
+        <img src="/covers/two-suns-at-noon.svg" alt=""><img src="/covers/slow-satellites.svg" alt=""><img src="/covers/glasshouse-weather.svg" alt=""><img src="/covers/tiger-folded.svg" alt=""><img src="/covers/tide-arithmetic.svg" alt=""><img src="/covers/block-c-lights-on.svg" alt=""><img src="/covers/two-suns-at-noon.svg" alt=""><img src="/covers/slow-satellites.svg" alt=""><img src="/covers/glasshouse-weather.svg" alt=""><img src="/covers/tiger-folded.svg" alt=""><img src="/covers/tide-arithmetic.svg" alt=""><img src="/covers/block-c-lights-on.svg" alt="">
       </div>
     </div>
   </section>
@@ -92,13 +86,14 @@
     </div>
     <div class="bento">
       <div class="tile big reveal">
-        <div style="display:flex;flex-direction:column;gap:16px">
-          <div class="icon"><svg><use href="#star"/></svg></div>
+        <div>
+          <div class="icon"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg></div>
           <h3>Oceniaj w skali od 1 do 10</h3>
           <p>Wystaw każdemu albumowi ocenę, na jaką zasługuje, i sprawdź, jak oceniają go inni.</p>
         </div>
         <div class="scale" aria-hidden="true">
-          <span style="height:18%;opacity:.25"></span><span style="height:26%;opacity:.3"></span><span style="height:34%;opacity:.35"></span><span style="height:42%;opacity:.4"></span><span style="height:50%;opacity:.5"></span><span style="height:58%;opacity:.6"></span><span style="height:66%;opacity:.7"></span><span style="height:76%;opacity:.85"></span><span class="twinkle" style="height:88%;box-shadow:0 0 24px rgba(230,182,85,.6)"></span><span style="height:100%"></span>
+          <span class="score">8,5</span>
+          <div class="bar"><span></span></div>
         </div>
       </div>
       <div class="tile reveal">
@@ -135,18 +130,18 @@
 
   <section id="get" class="wrap">
     <div class="cta-card reveal">
-      <img class="float" src="/icon.png" alt="Ikona aplikacji BeatRate">
+      <img src="/icon.png" alt="Ikona aplikacji BeatRate">
       <h2>Twój następny ulubiony album już czeka.</h2>
-      <p>BeatRate już wkrótce na iPhone’a. Android? Daj znać, że go chcesz.</p>
+      <p>BeatRate jest już na iPhonie. Android? Daj znać, że go chcesz.</p>
       <div class="actions">
-        <span class="btn primary">Wkrótce w App Store</span>
-        <button class="btn ghost android">Chcesz wersję na Androida?</button>
+        <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
+        <a class="btn ghost android" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
     </div>
   </section>
 
   <footer class="site-footer wrap">
-    <span class="brand"><img src="/icon.png" alt=""> © 2026 BeatRate</span>
+    <span class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark"/></svg> © 2026 BeatRate</span>
     <nav>
       <a href="/privacy">Polityka prywatności</a>
       <a href="/terms">Regulamin</a>
@@ -156,16 +151,18 @@
 </div>
 
 <script>
-  // Anonymous ping: ntfy.sh emails the owner that someone clicked. Nothing about the visitor is sent.
-  const androidButtons = document.querySelectorAll(".android");
-  androidButtons.forEach((button) => button.addEventListener("click", () => {
-    fetch("https://ntfy.sh/beatrate-android-6faf7e74908a", {
-      method: "POST",
-      headers: { Title: "BeatRate: Android interest", Email: "wojtyniaktomek@gmail.com" },
-      body: "Someone clicked \"Want it on Android?\" on beatrateapp.com (PL)",
-    });
-    androidButtons.forEach((b) => { b.textContent = "Dzięki, zapisane!"; b.disabled = true; });
-  }));
+  // Counts the first click per visit: how many, and when the last one was. Nothing about the
+  // visitor is sent. The database's rules accept exactly this write at this path.
+  const androidLinks = document.querySelectorAll(".android");
+  const countClick = () => {
+    androidLinks.forEach((link) => link.removeEventListener("click", countClick));
+    fetch("https://beatrate-production-9e5aa-6fcd5.europe-west1.firebasedatabase.app/website_android_clicks.json", {
+      method: "PUT",
+      keepalive: true,
+      body: JSON.stringify({ count: { ".sv": { increment: 1 } }, last: { ".sv": "timestamp" } }),
+    }).catch(() => {}); // the email opens either way
+  };
+  androidLinks.forEach((link) => link.addEventListener("click", countClick));
 
   // Fade sections in as they scroll into view.
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
