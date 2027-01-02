@@ -45,15 +45,19 @@ test('a new user rates two albums, signs in, and the account has the ratings', a
   await s.see('AnalyticsConsent');
   await s.do('AllowAnalytics');
   await s.see('Home', (state) => {
-    assert.deepEqual(new Map(ratings(state.rated)), new Map([[RECENT, 7], [KNOWN, 9.5]]));
     assert.equal(state.sections[0].albums[0].userRating, 9.5);
   });
+  await s.do('selectTab', { tab: 'account' });
+  await s.see('Account', (state) => {
+    assert.deepEqual(new Map(ratings(state.rated)), new Map([[RECENT, 7], [KNOWN, 9.5]]));
+  });
+  await s.do('selectTab', { tab: 'home' });
   // From the account, not the device: the album page reads it from the database.
   await s.do('OpenAlbum', { id: KNOWN });
   await s.see('AlbumDetails', { savedRating: 9.5, isLoggedIn: true, player: 'appleMusic' });
 });
 
-test('a new user who puts the account off still sees their ratings', async (t) => {
+test('a new user who puts the account off still sees their ratings on the feed', async (t) => {
   const s = session(t, ...fresh);
   await chooseAppleMusic(s);
   await rateBoth(s);
@@ -62,7 +66,7 @@ test('a new user who puts the account off still sees their ratings', async (t) =
   await s.see('AnalyticsConsent');
   await s.do('DenyAnalytics');
   await s.see('Home', (state) => {
-    assert.deepEqual(ratings(state.rated), [[KNOWN, 9.5], [RECENT, 7]]);
+    assert.equal(state.sections[0].albums[0].userRating, 9.5);
     assert.deepEqual(state.unrated, []);
   });
 });
@@ -77,7 +81,6 @@ test('skipping the albums leads home, with the albums waiting to be rated', asyn
   await s.do('DenyAnalytics');
   await s.see('Home', (state) => {
     assert.deepEqual(state.unrated.map((a) => a.id), [RECENT]);
-    assert.deepEqual(state.rated, []);
   });
 });
 

@@ -19,9 +19,9 @@ public protocol AccountRepositoryProtocol: Sendable {
     func getUserRatedAlbums() async throws -> [AlbumModel]
     func getRecentlyListenedAlbums(for player: MusicPlayer) async throws -> [AlbumModel]
     func getAlbumSections(recentlyListenedFor player: MusicPlayer?) async throws -> (rated: [AlbumModel]?, recentlyListened: [AlbumModel]?)
-    /// Home's two personal shelves, at most `limit` albums each. A shelf that could not be
-    /// loaded is nil, so the caller can keep what it already shows.
-    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?)
+    /// What the user listened to lately and has not rated, at most `limit` albums. Nil when it
+    /// could not be loaded, so the caller can keep what it already shows.
+    func getUnratedAlbums(for player: MusicPlayer?, limit: Int) async -> [AlbumModel]?
     func getFavoriteAlbums() async throws -> [AlbumModel]
     func setFavoriteAlbums(albumIds: [String]) async throws
 }
@@ -84,23 +84,15 @@ public actor AccountRepository: AccountRepositoryProtocol {
         return (rated: rated, recentlyListened: try? await recentTask)
     }
 
-    public func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
-        guard let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty else {
-            let guestRatings = userDefaults.guestRatings
-            let rated = guestRatings.prefix(limit).map {
-                AlbumModel(id: $0.album.id, appleMusicAlbumData: $0.album, firebaseAlbumData: nil, userRating: $0.rating)
-            }
-            return (await unrated(for: player, ratedIds: Set(guestRatings.map(\.album.id)), limit: limit), rated)
+    public func getUnratedAlbums(for player: MusicPlayer?, limit: Int) async -> [AlbumModel]? {
+        let ratedIds: Set<String>
+        if let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty {
+            // Without the ratings every album would look unrated.
+            guard let entries = try? await databaseFirebaseService.getUserRatingsSorted(userId: userId) else { return nil }
+            ratedIds = Set(entries.map(\.albumId))
+        } else {
+            ratedIds = Set(userDefaults.guestRatings.map(\.album.id))
         }
-
-        // Without the ratings every album would look unrated, so neither shelf can be shown.
-        guard let entries = try? await databaseFirebaseService.getUserRatingsSorted(userId: userId) else { return (nil, nil) }
-        async let unrated = unrated(for: player, ratedIds: Set(entries.map(\.albumId)), limit: limit)
-        let rated = await ratedAlbums(Array(entries.prefix(limit)))
-        return (await unrated, rated)
-    }
-
-    private func unrated(for player: MusicPlayer?, ratedIds: Set<String>, limit: Int) async -> [AlbumModel]? {
         guard let recents = try? await recentlyListened(for: player, ratings: [:]) else { return nil }
         return Array(recents.filter { !ratedIds.contains($0.id) }.prefix(limit))
     }

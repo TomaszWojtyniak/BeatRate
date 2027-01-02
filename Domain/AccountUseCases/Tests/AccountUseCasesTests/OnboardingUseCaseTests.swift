@@ -67,14 +67,12 @@ struct OnboardingUseCaseTests {
         #expect(userDefaults.guestRatings == ratings)
     }
 
-    @Test func `home shelves hold ten albums`() async {
+    @Test func `the unrated shelf holds ten albums`() async {
         account.recentlyListened = [Self.album("r")]
-        account.rated = [Self.album("x")]
 
-        let shelves = await GetHomeShelvesUseCase(accountRepository: account).fetchShelves(for: .appleMusic)
+        let unrated = await GetHomeShelvesUseCase(accountRepository: account).fetchUnrated(for: .appleMusic)
 
-        #expect(shelves.unrated?.map(\.id) == ["r"])
-        #expect(shelves.rated?.map(\.id) == ["x"])
+        #expect(unrated?.map(\.id) == ["r"])
         #expect(account.shelfLimits == [10])
     }
 

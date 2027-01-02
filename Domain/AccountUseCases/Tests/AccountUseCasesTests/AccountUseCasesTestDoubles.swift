@@ -28,9 +28,9 @@ final class StubAccountRepository: AccountRepositoryProtocol {
     }
 
     private(set) var shelfLimits: [Int] = []
-    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+    func getUnratedAlbums(for player: MusicPlayer?, limit: Int) async -> [AlbumModel]? {
         shelfLimits.append(limit)
-        return (recentlyListened, rated)
+        return recentlyListened
     }
 
     func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
