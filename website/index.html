@@ -3,175 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1c3a78">
-<title>BeatRate – Every album deserves a score</title>
-<meta name="description" content="Discover new albums, rate what you listen to on a ten-point scale, and keep track of your favorites.">
+<meta name="theme-color" content="#0c4252">
+<title>BeatRate – Every album deserves a rating</title>
+<meta name="description" content="BeatRate shows you the albums you've been listening to. Rate them out of ten and keep them in one library. Coming soon to iPhone.">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/fonts/mona-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></symbol>
-  <symbol id="heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
-</svg>
-<div class="page">
-  <div class="orb gold"></div>
-  <div class="orb sky"></div>
-
-  <header class="nav wrap">
-    <a class="brand" href="/"><img src="/icon.png" alt=""> BeatRate</a>
-    <nav class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#how">How it works</a>
-      <a href="/privacy">Privacy</a>
-      <a class="btn ghost small" href="#get">Get the app</a>
-    </nav>
-  </header>
-
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <span class="badge rise"><span class="dot"></span>Coming soon to iPhone</span>
-      <h1 class="rise d1">Every album deserves a <em>score.</em></h1>
-      <p class="lead rise d2">Discover new releases, rate what you listen to on a ten-point scale, and keep every favorite in one place. Then open it straight in Apple Music or Spotify.</p>
-      <div class="actions rise d2">
-        <a class="btn primary" href="#get">Coming soon to the App Store</a>
-        <button class="btn ghost android">Want it on Android?</button>
-      </div>
-      <div class="proof">
-        <span class="stars" aria-hidden="true">
-          <svg class="twinkle"><use href="#star"/></svg><svg><use href="#star"/></svg><svg class="twinkle" style="animation-delay:.8s"><use href="#star"/></svg><svg><use href="#star"/></svg><svg class="twinkle" style="animation-delay:1.6s"><use href="#star"/></svg>
-        </span>
-        Free · No ads · Guest mode, no account needed
-      </div>
-    </div>
-
-    <div class="stage" aria-hidden="true">
-      <div class="ring inner"></div>
-      <div class="ring outer"></div>
-      <div class="phone float">
-        <div class="screen">
-          <div class="cover art7"></div>
-          <div>
-            <div class="title">Album of the week</div>
-            <div class="artist">New release</div>
-          </div>
-          <div class="rating">
-            <div class="rating-row">Your rating <span class="score">8.5<small> / 10</small></span></div>
-            <div class="bar"><span></span></div>
-          </div>
-          <div class="play">
-            <div class="pill">Play</div>
-            <div class="heart"><svg width="20" height="20"><use href="#heart"/></svg></div>
-          </div>
+<div class="hero">
+  <div class="sleeve" aria-hidden="true">
+      <img class="on" data-album="tide-arithmetic" src="/covers/tide-arithmetic.svg" alt="">
+      <img data-album="two-suns-at-noon" src="/covers/two-suns-at-noon.svg" alt="">
+      <img data-album="slow-satellites" src="/covers/slow-satellites.svg" alt="">
+      <img data-album="tiger-folded" src="/covers/tiger-folded.svg" alt="">
+      <img data-album="glasshouse-weather" src="/covers/glasshouse-weather.svg" alt="">
+      <img data-album="block-c-lights-on" src="/covers/block-c-lights-on.svg" alt="">
+  </div>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/" aria-label="BeatRate, home"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="8" width="18" height="84" rx="9" fill="currentColor"/><circle cx="60" cy="64" r="5.5" fill="currentColor"/><circle cx="60" cy="64" r="21" fill="none" stroke="currentColor" stroke-width="14"/></svg>BeatRate</a>
+    </header>
+    <main class="stage">
+      <h1>Every album deserves a rating.</h1>
+      <p class="lead">BeatRate shows you the albums you've been listening to. You rate them out of ten. Coming soon to iPhone.</p>
+      <div class="rating">
+        <p class="title">Tide Arithmetic</p>
+        <p class="artist">Hollow Coasts</p>
+        <div class="scores" aria-hidden="true">
+          <div>Your rating<span class="mine number">8.5</span></div>
+          <div>Listeners<span class="theirs number">7.9</span></div>
         </div>
+        <input id="rating" type="range" min="0" max="10" step="0.5" value="8.5" aria-label="Your rating"
+          data-slide="Slide to rate" data-same="Same as listeners" data-above="% above listeners" data-below="% below listeners"
+          data-saved="Saved to your library" data-removed="Rating removed" data-out-of="% out of 10" data-none="Not rated">
+        <p class="verdict">0.6 above listeners</p>
       </div>
-      <div class="chip one"><svg style="color:var(--gold)"><use href="#star"/></svg>Rated 9.0</div>
-      <div class="chip two"><svg style="color:#ff7a8a"><use href="#heart"/></svg>Added to favorites</div>
-      <div class="chip three"><svg viewBox="0 0 24 24" fill="none" stroke="#5aaeff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Open in Spotify</div>
-    </div>
-  </section>
-
-  <section class="strip" aria-hidden="true">
-    <div class="wrap eyebrow">Fresh releases, every week</div>
-    <div class="marquee">
-      <div class="track">
-        <div class="art1"></div><div class="art2"></div><div class="art3"></div><div class="art4"></div>
-        <div class="art5"></div><div class="art6"></div><div class="art7"></div><div class="art8"></div>
-        <div class="art1"></div><div class="art2"></div><div class="art3"></div><div class="art4"></div>
-        <div class="art5"></div><div class="art6"></div><div class="art7"></div><div class="art8"></div>
+      <div class="picker" role="group" aria-label="Pick an album to rate">
+          <button data-album="tide-arithmetic" title="Tide Arithmetic" aria-label="Tide Arithmetic, Hollow Coasts" aria-pressed="true" data-artist="Hollow Coasts" data-rating="8.5" data-average="7.9"><img src="/covers/tide-arithmetic.svg" alt="" width="800" height="800"></button>
+          <button data-album="two-suns-at-noon" title="Two Suns at Noon" aria-label="Two Suns at Noon, Inês Amarel" aria-pressed="false" data-artist="Inês Amarel" data-rating="9.5" data-average="8.8"><img src="/covers/two-suns-at-noon.svg" alt="" width="800" height="800"></button>
+          <button data-album="slow-satellites" title="Slow Satellites" aria-label="Slow Satellites, Vera Lundgaard" aria-pressed="false" data-artist="Vera Lundgaard" data-rating="0" data-average="7.4"><img src="/covers/slow-satellites.svg" alt="" width="800" height="800"></button>
+          <button data-album="tiger-folded" title="Tiger, Folded" aria-label="Tiger, Folded, Marlowe Finch" aria-pressed="false" data-artist="Marlowe Finch" data-rating="9.0" data-average="8.3"><img src="/covers/tiger-folded.svg" alt="" width="800" height="800"></button>
+          <button data-album="glasshouse-weather" title="Glasshouse Weather" aria-label="Glasshouse Weather, Fernwood Nine" aria-pressed="false" data-artist="Fernwood Nine" data-rating="7.0" data-average="7.6"><img src="/covers/glasshouse-weather.svg" alt="" width="800" height="800"></button>
+          <button data-album="block-c-lights-on" title="Block C, Lights On" aria-label="Block C, Lights On, Ostblok" aria-pressed="false" data-artist="Ostblok" data-rating="0" data-average="8.1"><img src="/covers/block-c-lights-on.svg" alt="" width="800" height="800"></button>
       </div>
-    </div>
-  </section>
-
-  <section id="features" class="section wrap">
-    <div class="section-head reveal">
-      <h2>Everything you need to keep score.</h2>
-      <p>Built for people who listen to whole albums, not just playlists.</p>
-    </div>
-    <div class="bento">
-      <div class="tile big reveal">
-        <div style="display:flex;flex-direction:column;gap:16px">
-          <div class="icon"><svg><use href="#star"/></svg></div>
-          <h3>Rate on a ten-point scale</h3>
-          <p>Give every album the score it deserves and see how the community rates it.</p>
-        </div>
-        <div class="scale" aria-hidden="true">
-          <span style="height:18%;opacity:.25"></span><span style="height:26%;opacity:.3"></span><span style="height:34%;opacity:.35"></span><span style="height:42%;opacity:.4"></span><span style="height:50%;opacity:.5"></span><span style="height:58%;opacity:.6"></span><span style="height:66%;opacity:.7"></span><span style="height:76%;opacity:.85"></span><span class="twinkle" style="height:88%;box-shadow:0 0 24px rgba(230,182,85,.6)"></span><span style="height:100%"></span>
-        </div>
-      </div>
-      <div class="tile reveal">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
-        <h3>Discover</h3>
-        <p>Fresh releases, curated sections, the full Apple Music catalog, and artist pages.</p>
-      </div>
-      <div class="tile reveal">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-        <h3>Listen your way</h3>
-        <p>Open any album straight in Apple Music or Spotify, whichever you use.</p>
-      </div>
-      <div class="tile reveal">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div>
-        <h3>Your library</h3>
-        <p>Everything you've rated and your favorites, synced across your devices.</p>
-      </div>
-      <div class="tile reveal">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></div>
-        <h3>Share your taste</h3>
-        <p>Turn your favorite albums into a card you can post anywhere.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="how" class="section center wrap">
-    <h2 class="reveal">Three steps to your record.</h2>
-    <div class="steps">
-      <div class="step reveal"><b>01</b><h3>Pick your player</h3><p>Choose Apple Music or Spotify. You can switch anytime in Settings.</p></div>
-      <div class="step reveal"><b>02</b><h3>Rate what you hear</h3><p>Finish an album, give it a score, and see where it lands with everyone else.</p></div>
-      <div class="step reveal"><b>03</b><h3>Build your library</h3><p>Your ratings and favorites add up to a record of everything you've heard.</p></div>
-    </div>
-  </section>
-
-  <section id="get" class="wrap">
-    <div class="cta-card reveal">
-      <img class="float" src="/icon.png" alt="BeatRate app icon">
-      <h2>Your next favorite album is waiting.</h2>
-      <p>BeatRate is coming soon to iPhone. Android? Let us know you want it.</p>
-      <div class="actions">
-        <span class="btn primary">Coming soon to the App Store</span>
-        <button class="btn ghost android">Want it on Android?</button>
-      </div>
-    </div>
-  </section>
-
-  <footer class="site-footer wrap">
-    <span class="brand"><img src="/icon.png" alt=""> © 2026 BeatRate</span>
-    <nav>
-      <a href="/privacy">Privacy Policy</a>
-      <a href="/terms">Terms of Use</a>
-      <a href="mailto:wojtyniaktomek@gmail.com">Contact</a>
-    </nav>
-  </footer>
+    </main>
+  </div>
 </div>
 
-<script>
-  // Anonymous ping: ntfy.sh emails the owner that someone clicked. Nothing about the visitor is sent.
-  const androidButtons = document.querySelectorAll(".android");
-  androidButtons.forEach((button) => button.addEventListener("click", () => {
-    fetch("https://ntfy.sh/beatrate-android-6faf7e74908a", {
-      method: "POST",
-      headers: { Title: "BeatRate: Android interest", Email: "wojtyniaktomek@gmail.com" },
-      body: "Someone clicked \"Want it on Android?\" on beatrateapp.com",
-    });
-    androidButtons.forEach((b) => { b.textContent = "Thanks, noted!"; b.disabled = true; });
-  }));
+<section class="section wrap split">
+  <div class="copy">
+    <h2>You played it. Now rate it.</h2>
+    <p class="lead muted">Connect Apple Music or Spotify and your recent albums are waiting on the first screen. New releases and the whole Apple Music catalog are there when you want something else.</p>
+  </div>
+  <div>
+    <ul class="shelf">
+        <li data-album="tide-arithmetic" hidden><button data-album="tide-arithmetic"><img src="/covers/tide-arithmetic.svg" alt="" width="800" height="800"><b>Tide Arithmetic</b><span>Hollow Coasts</span></button></li>
+        <li data-album="two-suns-at-noon" hidden><button data-album="two-suns-at-noon"><img src="/covers/two-suns-at-noon.svg" alt="" width="800" height="800"><b>Two Suns at Noon</b><span>Inês Amarel</span></button></li>
+        <li data-album="slow-satellites"><button data-album="slow-satellites"><img src="/covers/slow-satellites.svg" alt="" width="800" height="800"><b>Slow Satellites</b><span>Vera Lundgaard</span></button></li>
+        <li data-album="tiger-folded" hidden><button data-album="tiger-folded"><img src="/covers/tiger-folded.svg" alt="" width="800" height="800"><b>Tiger, Folded</b><span>Marlowe Finch</span></button></li>
+        <li data-album="glasshouse-weather" hidden><button data-album="glasshouse-weather"><img src="/covers/glasshouse-weather.svg" alt="" width="800" height="800"><b>Glasshouse Weather</b><span>Fernwood Nine</span></button></li>
+        <li data-album="block-c-lights-on"><button data-album="block-c-lights-on"><img src="/covers/block-c-lights-on.svg" alt="" width="800" height="800"><b>Block C, Lights On</b><span>Ostblok</span></button></li>
+    </ul>
+    <p id="all-rated" class="lead muted" hidden>You've rated them all.</p>
+  </div>
+</section>
 
-  // Fade sections in as they scroll into view.
-  const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-    if (entry.isIntersecting) { entry.target.classList.add("seen"); observer.unobserve(entry.target); }
-  }), { threshold: 0.15 });
-  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-</script>
+<section class="section wrap split">
+  <div class="copy">
+    <h2>Every score in one library.</h2>
+    <p class="lead muted">Your ratings are on every device you sign in to, with a count and your average. Open an album to see what other listeners gave it.</p>
+    <p class="small muted">The albums on this page are made up. The ratings you give here aren't saved.</p>
+  </div>
+  <div>
+    <div class="stats">
+      <div><b id="count" class="number">4</b>Rated</div>
+      <div><b id="average" class="number">8.5</b>Average</div>
+    </div>
+    <ul class="rows">
+          <li data-album="two-suns-at-noon"><button data-album="two-suns-at-noon"><img src="/covers/two-suns-at-noon.svg" alt="" width="800" height="800"><span class="name"><b>Two Suns at Noon</b><span>Inês Amarel</span></span><b class="number">9.5</b></button></li>
+          <li data-album="tiger-folded"><button data-album="tiger-folded"><img src="/covers/tiger-folded.svg" alt="" width="800" height="800"><span class="name"><b>Tiger, Folded</b><span>Marlowe Finch</span></span><b class="number">9.0</b></button></li>
+          <li data-album="tide-arithmetic"><button data-album="tide-arithmetic"><img src="/covers/tide-arithmetic.svg" alt="" width="800" height="800"><span class="name"><b>Tide Arithmetic</b><span>Hollow Coasts</span></span><b class="number">8.5</b></button></li>
+          <li data-album="glasshouse-weather"><button data-album="glasshouse-weather"><img src="/covers/glasshouse-weather.svg" alt="" width="800" height="800"><span class="name"><b>Glasshouse Weather</b><span>Fernwood Nine</span></span><b class="number">7.0</b></button></li>
+          <li data-album="slow-satellites" hidden><button data-album="slow-satellites"><img src="/covers/slow-satellites.svg" alt="" width="800" height="800"><span class="name"><b>Slow Satellites</b><span>Vera Lundgaard</span></span><b class="number">0.0</b></button></li>
+          <li data-album="block-c-lights-on" hidden><button data-album="block-c-lights-on"><img src="/covers/block-c-lights-on.svg" alt="" width="800" height="800"><span class="name"><b>Block C, Lights On</b><span>Ostblok</span></span><b class="number">0.0</b></button></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section share">
+  <div class="wrap split">
+    <div class="copy">
+      <h2>Four favorites, one card.</h2>
+      <p class="lead">Pick the albums that say the most about you. BeatRate puts their covers on a card, ready to send or post.</p>
+    </div>
+    <div class="card">
+      <span class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="8" width="18" height="84" rx="9" fill="currentColor"/><circle cx="60" cy="64" r="5.5" fill="currentColor"/><circle cx="60" cy="64" r="21" fill="none" stroke="currentColor" stroke-width="14"/></svg>BeatRate</span>
+      <p class="card-title number">My favorites</p>
+      <ul>
+          <li><img src="/covers/two-suns-at-noon.svg" alt="" width="800" height="800"><b>Two Suns at Noon</b><span>Inês Amarel</span></li>
+          <li><img src="/covers/tiger-folded.svg" alt="" width="800" height="800"><b>Tiger, Folded</b><span>Marlowe Finch</span></li>
+          <li><img src="/covers/tide-arithmetic.svg" alt="" width="800" height="800"><b>Tide Arithmetic</b><span>Hollow Coasts</span></li>
+          <li><img src="/covers/block-c-lights-on.svg" alt="" width="800" height="800"><b>Block C, Lights On</b><span>Ostblok</span></li>
+      </ul>
+      <p class="small">Rate yours at beatrateapp.com</p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap">
+  <div class="facts">
+    <div><h3>Plays in your app</h3><p>Open any album in Apple Music or Spotify. You don't need an Apple Music subscription to rate.</p></div>
+    <div><h3>Free, with no ads</h3><p>Usage analytics stay off until you allow them.</p></div>
+    <div><h3>No account to start</h3><p>Look around as a guest. Sign in with Apple when you want to keep your ratings.</p></div>
+  </div>
+  <div class="end">
+    <h2>Coming soon to the App Store.</h2>
+    <button id="android" class="button" data-thanks="Thanks, noted!" data-failed="Couldn't send. Try again">Want it on Android?</button>
+  </div>
+</section>
+
+<footer class="wrap">
+  <span class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="8" width="18" height="84" rx="9" fill="currentColor"/><circle cx="60" cy="64" r="5.5" fill="currentColor"/><circle cx="60" cy="64" r="21" fill="none" stroke="currentColor" stroke-width="14"/></svg>BeatRate</span>
+  <nav>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/terms">Terms of Use</a>
+    <a href="mailto:wojtyniaktomek@gmail.com">Contact</a>
+  </nav>
+</footer>
+<script src="/app.js"></script>
 </body>
 </html>
