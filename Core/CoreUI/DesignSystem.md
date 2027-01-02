@@ -227,7 +227,8 @@ window, a Mac window. Lay a screen out for the space it gets, never for a device
 - **Running text** is capped with `.readableContentWidth()`.
 - **Fills a portrait iPhone without scrolling** (splash) → `.scrollsWhenTooTall()`.
 - **Bars over scrolling content** fade it out with no hard line: `RootView` sets
-  `.scrollEdgeEffectStyle(.soft, for: .all)` app-wide. Don't give a bar a background, or pin
+  `.scrollEdgeEffectStyle(.soft, for: .all)` app-wide, and `TabsView` hides it at the bottom,
+  where the tab bar's own glass is enough. Don't give a bar a background, or pin
   controls over a scroll view with anything but `.safeAreaBar`, which joins the same fade.
   macOS keeps the window toolbar's own straight edge whatever the style; hiding its background
   drops the blur too, and the title gets lost over the covers.

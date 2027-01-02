@@ -31,6 +31,9 @@ struct TabsView: View {
         #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
         #endif
+        // The tab bar is glass of its own, so the covers under it aren't blurred as well. The
+        // fade under the navigation bar stays (`RootView`): without it the title lies on the covers.
+        .scrollEdgeEffectHidden(true, for: .bottom)
         .environment(\.presenter, Presenter(tabs: tabs))
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tabs.send(action: .sceneBecameActive) }

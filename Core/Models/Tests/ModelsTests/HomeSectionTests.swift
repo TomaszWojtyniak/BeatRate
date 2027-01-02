@@ -29,7 +29,12 @@ struct HomeSectionTests {
         #expect(HomeSection(name: "Nowe", analyticsName: "New", albums: []).analyticsName == "New")
     }
 
-    @Test func `sections with the same title are still distinct`() {
-        #expect(HomeSection(name: "New", albums: []).id != HomeSection(name: "New", albums: []).id)
+    // A new id on every load made Home rebuild its shelves and lose their scroll position.
+    @Test func `a section loaded again keeps its identity whatever its albums`() {
+        let before = HomeSection(name: "New", namePL: "Nowe", albums: [])
+        let after = HomeSection(name: "New", namePL: "Nowe", albums: [.albumPlaceholder])
+
+        #expect(before.id == after.id)
+        #expect(before.id != HomeSection(name: "Popular", albums: []).id)
     }
 }
