@@ -21,7 +21,7 @@ public final class IntrospectionServer {
     }
 
     /// Listener and connections run on the main queue, so callbacks may enter the main actor directly.
-    // ponytail: the handlers hold the server strongly on purpose; it never stops, so it lives as long as the app.
+    /// The handlers hold the server strongly on purpose: it never stops, so it lives as long as the app.
     public func start() {
         listener.newConnectionHandler = { connection in
             MainActor.assumeIsolated { self.accept(connection) }

@@ -114,7 +114,43 @@ final class StubDatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
     func deleteUserData(userId: String) async throws {}
 }
 
+/// Another user rates album `a` just before each of its stats writes, once per entry of
+/// `ratings`; the rest goes to the in-memory tree.
+actor StubRacingDatabase: RealtimeDatabase {
+    private let database: FakeRealtimeDatabase
+    private var ratings: [Double]
+    private let failsReadsAfterStats: Bool
+    private(set) var statsWrites = 0
+
+    init(_ database: FakeRealtimeDatabase, ratings: [Double], failsReadsAfterStats: Bool = false) {
+        self.database = database
+        self.ratings = ratings
+        self.failsReadsAfterStats = failsReadsAfterStats
+    }
+
+    func read(_ path: String) async throws -> DatabaseValue {
+        if failsReadsAfterStats, statsWrites > 0 { throw FakeDatabaseError(path: path) }
+        return try await database.read(path)
+    }
+
+    func write(_ value: DatabaseValue, to path: String) async throws {
+        try await database.write(value, to: path)
+    }
+
+    func update(_ path: String, with values: [String: DatabaseValue]) async throws {
+        if path == "albums/a" {
+            statsWrites += 1
+            if let rating = ratings.popLast() {
+                try await database.write(DatabaseValue(rating), to: "album_ratings/a/other\(statsWrites)")
+            }
+        }
+        try await database.update(path, with: values)
+    }
+
+    nonisolated func serverTimestamp() -> DatabaseValue { database.serverTimestamp() }
+}
+
 @MainActor
-func makeDatabaseService(_ database: FakeRealtimeDatabase, now: Date = Date(timeIntervalSince1970: 1_000)) -> DatabaseFirebaseService {
+func makeDatabaseService(_ database: any RealtimeDatabase, now: Date = Date(timeIntervalSince1970: 1_000)) -> DatabaseFirebaseService {
     DatabaseFirebaseService(crashLogger: .shared, database: database, now: { now })
 }

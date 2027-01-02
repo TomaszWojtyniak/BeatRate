@@ -60,7 +60,7 @@ public final class AlbumDetailsViewModel: ViewModel {
     }
 
     public internal(set) var state: State
-    /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
+    /// The latest effect, so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
     /// The save in flight. Saves run one after another, so their results come back in order.
     @ObservationIgnored var saving: Task<Void, Never>?

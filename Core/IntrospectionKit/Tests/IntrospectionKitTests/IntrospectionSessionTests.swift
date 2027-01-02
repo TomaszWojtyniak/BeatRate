@@ -87,3 +87,19 @@ final class Container: IntrospectionProviding {
     #expect(root.leaf.count == 3)
     #expect(session.handle(#"{"cmd":"do","action":"Fly"}"#) == #"{"error":"unknown action \"Fly\"; available: Bump, Set {value}, goBack, close"}"#)
 }
+
+/// A state holding numbers JSON cannot write.
+final class NonFinite: IntrospectionProviding {
+    var introspectionNode: any IntrospectionNode { Node() }
+
+    struct Node: IntrospectionNode {
+        let name = "NonFinite"
+        var state: any Encodable { ["down": -Double.infinity, "none": .nan, "ok": 1, "up": .infinity] }
+        var actions: [IntrospectionAction] { [] }
+    }
+}
+
+@Test func `non-finite number does not hide the rest of the state`() {
+    let session = IntrospectionSession(root: NonFinite())
+    #expect(session.handle("ls").contains(#"{"down":"-Infinity","none":"NaN","ok":1,"up":"Infinity"}"#))
+}

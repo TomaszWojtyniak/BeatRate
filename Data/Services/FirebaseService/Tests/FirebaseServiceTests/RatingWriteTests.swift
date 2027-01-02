@@ -89,4 +89,43 @@ struct RatingWriteTests {
             try await makeDatabaseService(database).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
         }
     }
+
+    // Both read the ratings, both write a total: the slower one used to erase the other's rating from it.
+    @Test func `rating that lands during the recompute still counts`() async throws {
+        let database = FakeRealtimeDatabase()
+        let racing = StubRacingDatabase(database, ratings: [4])
+
+        let stats = try await makeDatabaseService(racing).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
+
+        #expect(stats == (avgRating: 6, ratingCount: 2))
+        #expect(await database.value("albums/a/avgRating").raw as? Double == 6)
+        #expect(await database.value("albums/a/ratingCount").raw as? Int == 2)
+    }
+
+    @Test func `album that is rated all the time does not hold up a save`() async throws {
+        let racing = StubRacingDatabase(FakeRealtimeDatabase(), ratings: Array(repeating: 8, count: 50))
+
+        _ = try await makeDatabaseService(racing).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
+
+        #expect(await racing.statsWrites == 4)
+    }
+
+    @Test func `failed check after the stats are saved keeps the rating`() async throws {
+        let database = FakeRealtimeDatabase()
+        let racing = StubRacingDatabase(database, ratings: [], failsReadsAfterStats: true)
+
+        let stats = try await makeDatabaseService(racing).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
+
+        #expect(stats == (avgRating: 8, ratingCount: 1))
+        #expect(await database.value("albums/a/ratingCount").raw as? Int == 1)
+    }
+
+    @Test func `average and count go out in one update`() async throws {
+        let database = FakeRealtimeDatabase()
+
+        _ = try await makeDatabaseService(database).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
+
+        let stats = await database.updates.filter { $0.path == "albums/a" }
+        #expect(stats.map(\.keys) == [["avgRating", "ratingCount"]])
+    }
 }
