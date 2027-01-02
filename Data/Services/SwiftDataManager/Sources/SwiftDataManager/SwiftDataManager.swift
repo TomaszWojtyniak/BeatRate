@@ -39,6 +39,11 @@ public protocol SwiftDataManagerProtocol: Sendable {
     func getRecentAlbums() async throws -> [AppleMusicAlbumData]
     func saveRecentAlbum(_ album: AppleMusicAlbumData) async throws
     func clearRecentAlbums() async throws
+
+    // Listening history methods
+    /// The history cached for `player` and `userId` less than a day ago, else nil.
+    func getCachedHistory(player: MusicPlayer, userId: String?) async throws -> [AppleMusicAlbumData]?
+    func cacheHistory(_ albums: [AppleMusicAlbumData], player: MusicPlayer, userId: String?) async throws
 }
 
 /// The one Keychain call logout needs, so tests don't touch the real Keychain.
@@ -81,8 +86,8 @@ public final class SwiftDataManager: SwiftDataManagerProtocol {
 
     /// A manager over a throwaway in-memory store that never touches the
     /// Keychain — for previews and for other modules' tests.
-    public static func inMemory() -> SwiftDataManager {
-        SwiftDataManager(container: inMemoryContainer(), appleUserIDStore: NoAppleUserIDStore())
+    public static func inMemory(now: @escaping @Sendable () -> Date = Date.init) -> SwiftDataManager {
+        SwiftDataManager(container: inMemoryContainer(), appleUserIDStore: NoAppleUserIDStore(), now: now)
     }
 
     /// A throwaway in-memory store with the app's schema, for hosts that build their own manager.
@@ -90,7 +95,7 @@ public final class SwiftDataManager: SwiftDataManagerProtocol {
         try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
-    static let schema = Schema([CachedAlbum.self, CachedSection.self, User.self, RecentAlbum.self])
+    static let schema = Schema([CachedAlbum.self, CachedSection.self, User.self, RecentAlbum.self, CachedHistory.self])
 
     /// A store that will not open — corrupted, or written by a schema this build
     /// no longer understands — is discarded and rebuilt rather than crashing on
@@ -149,6 +154,7 @@ public final class SwiftDataManager: SwiftDataManagerProtocol {
         try context.delete(model: CachedAlbum.self)
         try context.delete(model: CachedSection.self)
         try context.delete(model: RecentAlbum.self)
+        try context.delete(model: CachedHistory.self)
         try context.save()
     }
     
@@ -470,6 +476,20 @@ public final class SwiftDataManager: SwiftDataManagerProtocol {
         try context.delete(model: RecentAlbum.self)
         try context.save()
     }
+
+    // MARK: - Listening history
+
+    public func getCachedHistory(player: MusicPlayer, userId: String?) async throws -> [AppleMusicAlbumData]? {
+        guard let history = try context.fetch(FetchDescriptor<CachedHistory>()).first,
+              history.player == player.rawValue, history.userId == userId,
+              history.loadedAt > now().addingTimeInterval(-86400) else { return nil }
+        return history.albums
+    }
+
+    public func cacheHistory(_ albums: [AppleMusicAlbumData], player: MusicPlayer, userId: String?) async throws {
+        let data = try JSONEncoder().encode(albums)
+        try context.delete(model: CachedHistory.self)
+        context.insert(CachedHistory(player: player.rawValue, userId: userId, loadedAt: now(), albumsData: data))
+        try context.save()
+    }
 }
-
-

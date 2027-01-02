@@ -18,7 +18,7 @@ import SwiftUI
 /// push, they send `open`. Adapted from ReflexArchitecture_iOS @ befa64a (M8).
 struct StackView: View {
     let navigator: StackNavigator
-    @State private var firstSeen = FirstSeen()
+    @State private var appeared = Appeared()
     @Namespace private var namespace
     @State private var taps: CoverTaps?
     @State private var zoom: CoverZoom<Route>?
@@ -27,25 +27,22 @@ struct StackView: View {
         NavigationStack(path: Binding(
             get: {
                 let path = navigator.state.path
-                firstSeen.at = path.reduce(into: [:]) { seen, route in seen[route] = firstSeen.at[route] ?? .now }
+                appeared.routes.formIntersection(path)
                 return path
             },
             set: { newPath in
                 // SwiftUI writes back the stack it displays when a transition ends. When Core has
                 // moved on meanwhile (an agent pushing faster than the animations), that write is
-                // stale. A person can only pop screens that finished coming in, so a pop that would
-                // remove a screen SwiftUI learned about less than 0.5 s ago is ignored.
-                // ponytail: time-based; a navigation delegate reporting only interactive pops would be exact.
-                let removed = navigator.state.path.dropFirst(newPath.count)
-                let settled = removed.allSatisfy { route in
-                    firstSeen.at[route].map { Date.now.timeIntervalSince($0) > 0.5 } ?? false
-                }
-                if settled { navigator.send(action: .popTo(depth: newPath.count)) }
+                // stale. A person always pops from the screen in front of them, so a write is
+                // theirs only if the top screen has appeared.
+                guard let top = navigator.state.path.last, appeared.routes.contains(top) else { return }
+                navigator.send(action: .popTo(depth: newPath.count))
             }
         )) {
             screen(navigator.state.root)
                 .navigationDestination(for: Route.self) { route in
                     screen(route)
+                        .onAppear { appeared.routes.insert(route) }
                         .zoomed(from: zoom?.source(of: route, in: navigator.state.path), in: taps)
                 }
         }
@@ -85,9 +82,9 @@ private extension SectionGridViewModel.State.Title {
     }
 }
 
-/// When SwiftUI first read each route from the binding. A plain class on purpose:
-/// it is written during view updates and must never trigger one.
-private final class FirstSeen {
-    var at: [Route: Date] = [:]
+/// The pushed screens that have come on screen. A plain class on purpose: it is written
+/// during view updates and must never trigger one.
+private final class Appeared {
+    var routes: Set<Route> = []
 }
 #endif

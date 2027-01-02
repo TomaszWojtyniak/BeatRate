@@ -70,6 +70,18 @@ struct UserDataWriteTests {
         #expect(await database.value("albums/b/ratingCount").raw as? Int == 0)
     }
 
+    // Until the stats followed in later writes, an app that died in between left the deleted user's rating in them.
+    @Test func `deletion and the new stats go out in one update`() async throws {
+        let database = FakeRealtimeDatabase(DatabaseValue([
+            "users": ["u": ["user_ratings": ["a": 8.0]]],
+            "album_ratings": ["a": ["u": 8.0, "other": 6.0]],
+        ]))
+
+        try await makeDatabaseService(database).deleteUserData(userId: "u")
+
+        #expect(await database.updates.map(\.keys) == [["users/u", "album_ratings/a/u", "albums/a/avgRating", "albums/a/ratingCount"]])
+    }
+
     // A stale average is a data-quality issue, not a reason to abort account deletion.
     @Test func `failed recompute does not stop account deletion`() async throws {
         let database = FakeRealtimeDatabase(

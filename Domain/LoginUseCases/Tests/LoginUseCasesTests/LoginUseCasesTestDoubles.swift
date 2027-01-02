@@ -97,6 +97,8 @@ final class StubSwiftDataManager: SwiftDataManagerProtocol {
     func clearCache() async throws {}
     func clearAllCacheForLogout() async throws {}
     func isCacheValid() async -> Bool { false }
+    func getCachedHistory(player: MusicPlayer, userId: String?) async throws -> [AppleMusicAlbumData]? { nil }
+    func cacheHistory(_ albums: [AppleMusicAlbumData], player: MusicPlayer, userId: String?) async throws {}
     func getCurrentUser() async throws -> User? { nil }
     func observeLoginState() -> AsyncStream<Bool> { AsyncStream { $0.finish() } }
     func getRecentAlbums() async throws -> [AppleMusicAlbumData] { [] }

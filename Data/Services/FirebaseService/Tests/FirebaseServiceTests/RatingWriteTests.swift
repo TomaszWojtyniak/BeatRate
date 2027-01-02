@@ -22,13 +22,13 @@ struct RatingWriteTests {
         #expect(await database.value("albums/a/ratingCount").raw as? Int == 1)
     }
 
-    // Writing the two nodes separately could half-succeed and orphan an aggregate entry.
-    @Test func `both sides of a rating go out in one update`() async throws {
+    // Separate writes could half-succeed: an orphaned aggregate entry, or an average without the rating.
+    @Test func `both sides of a rating and the album's stats go out in one update`() async throws {
         let database = FakeRealtimeDatabase()
 
         _ = try await makeDatabaseService(database).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
 
-        #expect(await database.updates.first?.keys == ["users/u/user_ratings/a", "album_ratings/a/u"])
+        #expect(await database.updates.map(\.keys) == [["users/u/user_ratings/a", "album_ratings/a/u", "albums/a/avgRating", "albums/a/ratingCount"]])
     }
 
     @Test func `existing album keeps its details when rated again`() async throws {
@@ -82,12 +82,13 @@ struct RatingWriteTests {
         #expect(await database.value("albums/a/ratingCount").raw as? Int == 0)
     }
 
-    @Test func `failed stats write fails the rating`() async {
+    @Test func `failed stats write fails the rating and saves none of it`() async {
         let database = FakeRealtimeDatabase(failingWrites: ["albums/a/ratingCount"])
 
         await #expect(throws: FakeDatabaseError.self) {
             try await makeDatabaseService(database).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
         }
+        #expect(await database.value("album_ratings/a/u").raw == nil)
     }
 
     // Both read the ratings, both write a total: the slower one used to erase the other's rating from it.
@@ -118,14 +119,5 @@ struct RatingWriteTests {
 
         #expect(stats == (avgRating: 8, ratingCount: 1))
         #expect(await database.value("albums/a/ratingCount").raw as? Int == 1)
-    }
-
-    @Test func `average and count go out in one update`() async throws {
-        let database = FakeRealtimeDatabase()
-
-        _ = try await makeDatabaseService(database).saveUserRating(userId: "u", albumId: "a", rating: 8, albumMetadata: nil)
-
-        let stats = await database.updates.filter { $0.path == "albums/a" }
-        #expect(stats.map(\.keys) == [["avgRating", "ratingCount"]])
     }
 }

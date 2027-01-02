@@ -138,7 +138,7 @@ actor StubRacingDatabase: RealtimeDatabase {
     }
 
     func update(_ path: String, with values: [String: DatabaseValue]) async throws {
-        if path == "albums/a" {
+        if values.keys.contains("/albums/a/avgRating") {
             statsWrites += 1
             if let rating = ratings.popLast() {
                 try await database.write(DatabaseValue(rating), to: "album_ratings/a/other\(statsWrites)")

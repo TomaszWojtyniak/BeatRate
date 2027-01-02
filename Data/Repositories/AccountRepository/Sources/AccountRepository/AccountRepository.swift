@@ -34,23 +34,15 @@ public actor AccountRepository: AccountRepositoryProtocol {
     private let musicRepository: MusicRepositoryProtocol
     private let databaseFirebaseService: DatabaseFirebaseServiceProtocol
     private let swiftDataManager: SwiftDataManagerProtocol
-    private let now: @Sendable () -> Date
-
-    /// The listening history Home shows, and whose it is.
-    // ponytail: in memory, so each launch loads it once; store it if that one request matters.
-    private var history: (player: MusicPlayer, userId: String?, loadedAt: Date, albums: [AlbumModel])?
-    private nonisolated static let historyValidity: TimeInterval = 86400
 
     public init(homeRepository: HomeRepositoryProtocol,
                 musicRepository: MusicRepositoryProtocol,
                 databaseFirebaseService: DatabaseFirebaseServiceProtocol,
-                swiftDataManager: SwiftDataManagerProtocol,
-                now: @escaping @Sendable () -> Date = Date.init) {
+                swiftDataManager: SwiftDataManagerProtocol) {
         self.homeRepository = homeRepository
         self.musicRepository = musicRepository
         self.databaseFirebaseService = databaseFirebaseService
         self.swiftDataManager = swiftDataManager
-        self.now = now
     }
 
     public func getUserRatedAlbums() async throws -> [AlbumModel] {
@@ -101,12 +93,15 @@ public actor AccountRepository: AccountRepositoryProtocol {
     private func loadHistory(for player: MusicPlayer?, refresh: Bool) async throws -> [AlbumModel] {
         guard let player else { return [] }
         let userId = try await getCurrentUserId()
-        if !refresh, let history, history.player == player, history.userId == userId,
-           now().timeIntervalSince(history.loadedAt) < Self.historyValidity {
-            return history.albums
+        if !refresh, let cached = try? await swiftDataManager.getCachedHistory(player: player, userId: userId) {
+            return await cached.map { AlbumModel(id: $0.id, appleMusicAlbumData: $0, firebaseAlbumData: nil) }
         }
         let albums = try await recentlyListened(for: player, ratings: [:])
-        history = (player, userId, now(), albums)
+        do {
+            try await swiftDataManager.cacheHistory(albums.map(\.appleMusicAlbumData), player: player, userId: userId)
+        } catch {
+            Logger.accountRepository.error("Failed to cache the listening history: \(error)")   // loads again next time
+        }
         return albums
     }
 
