@@ -69,6 +69,7 @@ final class StubHomeRepository: HomeRepositoryProtocol {
     func getCachedAlbum(albumId: String) async throws -> AlbumModel? { cachedAlbum }
     func fetchAndCacheAlbum(albumId: String) async throws -> AlbumModel { try fetchedAlbum.get() }
     func getFirebaseAlbumData(albumId: String) async throws -> FirebaseAlbumData? { try firebaseAlbum.get() }
+    func ratedAlbumIds() async -> Set<String>? { [] }
     func invalidateUserCache() async { invalidateCount += 1 }
 }
 

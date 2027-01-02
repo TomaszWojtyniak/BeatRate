@@ -20,8 +20,6 @@ public final class HomeViewModel: ViewModel {
         public var phase = Phase.idle
         /// Listened to lately and not rated yet: the first shelf.
         public var unrated: [AlbumModel] = []
-        /// The user's latest ratings; a guest's are the ones from the onboarding.
-        public var rated: [AlbumModel] = []
         public var sections: [HomeSection] = []
         public var isRefreshing = false
     }
@@ -39,7 +37,7 @@ public final class HomeViewModel: ViewModel {
         case focused
         case loaded([HomeSection])
         case loadFailed
-        case shelvesLoaded(unrated: [AlbumModel]?, rated: [AlbumModel]?)
+        case unratedLoaded([AlbumModel]?)
     }
 
     public internal(set) var state = State()
@@ -90,10 +88,9 @@ public final class HomeViewModel: ViewModel {
             // user can still read. An empty answer that succeeded is `.empty`, not an outage.
             state.phase = state.sections.isEmpty ? .failed : .ready
             state.isRefreshing = false
-        case .shelvesLoaded(let unrated, let rated):
+        case .unratedLoaded(let unrated):
             // Nil is a failed read: what is on screen stays.
             state.unrated = unrated ?? state.unrated
-            state.rated = rated ?? state.rated
         case .viewAction(.retry):
             analytics.log(.retryTap(screen: .home))
             state.phase = .loading
@@ -107,11 +104,11 @@ public final class HomeViewModel: ViewModel {
                 } catch {
                     Logger.home.error("Failed to clear cache: \(error)")   // reloads anyway
                 }
-                fetch()
+                fetch(refresh: true)
             }
         case .viewAction(.openAlbum(let id)):
             let shelves = state.sections.map { ($0.analyticsName, $0.albums) }
-                + [("Listened, not rated", state.unrated), ("Your ratings", state.rated)]
+                + [("Listened, not rated", state.unrated)]
             guard let (name, albums) = shelves.first(where: { $0.1.contains { $0.id == id } }),
                   let album = albums.first(where: { $0.id == id }) else { return }
             analytics.log(.albumTap(source: .homeSection, albumId: id, section: name))
@@ -122,7 +119,8 @@ public final class HomeViewModel: ViewModel {
         }
     }
 
-    private func fetch() {
+    /// - Parameter refresh: Pulled by the user: the listening history is loaded anew too.
+    private func fetch(refresh: Bool = false) {
         pending = Task { [getHome, getShelves, players, crashLogger] in
             do {
                 send(message: .loaded(try await getHome.fetchHomeSections()))
@@ -131,8 +129,7 @@ public final class HomeViewModel: ViewModel {
                 crashLogger.reportToCrashlytics(error: error)
                 send(message: .loadFailed)
             }
-            let shelves = await getShelves.fetchShelves(for: players.current)
-            send(message: .shelvesLoaded(unrated: shelves.unrated, rated: shelves.rated))
+            send(message: .unratedLoaded(await getShelves.fetchUnrated(for: players.current, refresh: refresh)))
         }
     }
 }

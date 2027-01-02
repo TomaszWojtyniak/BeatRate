@@ -7,8 +7,9 @@ import AccountRepository
 import Models
 
 public protocol GetHomeShelvesUseCaseProtocol: Sendable {
-    /// What the user listened to and has not rated, and what they rated last. Nil: not loaded.
-    func fetchShelves(for player: MusicPlayer?) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?)
+    /// What the user listened to and has not rated. Nil: not loaded. The listening history is
+    /// cached; `refresh` loads it anew.
+    func fetchUnrated(for player: MusicPlayer?, refresh: Bool) async -> [AlbumModel]?
 }
 
 public actor GetHomeShelvesUseCase: GetHomeShelvesUseCaseProtocol {
@@ -21,7 +22,7 @@ public actor GetHomeShelvesUseCase: GetHomeShelvesUseCaseProtocol {
         self.accountRepository = accountRepository
     }
 
-    public func fetchShelves(for player: MusicPlayer?) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
-        await accountRepository.getHomeShelves(for: player, limit: Self.limit)
+    public func fetchUnrated(for player: MusicPlayer?, refresh: Bool) async -> [AlbumModel]? {
+        await accountRepository.getUnratedAlbums(for: player, limit: Self.limit, refresh: refresh)
     }
 }

@@ -1,4 +1,3 @@
-import CoreApp
 import Foundation
 import Models
 import SwiftDataManager
@@ -11,11 +10,12 @@ struct AccountRepositoryTests {
     private let music = StubMusicRepository()
     private let database = StubDatabaseFirebaseService()
     private let cache = SwiftDataManager.inMemory()
-    private let userDefaults = UserDefaultsManager(defaults: UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "AccountRepositoryTests.\(UUID())").path)!)
+    private let clock = StubClock()
 
     private var repository: AccountRepository {
-        AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache,
-                          userDefaults: userDefaults)
+        let clock = clock
+        return AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache,
+                                 now: { clock.now() })
     }
 
     private func signIn() async throws {
@@ -143,50 +143,62 @@ struct AccountRepositoryTests {
         #expect(sections.recentlyListened?.map(\.userRating) == [nil])
     }
 
-    // MARK: - Home shelves
+    // MARK: - Listened, not rated
 
-    @Test func `home shows a signed-in user what they have not rated and what they rated last`() async throws {
-        try await signIn()
-        database.sortedRatings = [("b", 9), ("a", 6), ("old", 5)]
-        home.cachedAlbums = ["a": Fixture.album("a"), "b": Fixture.album("b"), "old": Fixture.album("old")]
+    @Test func `home gets what the user listened to and has not rated, up to the limit`() async {
+        home.ratedIds = ["b", "old"]
         music.recentlyPlayed = .success(["old", "c", "d", "e"].map(Fixture.appleMusic))
 
-        let shelves = await repository.getHomeShelves(for: .spotify, limit: 2)
-
-        #expect(shelves.unrated?.map(\.id) == ["c", "d"])
-        #expect(shelves.rated?.map(\.id) == ["b", "a"])
-        #expect(shelves.rated?.map(\.userRating) == [9, 6])
+        #expect(await repository.getUnratedAlbums(for: .spotify, limit: 2, refresh: false)?.map(\.id) == ["c", "d"])
     }
 
-    @Test func `home shows a guest the ratings waiting on the device`() async {
-        userDefaults.guestRatings = [GuestRating(album: Fixture.appleMusic("a"), rating: 8)]
+    @Test func `coming back to home does not load the history again, and a rated album leaves it`() async {
         music.recentlyPlayed = .success(["a", "b"].map(Fixture.appleMusic))
+        let repository = repository
+        _ = await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)
+        home.ratedIds = ["a"]
 
-        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
+        #expect(await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)?.map(\.id) == ["b"])
+        #expect(music.requestedPlayers == [.appleMusic])
+    }
 
-        #expect(shelves.unrated?.map(\.id) == ["b"])
-        #expect(shelves.rated?.map(\.userRating) == [8])
+    @Test func `a refresh, another player, another user and the next day load the history again`() async throws {
+        music.recentlyPlayed = .success([Fixture.appleMusic("a")])
+        let repository = repository
+        _ = await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)
+
+        _ = await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: true)
+        #expect(music.requestedPlayers.count == 2)
+        _ = await repository.getUnratedAlbums(for: .spotify, limit: 10, refresh: false)
+        #expect(music.requestedPlayers.count == 3)
+        try await signIn()
+        _ = await repository.getUnratedAlbums(for: .spotify, limit: 10, refresh: false)
+        #expect(music.requestedPlayers.count == 4)
+        clock.advance(by: 86400)
+        _ = await repository.getUnratedAlbums(for: .spotify, limit: 10, refresh: false)
+        #expect(music.requestedPlayers.count == 5)
     }
 
     // Without the ratings every album would look unrated.
-    @Test func `unreachable ratings leave both home shelves unknown`() async throws {
-        try await signIn()
-        database.failsToReadRatings = true
+    @Test func `unknown ratings leave the unrated albums unknown`() async {
+        home.ratedIds = nil
         music.recentlyPlayed = .success([Fixture.appleMusic("a")])
 
-        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
-
-        #expect(shelves.unrated == nil)
-        #expect(shelves.rated == nil)
+        #expect(await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false) == nil)
     }
 
-    @Test func `an unreadable history leaves only its shelf unknown`() async {
+    @Test func `an unreadable history is unknown, and asked for again next time`() async {
         music.recentlyPlayed = .failure(StubError())
+        let repository = repository
+        #expect(await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false) == nil)
+        music.recentlyPlayed = .success([Fixture.appleMusic("a")])
 
-        let shelves = await repository.getHomeShelves(for: .appleMusic, limit: 10)
+        #expect(await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)?.map(\.id) == ["a"])
+    }
 
-        #expect(shelves.unrated == nil)
-        #expect(shelves.rated?.isEmpty == true)
+    @Test func `without a player there is no history`() async {
+        #expect(await repository.getUnratedAlbums(for: nil, limit: 10, refresh: false)?.isEmpty == true)
+        #expect(music.requestedPlayers.isEmpty)
     }
 
     // MARK: - Favorites

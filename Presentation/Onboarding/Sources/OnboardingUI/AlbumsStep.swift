@@ -49,6 +49,8 @@ struct AlbumsStep: View {
                 .transition(.opacity)
             }
         }
+        // `RootView` softens the top only; here the covers pass under the button's bar too.
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .animation(AppAnimation.quick, value: state.selected.isEmpty)
         .sensoryFeedback(.selection, trigger: state.selected.count)
         .sheet(isPresented: $isSearching) {

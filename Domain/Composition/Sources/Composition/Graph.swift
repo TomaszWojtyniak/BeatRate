@@ -71,8 +71,7 @@ public final class Graph {
         let login = LoginRepository(authFirebaseService: auth, databaseFirebaseService: database)
         let search = SearchRepository(swiftDataManager: swiftData)
         let account = AccountRepository(homeRepository: home, musicRepository: music,
-                                        databaseFirebaseService: database, swiftDataManager: swiftData,
-                                        userDefaults: userDefaults)
+                                        databaseFirebaseService: database, swiftDataManager: swiftData)
 
         let getLogin = GetLoginUseCase(loginRepository: login)
         let setLogin = SetLoginUseCase(loginRepository: login, swiftDataManager: swiftData)

@@ -28,9 +28,9 @@ final class StubAccountRepository: AccountRepositoryProtocol {
     }
 
     private(set) var shelfLimits: [Int] = []
-    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+    func getUnratedAlbums(for player: MusicPlayer?, limit: Int, refresh: Bool) async -> [AlbumModel]? {
         shelfLimits.append(limit)
-        return (recentlyListened, rated)
+        return recentlyListened
     }
 
     func getFavoriteAlbums() async throws -> [AlbumModel] { favorites }
@@ -58,5 +58,6 @@ final class StubHomeRepository: HomeRepositoryProtocol {
     func getUserRating(albumId: String) async throws -> Double? { nil }
     func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {}
     func getFirebaseAlbumData(albumId: String) async throws -> FirebaseAlbumData? { nil }
+    func ratedAlbumIds() async -> Set<String>? { [] }
     func invalidateUserCache() async {}
 }

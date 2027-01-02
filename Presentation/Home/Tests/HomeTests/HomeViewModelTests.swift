@@ -92,34 +92,39 @@ struct HomeViewModelTests {
         #expect(!viewModel.state.isRefreshing)
     }
 
-    @Test func `the user's own shelves load for their player and open their albums`() async {
+    @Test func `the unrated shelf loads for the user's player and opens its albums`() async {
         let unrated = AlbumModel(id: "u", appleMusicAlbumData: .albumPlaceholder, firebaseAlbumData: nil)
-        let rated = AlbumModel(id: "r", appleMusicAlbumData: .albumPlaceholder, firebaseAlbumData: nil, userRating: 8)
-        shelves.shelves = ([unrated], [rated])
+        shelves.unrated = [unrated]
         players.set(.spotify, for: "u1")
 
         let viewModel = await loaded()
         #expect(viewModel.state.unrated == [unrated])
-        #expect(viewModel.state.rated == [rated])
         #expect(shelves.players == [.spotify])
 
-        for id in ["u", "r"] {
-            viewModel.send(action: .openAlbum(id: id))
-            await viewModel.settled()
-        }
-        #expect(openedAlbums.map(\.id) == ["u", "r"])
+        viewModel.send(action: .openAlbum(id: "u"))
+        await viewModel.settled()
+        #expect(openedAlbums.map(\.id) == ["u"])
     }
 
-    @Test func `shelves that fail to load keep what is on screen`() async {
-        shelves.shelves = ([Self.album], [Self.album])
+    @Test func `only pull to refresh asks for the listening history anew`() async {
         let viewModel = await loaded()
-        shelves.shelves = (nil, nil)
+        viewModel.focused()
+        await viewModel.settled()
+        viewModel.send(action: .refresh)
+        await viewModel.settled()
+
+        #expect(shelves.refreshes == [false, false, true])
+    }
+
+    @Test func `an unrated shelf that fails to load keeps what is on screen`() async {
+        shelves.unrated = [Self.album]
+        let viewModel = await loaded()
+        shelves.unrated = nil
 
         viewModel.focused()
         await viewModel.settled()
 
         #expect(viewModel.state.unrated == [Self.album])
-        #expect(viewModel.state.rated == [Self.album])
     }
 
     @Test func `a failed first load shows the failure`() async {

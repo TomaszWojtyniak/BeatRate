@@ -49,7 +49,6 @@ public struct HomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.xl) {
                     shelf(.homeUnrated, albums: state.unrated)
-                    shelf(.homeRated, albums: state.rated)
                     ForEach(state.sections) { section in
                         HomeSectionView(
                             name: section.sectionName,

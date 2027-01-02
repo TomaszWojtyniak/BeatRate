@@ -63,12 +63,14 @@ final class StubHomeUseCases: GetHomeUseCaseProtocol, SetHomeUseCaseProtocol {
 
 @MainActor
 final class StubHomeShelvesUseCase: GetHomeShelvesUseCaseProtocol {
-    var shelves: (unrated: [AlbumModel]?, rated: [AlbumModel]?) = ([], [])
+    var unrated: [AlbumModel]? = []
     private(set) var players: [MusicPlayer?] = []
+    private(set) var refreshes: [Bool] = []
 
-    func fetchShelves(for player: MusicPlayer?) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
+    func fetchUnrated(for player: MusicPlayer?, refresh: Bool) async -> [AlbumModel]? {
         players.append(player)
-        return shelves
+        refreshes.append(refresh)
+        return unrated
     }
 }
 

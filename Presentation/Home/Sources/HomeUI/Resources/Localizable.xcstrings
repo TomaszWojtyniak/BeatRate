@@ -153,23 +153,6 @@
         }
       }
     },
-    "home.rated" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your ratings"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoje oceny"
-          }
-        }
-      }
-    },
     "home.unrated" : {
       "extractionState" : "manual",
       "localizations" : {

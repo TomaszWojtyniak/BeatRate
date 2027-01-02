@@ -25,6 +25,9 @@ public protocol HomeRepositoryProtocol: Sendable {
     func getCachedAlbum(albumId: String) async throws -> AlbumModel?
     func fetchAndCacheAlbum(albumId: String) async throws -> AlbumModel
     func getFirebaseAlbumData(albumId: String) async throws -> FirebaseAlbumData?
+    /// The albums the user has rated, as of the last `fetchHomeSections`, with no read of its
+    /// own; a guest's are on the device. Nil while a signed-in user's are not known.
+    func ratedAlbumIds() async -> Set<String>?
     func invalidateUserCache() async
 }
 
@@ -36,6 +39,8 @@ public actor HomeRepository: HomeRepositoryProtocol {
     private let userDefaults: UserDefaultsManager
 
     private var homeSections: [HomeSection] = []
+    /// From the last ratings read, with the user they belong to.
+    private var lastRated: (userId: String, albumIds: Set<String>)?
 
     // Performance optimization: Cache user ID to avoid repeated MainActor hops
     private var cachedUserId: String?
@@ -117,8 +122,17 @@ public actor HomeRepository: HomeRepositoryProtocol {
         return try await databaseFirebaseService.fetchAlbumData(albumId: albumId)
     }
 
+    public func ratedAlbumIds() async -> Set<String>? {
+        guard let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty else {
+            return Set(guestRatings.keys)
+        }
+        guard let lastRated, lastRated.userId == userId else { return nil }
+        return lastRated.albumIds
+    }
+
     /// Invalidate cached user ID (call on logout)
     public func invalidateUserCache() async {
+        lastRated = nil
         cachedUserId = nil
         userIdCacheTime = nil
     }
@@ -178,6 +192,7 @@ public actor HomeRepository: HomeRepositoryProtocol {
         guard let ratings = try? await databaseFirebaseService.getAllUserRatings(userId: userId) else {
             return sections
         }
+        lastRated = (userId, Set(ratings.keys))
 
         // Persist so subsequent and offline loads agree with Firebase.
         try? await swiftDataManager.cacheUserRatings(ratings)

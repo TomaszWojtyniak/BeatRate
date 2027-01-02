@@ -62,6 +62,9 @@ private struct AlbumContent: View {
     var body: some View {
         let layout = layout
         page(layout)
+            // The room the page gets, never its content: wrapped text rounds up to a pixel, and
+            // the columns follow the measured width, so measuring the content would never settle.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .onSleeve()
             .background { color.ignoresSafeArea() }
             .animation(AppAnimation.smooth, value: sleeve)

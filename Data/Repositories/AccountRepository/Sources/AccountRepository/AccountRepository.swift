@@ -19,9 +19,11 @@ public protocol AccountRepositoryProtocol: Sendable {
     func getUserRatedAlbums() async throws -> [AlbumModel]
     func getRecentlyListenedAlbums(for player: MusicPlayer) async throws -> [AlbumModel]
     func getAlbumSections(recentlyListenedFor player: MusicPlayer?) async throws -> (rated: [AlbumModel]?, recentlyListened: [AlbumModel]?)
-    /// Home's two personal shelves, at most `limit` albums each. A shelf that could not be
-    /// loaded is nil, so the caller can keep what it already shows.
-    func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?)
+    /// What the user listened to lately and has not rated, at most `limit` albums. The listening
+    /// history is kept for a day, like Home's sections, unless `refresh` asks for it anew; an
+    /// album rated meanwhile is gone at once. Nil when it could not be loaded, so the caller can
+    /// keep what it already shows.
+    func getUnratedAlbums(for player: MusicPlayer?, limit: Int, refresh: Bool) async -> [AlbumModel]?
     func getFavoriteAlbums() async throws -> [AlbumModel]
     func setFavoriteAlbums(albumIds: [String]) async throws
 }
@@ -32,18 +34,23 @@ public actor AccountRepository: AccountRepositoryProtocol {
     private let musicRepository: MusicRepositoryProtocol
     private let databaseFirebaseService: DatabaseFirebaseServiceProtocol
     private let swiftDataManager: SwiftDataManagerProtocol
-    private let userDefaults: UserDefaultsManager
+    private let now: @Sendable () -> Date
+
+    /// The listening history Home shows, and whose it is.
+    // ponytail: in memory, so each launch loads it once; store it if that one request matters.
+    private var history: (player: MusicPlayer, userId: String?, loadedAt: Date, albums: [AlbumModel])?
+    private nonisolated static let historyValidity: TimeInterval = 86400
 
     public init(homeRepository: HomeRepositoryProtocol,
                 musicRepository: MusicRepositoryProtocol,
                 databaseFirebaseService: DatabaseFirebaseServiceProtocol,
                 swiftDataManager: SwiftDataManagerProtocol,
-                userDefaults: UserDefaultsManager) {
+                now: @escaping @Sendable () -> Date = Date.init) {
         self.homeRepository = homeRepository
         self.musicRepository = musicRepository
         self.databaseFirebaseService = databaseFirebaseService
         self.swiftDataManager = swiftDataManager
-        self.userDefaults = userDefaults
+        self.now = now
     }
 
     public func getUserRatedAlbums() async throws -> [AlbumModel] {
@@ -84,25 +91,23 @@ public actor AccountRepository: AccountRepositoryProtocol {
         return (rated: rated, recentlyListened: try? await recentTask)
     }
 
-    public func getHomeShelves(for player: MusicPlayer?, limit: Int) async -> (unrated: [AlbumModel]?, rated: [AlbumModel]?) {
-        guard let userId = (try? await getCurrentUserId()) ?? nil, !userId.isEmpty else {
-            let guestRatings = userDefaults.guestRatings
-            let rated = guestRatings.prefix(limit).map {
-                AlbumModel(id: $0.album.id, appleMusicAlbumData: $0.album, firebaseAlbumData: nil, userRating: $0.rating)
-            }
-            return (await unrated(for: player, ratedIds: Set(guestRatings.map(\.album.id)), limit: limit), rated)
-        }
-
-        // Without the ratings every album would look unrated, so neither shelf can be shown.
-        guard let entries = try? await databaseFirebaseService.getUserRatingsSorted(userId: userId) else { return (nil, nil) }
-        async let unrated = unrated(for: player, ratedIds: Set(entries.map(\.albumId)), limit: limit)
-        let rated = await ratedAlbums(Array(entries.prefix(limit)))
-        return (await unrated, rated)
+    public func getUnratedAlbums(for player: MusicPlayer?, limit: Int, refresh: Bool) async -> [AlbumModel]? {
+        // Without the ratings every album would look unrated.
+        guard let history = try? await loadHistory(for: player, refresh: refresh),
+              let ratedIds = await homeRepository.ratedAlbumIds() else { return nil }
+        return Array(history.filter { !ratedIds.contains($0.id) }.prefix(limit))
     }
 
-    private func unrated(for player: MusicPlayer?, ratedIds: Set<String>, limit: Int) async -> [AlbumModel]? {
-        guard let recents = try? await recentlyListened(for: player, ratings: [:]) else { return nil }
-        return Array(recents.filter { !ratedIds.contains($0.id) }.prefix(limit))
+    private func loadHistory(for player: MusicPlayer?, refresh: Bool) async throws -> [AlbumModel] {
+        guard let player else { return [] }
+        let userId = try await getCurrentUserId()
+        if !refresh, let history, history.player == player, history.userId == userId,
+           now().timeIntervalSince(history.loadedAt) < Self.historyValidity {
+            return history.albums
+        }
+        let albums = try await recentlyListened(for: player, ratings: [:])
+        history = (player, userId, now(), albums)
+        return albums
     }
 
     /// Albums for `entries`, in order, each carrying the user's own rating — the

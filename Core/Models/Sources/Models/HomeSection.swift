@@ -8,7 +8,9 @@
 import Foundation
 
 public struct HomeSection: Identifiable, Hashable, Sendable, Encodable {
-    public let id = UUID()
+    /// The name, so a section keeps its identity when Home loads it again: with a new id on
+    /// every load SwiftUI rebuilds each shelf, scrolled back to its start.
+    public var id: String { name }
     /// Base title: English for Firebase sections, already localized for the
     /// sections the app builds itself (Account, Artist).
     public let name: String
