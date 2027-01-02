@@ -36,7 +36,7 @@
       <p class="lead rise d2">Odkrywaj nowe wydania, oceniaj to, czego słuchasz, w skali od 1 do 10 i trzymaj wszystkie ulubione w jednym miejscu. Potem otwórz je od razu w Apple Music albo Spotify.</p>
       <div class="actions rise d2">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
-        <button class="btn ghost android">Chcesz wersję na Androida?</button>
+        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
       <div class="proof">
         Za darmo · Bez reklam · Tryb gościa, bez zakładania konta
@@ -135,7 +135,7 @@
       <p>BeatRate jest już na iPhonie. Android? Daj znać, że go chcesz.</p>
       <div class="actions">
         <a class="btn primary" href="https://apps.apple.com/app/id6757964666">Pobierz z App Store</a>
-        <button class="btn ghost android">Chcesz wersję na Androida?</button>
+        <a class="btn ghost" href="mailto:wojtyniaktomek@gmail.com?subject=BeatRate%20na%20Androida&amp;body=Cze%C5%9B%C4%87%21%20Dajcie%20zna%C4%87%2C%20kiedy%20BeatRate%20wyjdzie%20na%20Androida.">Chcesz wersję na Androida?</a>
       </div>
     </div>
   </section>
@@ -151,17 +151,6 @@
 </div>
 
 <script>
-  // Anonymous ping: ntfy.sh emails the owner that someone clicked. Nothing about the visitor is sent.
-  const androidButtons = document.querySelectorAll(".android");
-  androidButtons.forEach((button) => button.addEventListener("click", () => {
-    fetch("https://ntfy.sh/beatrate-android-6faf7e74908a", {
-      method: "POST",
-      headers: { Title: "BeatRate: Android interest", Email: "wojtyniaktomek@gmail.com" },
-      body: "Someone clicked \"Want it on Android?\" on beatrateapp.com (PL)",
-    });
-    androidButtons.forEach((b) => { b.textContent = "Dzięki, zapisane!"; b.disabled = true; });
-  }));
-
   // Fade sections in as they scroll into view.
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (entry.isIntersecting) { entry.target.classList.add("seen"); observer.unobserve(entry.target); }
