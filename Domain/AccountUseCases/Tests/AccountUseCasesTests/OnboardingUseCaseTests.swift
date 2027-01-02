@@ -70,7 +70,7 @@ struct OnboardingUseCaseTests {
     @Test func `the unrated shelf holds ten albums`() async {
         account.recentlyListened = [Self.album("r")]
 
-        let unrated = await GetHomeShelvesUseCase(accountRepository: account).fetchUnrated(for: .appleMusic)
+        let unrated = await GetHomeShelvesUseCase(accountRepository: account).fetchUnrated(for: .appleMusic, refresh: false)
 
         #expect(unrated?.map(\.id) == ["r"])
         #expect(account.shelfLimits == [10])

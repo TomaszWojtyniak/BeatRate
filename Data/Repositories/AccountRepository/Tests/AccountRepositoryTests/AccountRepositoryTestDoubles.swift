@@ -4,6 +4,7 @@ import HomeRepository
 import Models
 import MusicRepository
 import SpotifyService
+import Synchronization
 
 struct StubError: Error {}
 
@@ -27,6 +28,8 @@ final class StubHomeRepository: HomeRepositoryProtocol {
     func getUserRating(albumId: String) async throws -> Double? { nil }
     func saveAlbumRating(albumId: String, rating: Double, albumMetadata: (artist: String, title: String)?) async throws {}
     func getFirebaseAlbumData(albumId: String) async throws -> FirebaseAlbumData? { nil }
+    var ratedIds: Set<String>? = []
+    func ratedAlbumIds() async -> Set<String>? { ratedIds }
     func invalidateUserCache() async {}
 }
 
@@ -85,6 +88,17 @@ final class StubDatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
     func getUserProfile(userId: String) async throws -> FirebaseUserProfile? { nil }
     func saveUserProfile(userId: String, profile: FirebaseUserProfile) async throws {}
     func deleteUserData(userId: String) async throws {}
+}
+
+/// A clock the test moves by hand.
+final class StubClock: Sendable {
+    private let current = Mutex(Date(timeIntervalSince1970: 1_000_000))
+
+    func now() -> Date { current.withLock { $0 } }
+
+    func advance(by seconds: TimeInterval) {
+        current.withLock { $0 = $0.addingTimeInterval(seconds) }
+    }
 }
 
 enum Fixture {

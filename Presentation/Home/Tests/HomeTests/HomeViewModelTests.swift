@@ -106,6 +106,16 @@ struct HomeViewModelTests {
         #expect(openedAlbums.map(\.id) == ["u"])
     }
 
+    @Test func `only pull to refresh asks for the listening history anew`() async {
+        let viewModel = await loaded()
+        viewModel.focused()
+        await viewModel.settled()
+        viewModel.send(action: .refresh)
+        await viewModel.settled()
+
+        #expect(shelves.refreshes == [false, false, true])
+    }
+
     @Test func `an unrated shelf that fails to load keeps what is on screen`() async {
         shelves.unrated = [Self.album]
         let viewModel = await loaded()

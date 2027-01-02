@@ -106,6 +106,35 @@ struct HomeSectionsTests {
         #expect(try await repository.fetchHomeSections().first?.albums.first?.userRating == nil)
     }
 
+    @Test func `the rated albums are those of the last feed, for the user who loaded it`() async throws {
+        try await cache.setUserLoggedIn(userId: "u")
+        database.userRatings = ["a": 8]
+        #expect(await repository.ratedAlbumIds() == nil)
+
+        _ = try await repository.fetchHomeSections()
+        #expect(await repository.ratedAlbumIds() == ["a"])
+
+        await repository.invalidateUserCache()
+        #expect(await repository.ratedAlbumIds() == nil)
+    }
+
+    @Test func `a feed that cannot read the ratings keeps the rated albums it knew`() async throws {
+        try await cache.setUserLoggedIn(userId: "u")
+        database.userRatings = ["a": 8]
+        _ = try await repository.fetchHomeSections()
+        database.failsToReadAllRatings = true
+
+        _ = try await repository.fetchHomeSections()
+
+        #expect(await repository.ratedAlbumIds() == ["a"])
+    }
+
+    @Test func `a guest's rated albums are on the device`() async {
+        userDefaults.guestRatings = [GuestRating(album: Fixture.appleMusic("a"), rating: 7)]
+
+        #expect(await repository.ratedAlbumIds() == ["a"])
+    }
+
     @Test func `signed in user sees their ratings and the cache learns them`() async throws {
         try await cache.setUserLoggedIn(userId: "u")
         database.sections = [Fixture.section("1", albums: ["a", "b"])]

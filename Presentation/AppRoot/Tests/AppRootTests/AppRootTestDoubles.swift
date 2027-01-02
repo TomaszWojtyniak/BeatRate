@@ -394,7 +394,7 @@ final class StubShelvesUseCases: GetHomeShelvesUseCaseProtocol, OnboardingUseCas
     var known: [AlbumModel] = []
     private(set) var savedRatings: [GuestRating] = []
 
-    func fetchUnrated(for player: MusicPlayer?) async -> [AlbumModel]? { [] }
+    func fetchUnrated(for player: MusicPlayer?, refresh: Bool) async -> [AlbumModel]? { [] }
     func recentlyListened(on player: MusicPlayer) async throws -> [AlbumModel] { [] }
     func knownAlbums() async -> AsyncStream<AlbumModel> {
         AsyncStream { continuation in

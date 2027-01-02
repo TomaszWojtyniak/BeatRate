@@ -104,7 +104,7 @@ public final class HomeViewModel: ViewModel {
                 } catch {
                     Logger.home.error("Failed to clear cache: \(error)")   // reloads anyway
                 }
-                fetch()
+                fetch(refresh: true)
             }
         case .viewAction(.openAlbum(let id)):
             let shelves = state.sections.map { ($0.analyticsName, $0.albums) }
@@ -119,7 +119,8 @@ public final class HomeViewModel: ViewModel {
         }
     }
 
-    private func fetch() {
+    /// - Parameter refresh: Pulled by the user: the listening history is loaded anew too.
+    private func fetch(refresh: Bool = false) {
         pending = Task { [getHome, getShelves, players, crashLogger] in
             do {
                 send(message: .loaded(try await getHome.fetchHomeSections()))
@@ -128,7 +129,7 @@ public final class HomeViewModel: ViewModel {
                 crashLogger.reportToCrashlytics(error: error)
                 send(message: .loadFailed)
             }
-            send(message: .unratedLoaded(await getShelves.fetchUnrated(for: players.current)))
+            send(message: .unratedLoaded(await getShelves.fetchUnrated(for: players.current, refresh: refresh)))
         }
     }
 }
