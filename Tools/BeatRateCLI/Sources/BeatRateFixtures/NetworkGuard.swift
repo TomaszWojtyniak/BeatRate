@@ -12,8 +12,8 @@ nonisolated public final class NetworkGuard: URLProtocol {
     public static func record(_ entry: String) { entries.withLock { $0.append(entry) } }
     public static func reset() { entries.withLock { $0.removeAll() } }
 
-    // ponytail: covers URLSession.shared and the global protocol registry; a session built from
-    // its own URLSessionConfiguration needs NetworkGuard in its protocolClasses.
+    /// Covers `URLSession.shared`. A session with its own configuration would slip past, so
+    /// `./test` refuses one in logic.
     public static func install() { URLProtocol.registerClass(NetworkGuard.self) }
 
     override public class func canInit(with request: URLRequest) -> Bool { true }

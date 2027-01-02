@@ -58,7 +58,7 @@ public final class AppNavigator: ViewModel {
     }
 
     public internal(set) var state: State
-    /// ponytail: always set — made in `init` once `self` exists; replaced on every new launch.
+    /// Always set: made in `init` once `self` exists; replaced on every new launch.
     public private(set) var splash: SplashViewModel!
     /// The tabs and their stacks; they live as long as the app, so a tab never loses its screens.
     public private(set) var tabs: TabNavigator!
@@ -68,7 +68,7 @@ public final class AppNavigator: ViewModel {
     public private(set) var playerPicker: MusicPlayerPickerViewModel?
     /// The first-run onboarding while it is up.
     public private(set) var onboarding: OnboardingViewModel?
-    /// ponytail: handles of the long-lived observations (M5); they end with the navigator.
+    /// The long-lived observations; they end with the navigator.
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
 
     private let getApp: any GetAppUseCaseProtocol

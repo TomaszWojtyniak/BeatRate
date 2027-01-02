@@ -59,11 +59,11 @@ public final class TabNavigator: ViewModel {
     }
 
     public internal(set) var state = State()
-    /// ponytail: always set — made in `init` once `self` exists.
+    /// Always set: made in `init` once `self` exists.
     public private(set) var home: StackNavigator!
     public private(set) var search: StackNavigator!
     public private(set) var account: StackNavigator!
-    /// ponytail: handles of the effects and the session observation (M5).
+    /// The latest effect, so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
     /// The view models of the sheets that are up and have one (phase 5, decision 2).
     private var sheetModels: [AppSheet: AnyObject] = [:]

@@ -205,19 +205,10 @@ public actor DatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
     public func saveUserRating(userId: String, albumId: String, rating: Double, albumMetadata: (artist: String, title: String)? = nil) async throws -> (avgRating: Double, ratingCount: Int) {
         try await ensureAlbumExists(albumId: albumId, albumMetadata: albumMetadata)
 
-        // One atomic multi-location write, mirroring `removeUserRating`. Writing
-        // the two nodes separately can half-succeed, and an `album_ratings` entry
-        // with no matching user-node entry is invisible to account deletion —
-        // which walks the user node — so it would outlive the account forever.
-        try await database.update("", with: [
-            "/users/\(userId)/user_ratings/\(albumId)": DatabaseValue([
-                "rating": rating,
-                "timestamp": now().timeIntervalSince1970
-            ]),
-            "/album_ratings/\(albumId)/\(userId)": DatabaseValue(rating)
-        ])
-
-        let stats = try await recalculateAlbumStats(albumId: albumId)
+        let stats = try await write(rating, entry: DatabaseValue([
+            "rating": rating,
+            "timestamp": now().timeIntervalSince1970
+        ]), userId: userId, albumId: albumId)
 
         Logger.firebaseService.info("Saved rating \(rating) for album: \(albumId). Avg: \(stats.avgRating), Count: \(stats.ratingCount)")
 
@@ -225,17 +216,27 @@ public actor DatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
     }
 
     /// Removes a user's rating for an album — their own entry and their
-    /// contribution to the shared aggregate — then recomputes the album's stats
-    /// from the ratings that remain. Returns the fresh avg/count.
+    /// contribution to the shared aggregate. Returns the fresh avg/count.
     public func removeUserRating(userId: String, albumId: String) async throws -> (avgRating: Double, ratingCount: Int) {
-        try await database.update("", with: [
-            "/users/\(userId)/user_ratings/\(albumId)": DatabaseValue(NSNull()),
-            "/album_ratings/\(albumId)/\(userId)": DatabaseValue(NSNull())
-        ])
-
-        let stats = try await recalculateAlbumStats(albumId: albumId)
+        let stats = try await write(nil, entry: DatabaseValue(NSNull()), userId: userId, albumId: albumId)
         Logger.firebaseService.info("Removed rating for album: \(albumId). Avg: \(stats.avgRating), Count: \(stats.ratingCount)")
         return stats
+    }
+
+    /// Writes a rating (nil removes it), the user's own `entry` for it and the album's new
+    /// stats as one atomic update, so the app can stop at any point without leaving them
+    /// apart. An `album_ratings` entry with no matching user-node entry would also be
+    /// invisible to account deletion, which walks the user node, and outlive the account.
+    private func write(_ rating: Double?, entry: DatabaseValue, userId: String, albumId: String) async throws -> (avgRating: Double, ratingCount: Int) {
+        var ratings = try await albumRatings(albumId: albumId)
+        ratings[userId] = rating.flatMap { $0 > 0 ? $0 : nil }
+
+        var updates = Self.statsUpdate(albumId: albumId, ratings: ratings)
+        updates["/users/\(userId)/user_ratings/\(albumId)"] = entry
+        updates["/album_ratings/\(albumId)/\(userId)"] = DatabaseValue(rating.map { $0 as Any } ?? NSNull())
+        try await database.update("", with: updates)
+
+        return await correctStats(albumId: albumId, written: ratings)
     }
 
     private func ensureAlbumExists(albumId: String, albumMetadata: (artist: String, title: String)?) async throws {
@@ -260,48 +261,55 @@ public actor DatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
         Logger.firebaseService.info("Created album: \(albumId) with artist: \(metadata.artist), title: \(metadata.title)")
     }
 
-    /// Recomputes an album's aggregate from whatever ratings currently remain in
-    /// `album_ratings`. Used after a rating is removed (e.g. account deletion or
-    /// a user clearing their rating); an empty node zeroes the stats.
+    /// Someone else can rate the album between our read of its ratings and our write, and the
+    /// slower of the two would then leave stats without the other's rating. So the ratings are
+    /// read again after the write, and the stats written anew if they differ from the `written`
+    /// ones (nil when there were none): whoever writes last has seen every rating.
+    ///
+    /// The ratings themselves are saved by now, so a failure here is only logged.
     @discardableResult
-    private func recalculateAlbumStats(albumId: String) async throws -> (avgRating: Double, ratingCount: Int) {
+    private func correctStats(albumId: String, written: [String: Double]?) async -> (avgRating: Double, ratingCount: Int) {
+        var written = written
+        do {
+            for _ in 0..<Self.maxStatsCorrections {
+                let latest = try await albumRatings(albumId: albumId)
+                if latest == written { break }
+                try await database.update("", with: Self.statsUpdate(albumId: albumId, ratings: latest))
+                written = latest
+            }
+        } catch {
+            CrashLogger.log("Failed to check stats for album \(albumId): \(error.localizedDescription)", to: .firebaseService)
+        }
+        return Self.stats(of: written ?? [:])
+    }
+
+    /// Keeps an album that many people rate at once from holding up a save; each of
+    /// them corrects the stats too.
+    private nonisolated static let maxStatsCorrections = 3
+
+    /// The ratings that count towards an album's aggregate, by user.
+    private func albumRatings(albumId: String) async throws -> [String: Double] {
         let snapshot = try await database.read("album_ratings/\(albumId)")
 
         // Per-entry cast, not `as? [String: Double]`: that is all-or-nothing, so a
         // single malformed child would yield an empty list and wipe every other
         // user's contribution. Ignore 0/null entries — 0 means "not rated".
-        let values = (snapshot.raw as? [String: Any])?
-            .values
-            .compactMap { $0 as? Double }
-            .filter { $0 > 0 } ?? []
-        let stats: (avgRating: Double, ratingCount: Int) = values.isEmpty
-            ? (0.0, 0)
-            : (values.reduce(0.0, +) / Double(values.count), values.count)
-
-        try await updateAlbumStats(albumId: albumId, avgRating: stats.avgRating, ratingCount: stats.ratingCount)
-        return stats
+        return (snapshot.raw as? [String: Any])?
+            .compactMapValues { $0 as? Double }
+            .filter { $0.value > 0 } ?? [:]
     }
 
-    private func updateAlbumStats(albumId: String, avgRating: Double, ratingCount: Int) async throws {
-        // Update both stats in parallel using task group
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await self.updateAvgRating(albumId: albumId, avgRating: avgRating)
-            }
-            group.addTask {
-                try await self.updateRatingCount(albumId: albumId, ratingCount: ratingCount)
-            }
-            // Wait for both tasks to complete
-            try await group.waitForAll()
-        }
+    private nonisolated static func stats(of ratings: [String: Double]) -> (avgRating: Double, ratingCount: Int) {
+        ratings.isEmpty ? (0.0, 0) : (ratings.values.reduce(0.0, +) / Double(ratings.count), ratings.count)
     }
 
-    private func updateAvgRating(albumId: String, avgRating: Double) async throws {
-        try await database.write(DatabaseValue(avgRating), to: "albums/\(albumId)/avgRating")
-    }
-
-    private func updateRatingCount(albumId: String, ratingCount: Int) async throws {
-        try await database.write(DatabaseValue(ratingCount), to: "albums/\(albumId)/ratingCount")
+    /// An album's stats for a multi-location update. No ratings zero them.
+    private nonisolated static func statsUpdate(albumId: String, ratings: [String: Double]) -> [String: DatabaseValue] {
+        let stats = Self.stats(of: ratings)
+        return [
+            "/albums/\(albumId)/avgRating": DatabaseValue(stats.avgRating),
+            "/albums/\(albumId)/ratingCount": DatabaseValue(stats.ratingCount)
+        ]
     }
 
     public func getUserProfile(userId: String) async throws -> FirebaseUserProfile? {
@@ -380,36 +388,32 @@ public actor DatabaseFirebaseService: DatabaseFirebaseServiceProtocol {
 
     /// Wipes every trace of a user for account deletion: their whole `users/<id>`
     /// node (profile, ratings, favorites) plus their per-album entries in the
-    /// shared `album_ratings` aggregate. The deletes go out as one atomic
-    /// multi-location update; the aggregate recompute that follows does not.
+    /// shared `album_ratings` aggregate, and the stats of those albums, as one atomic
+    /// multi-location update.
     public func deleteUserData(userId: String) async throws {
         let ratedAlbumIds = try await getUserRatedAlbumIds(userId: userId)
 
+        // Best-effort: stale stats are a data-quality issue, not a reason to abort account
+        // deletion, so an album whose ratings cannot be read keeps its stats for now.
+        let remaining = await ratedAlbumIds.concurrentCompactMap(maxConcurrent: 8) { albumId -> (albumId: String, ratings: [String: Double]?)? in
+            var ratings = try? await self.albumRatings(albumId: albumId)
+            ratings?[userId] = nil
+            return (albumId, ratings)
+        }
+
         var updates = ["/users/\(userId)": DatabaseValue(NSNull())]
-        for albumId in ratedAlbumIds {
+        for (albumId, ratings) in remaining {
             updates["/album_ratings/\(albumId)/\(userId)"] = DatabaseValue(NSNull())
+            guard let ratings else { continue }
+            updates.merge(Self.statsUpdate(albumId: albumId, ratings: ratings)) { _, new in new }
         }
 
         try await database.update("", with: updates)
         Logger.firebaseService.info("Deleted RTDB data for user: \(userId) (\(ratedAlbumIds.count) album ratings)")
 
-        // Recompute each affected album's aggregate from the ratings that remain.
-        // Concurrent, because until an album's turn comes its public avg/count
-        // still counts the deleted user — and if the app dies mid-pass that
-        // stale total sticks until someone else rates the album.
-        // Best-effort: a stale average is a data-quality issue, not a reason to
-        // abort account deletion, so failures are logged and skipped.
-        // ponytail: non-atomic read-then-write, same race as the rating path; a
-        // Cloud Function on album_ratings delete would remove the race entirely.
-        _ = await ratedAlbumIds.concurrentCompactMap(maxConcurrent: 8) { albumId -> Bool? in
-            do {
-                try await self.recalculateAlbumStats(albumId: albumId)
-                return true
-            } catch {
-                CrashLogger.log("Failed to recompute stats for album \(albumId): \(error.localizedDescription)", to: .firebaseService)
-                return nil
-            }
+        _ = await remaining.concurrentCompactMap(maxConcurrent: 8) { album -> Bool? in
+            await self.correctStats(albumId: album.albumId, written: album.ratings)
+            return true
         }
     }
 }
-

@@ -9,13 +9,15 @@ struct AccountRepositoryTests {
     private let home = StubHomeRepository()
     private let music = StubMusicRepository()
     private let database = StubDatabaseFirebaseService()
-    private let cache = SwiftDataManager.inMemory()
+    private let cache: SwiftDataManager
     private let clock = StubClock()
 
+    init() {
+        cache = .inMemory(now: { [clock] in clock.now() })
+    }
+
     private var repository: AccountRepository {
-        let clock = clock
-        return AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache,
-                                 now: { clock.now() })
+        AccountRepository(homeRepository: home, musicRepository: music, databaseFirebaseService: database, swiftDataManager: cache)
     }
 
     private func signIn() async throws {
@@ -159,6 +161,16 @@ struct AccountRepositoryTests {
         home.ratedIds = ["a"]
 
         #expect(await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)?.map(\.id) == ["b"])
+        #expect(music.requestedPlayers == [.appleMusic])
+    }
+
+    @Test func `the next launch shows the history without loading it again`() async {
+        music.recentlyPlayed = .success(["a", "b"].map(Fixture.appleMusic))
+        _ = await repository.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)
+
+        let relaunched = repository
+
+        #expect(await relaunched.getUnratedAlbums(for: .appleMusic, limit: 10, refresh: false)?.map(\.id) == ["a", "b"])
         #expect(music.requestedPlayers == [.appleMusic])
     }
 

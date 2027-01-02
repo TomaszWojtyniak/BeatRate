@@ -8,6 +8,9 @@ public final class IntrospectionSession {
     private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        // JSON has no such numbers; without this, one of them would hide the whole state.
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
         return encoder
     }()
 
@@ -93,7 +96,6 @@ public final class IntrospectionSession {
         }
     }
 
-    // ponytail: states are plain Codable structs; only non-finite Doubles fail to encode, and they show as null.
     private func json(_ value: any Encodable) -> String {
         (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
     }

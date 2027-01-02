@@ -61,6 +61,7 @@ struct UserSessionTests {
         try await manager.setUserLoggedIn(userId: "uid")
         try await manager.cacheSections([HomeSection(name: "New", albums: [Fixture.album("a")])])
         try await manager.saveRecentAlbum(Fixture.appleMusicAlbum("r"))
+        try await manager.cacheHistory([Fixture.appleMusicAlbum("h")], player: .spotify, userId: "uid")
         var states = manager.observeLoginState().makeAsyncIterator()
         _ = await states.next()
 
@@ -72,6 +73,7 @@ struct UserSessionTests {
         #expect(try sut.count(CachedSection.self) == 0)
         #expect(try sut.count(CachedAlbum.self) == 0)
         #expect(try sut.count(RecentAlbum.self) == 0)
+        #expect(try sut.count(CachedHistory.self) == 0)
         #expect(await states.next() == false)
     }
 

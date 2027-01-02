@@ -18,34 +18,47 @@ import SwiftUI
 /// push, they send `open`. Adapted from ReflexArchitecture_iOS @ befa64a (M8).
 struct StackView: View {
     let navigator: StackNavigator
-    @State private var firstSeen = FirstSeen()
+    @State private var pops = PopWatch()
+    /// Counts the refused writes. Changing it makes SwiftUI read Core's path again.
+    @State private var refusals = 0
     @Namespace private var namespace
     @State private var taps: CoverTaps?
     @State private var zoom: CoverZoom<Route>?
 
     var body: some View {
+        let _ = refusals
         NavigationStack(path: Binding(
             get: {
                 let path = navigator.state.path
-                firstSeen.at = path.reduce(into: [:]) { seen, route in seen[route] = firstSeen.at[route] ?? .now }
+                #if os(macOS)
+                pops.arrived.formIntersection(path)
+                #endif
                 return path
             },
             set: { newPath in
                 // SwiftUI writes back the stack it displays when a transition ends. When Core has
                 // moved on meanwhile (an agent pushing faster than the animations), that write is
-                // stale. A person can only pop screens that finished coming in, so a pop that would
-                // remove a screen SwiftUI learned about less than 0.5 s ago is ignored.
-                // ponytail: time-based; a navigation delegate reporting only interactive pops would be exact.
-                let removed = navigator.state.path.dropFirst(newPath.count)
-                let settled = removed.allSatisfy { route in
-                    firstSeen.at[route].map { Date.now.timeIntervalSince($0) > 0.5 } ?? false
+                // stale, and only a person's pop counts.
+                guard pops.isPersonal(from: navigator.state.path) else {
+                    #if os(iOS)
+                    // SwiftUI believes the path it wrote and would leave a blank page. Not at once:
+                    // UIKit is still ending the transition, and a push inside it can crash.
+                    DispatchQueue.main.async { refusals += 1 }
+                    #endif
+                    return
                 }
-                if settled { navigator.send(action: .popTo(depth: newPath.count)) }
+                navigator.send(action: .popTo(depth: newPath.count))
             }
         )) {
             screen(navigator.state.root)
+                #if os(iOS)
+                .background { ArrivalReporter { pops.controller = $0.navigationController } }
+                #endif
                 .navigationDestination(for: Route.self) { route in
                     screen(route)
+                        #if os(macOS)
+                        .background { ArrivalReporter { _ in pops.arrived.insert(route) } }
+                        #endif
                         .zoomed(from: zoom?.source(of: route, in: navigator.state.path), in: taps)
                 }
         }
@@ -85,9 +98,69 @@ private extension SectionGridViewModel.State.Title {
     }
 }
 
-/// When SwiftUI first read each route from the binding. A plain class on purpose:
-/// it is written during view updates and must never trigger one.
-private final class FirstSeen {
-    var at: [Route: Date] = [:]
+/// Tells a person's pop from SwiftUI's own writes. A plain class on purpose: it is written
+/// during view updates and must never trigger one.
+private final class PopWatch {
+    #if os(macOS)
+    /// The pushed screens that have finished coming in.
+    var arrived: Set<Route> = []
+
+    /// A person always pops from the screen in front of them, so it has finished coming in.
+    func isPersonal(from path: [Route]) -> Bool { path.last.map(arrived.contains) ?? false }
+    #else
+    weak var controller: UINavigationController?
+
+    /// UIKit is taking a screen off right now: the one the transition leaves is no longer on
+    /// its stack. SwiftUI's own writes come when no transition runs.
+    func isPersonal(from path: [Route]) -> Bool {
+        guard let controller else { return true }
+        guard let leaving = controller.transitionCoordinator?.viewController(forKey: .from) else { return false }
+        return !controller.viewControllers.contains(leaving)
+    }
+    #endif
 }
+
+/// Runs `action` when its screen has finished coming in: the system's `viewDidAppear`. SwiftUI's
+/// `onAppear` comes at the start of the push.
+private struct ArrivalReporter {
+    let action: (Controller) -> Void
+
+    private func makeController() -> Controller {
+        let controller = Controller()
+        controller.action = action
+        return controller
+    }
+}
+
+#if os(macOS)
+extension ArrivalReporter: NSViewControllerRepresentable {
+    func makeNSViewController(context: Context) -> Controller { makeController() }
+    func updateNSViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: NSViewController {
+        var action: (Controller) -> Void = { _ in }
+
+        override func loadView() { view = NSView() }
+
+        override func viewDidAppear() {
+            super.viewDidAppear()
+            action(self)
+        }
+    }
+}
+#else
+extension ArrivalReporter: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { makeController() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        var action: (Controller) -> Void = { _ in }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            action(self)
+        }
+    }
+}
+#endif
 #endif

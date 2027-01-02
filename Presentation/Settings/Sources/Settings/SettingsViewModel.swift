@@ -43,7 +43,7 @@ public final class SettingsViewModel: ViewModel {
     }
 
     public internal(set) var state: State
-    /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
+    /// The latest effect, so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
 
     private let getSplash: any GetSplashUseCaseProtocol

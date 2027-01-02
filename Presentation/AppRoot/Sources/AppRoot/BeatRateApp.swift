@@ -17,6 +17,6 @@ public final class BeatRateApp: IntrospectionProviding {
         navigator = AppNavigator(graph: graph)
     }
 
-    // ponytail: the root lends nothing yet, so its node is the navigator's (as in the reference).
+    /// The root has no actions of its own, so its node is the navigator's.
     public var introspectionNode: any IntrospectionNode { navigator.introspectionNode }
 }

@@ -112,7 +112,7 @@ public final class OnboardingViewModel: ViewModel {
     public internal(set) var state = State()
     /// The sign-in of the last step, once it shows.
     public private(set) var login: LoginPromptViewModel?
-    /// ponytail: the handle of the latest effect (M5), so tests can wait for it.
+    /// The latest effect, so tests can wait for it.
     @ObservationIgnored var pending: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var patience: Task<Void, Never>?

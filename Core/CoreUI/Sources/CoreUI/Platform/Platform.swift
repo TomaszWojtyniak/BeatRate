@@ -17,9 +17,8 @@ public extension Image {
     init(platformImage: NSImage) { self.init(nsImage: platformImage) }
 }
 
-/// macOS has no size classes. A Mac window is treated as regular; the views that
-/// care also check the width they get.
-// ponytail: always regular, derive it from the window width if narrow Mac windows need the compact layouts.
+/// macOS has no size classes. A Mac window is always regular: `Size.windowMin` keeps it
+/// as wide as an iPad, and the views that care also check the width they get.
 // Internal: other modules would see it next to the SDK's unavailable one and call it
 // ambiguous. They read `isRegularWidth` / `isCompactHeight`.
 enum UserInterfaceSizeClass: Sendable { case compact, regular }
