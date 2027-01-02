@@ -56,9 +56,9 @@ public struct RootView: View {
         #endif
         // No scroll bars anywhere: on iPhone Duo's large screen they showed at the
         // edge of every column. Content that fits stays put instead of bouncing (a
-        // shelf of one album, a short page); only what overflows scrolls. Under a bar the
+        // shelf of one album, a short page); only what overflows scrolls. Under the top bar the
         // content fades out, with no hard line. Sheets presented below inherit all three.
-        .scrollEdgeEffectStyle(.soft, for: .all)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         // An item, not a flag: SwiftUI keeps the prompt's view model while the sheet animates out.
@@ -70,7 +70,7 @@ public struct RootView: View {
                 .tint(Color.ink)
                 .presentationDragIndicator(.visible)
                 .adaptiveSheet([.medium, .large], overRegularWidth: isRegularWidth)
-                .scrollEdgeEffectStyle(.soft, for: .all)
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         }
